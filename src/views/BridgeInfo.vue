@@ -663,6 +663,24 @@
             <!-- 编辑/新增模式：可编辑表单 -->
             <div v-else class="bridge-card-form">
               <a-form :model="bridgeCardForm" layout="horizontal" :label-col="{ style: { width: '110px' } }" :disabled="isView">
+                <!-- 顶部独立字段（对齐线上：桥梁名称/所在道路/跨越/等级/桥梁位置） -->
+                <div class="card-top-form">
+                  <a-row :gutter="24">
+                    <a-col :span="12" v-for="f in bridgeCardTopFields" :key="f.field">
+                      <a-form-item>
+                        <template #label>
+                          <span class="card-label-text">{{ f.label }}</span>
+                          <span v-if="f.required" class="card-required-mark">*</span>
+                        </template>
+                        <a-input
+                          v-model:value="bridgeCardForm[f.field]"
+                          :disabled="f.disabled"
+                          placeholder="请输入"
+                        />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                </div>
                 <div v-for="grp in bridgeCardEditGroups" :key="grp.title" class="card-section">
                   <div class="card-section-title">{{ grp.title }}</div>
                   <a-table
@@ -676,10 +694,11 @@
                   >
                     <template #bodyCell="{ column, record }">
                       <template v-if="column.key === 'label'">
-                        <div class="card-cell-label">{{ record.label }}</div>
+                        <div class="card-cell-label">{{ record.label }}<span v-if="record.required" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value'">
                         <component
+                          v-if="record.field"
                           :is="record.component || 'a-input'"
                           v-bind="record.props || {}"
                           v-model:value="bridgeCardForm[record.field]"
@@ -692,10 +711,11 @@
                         </component>
                       </template>
                       <template v-else-if="column.key === 'label2'">
-                        <div class="card-cell-label">{{ record.label2 }}</div>
+                        <div class="card-cell-label">{{ record.label2 }}<span v-if="record.required2" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value2'">
                         <component
+                          v-if="record.field2"
                           :is="record.component2 || 'a-input'"
                           v-bind="record.props2 || {}"
                           v-model:value="bridgeCardForm[record.field2]"
@@ -708,10 +728,11 @@
                         </component>
                       </template>
                       <template v-else-if="column.key === 'label3'">
-                        <div class="card-cell-label">{{ record.label3 }}</div>
+                        <div class="card-cell-label">{{ record.label3 }}<span v-if="record.required3" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value3'">
                         <component
+                          v-if="record.field3"
                           :is="record.component3 || 'a-input'"
                           v-bind="record.props3 || {}"
                           v-model:value="bridgeCardForm[record.field3]"
@@ -837,12 +858,12 @@
                 </a-row>
               </a-form>
             </div>
-            <!-- 编辑/新增模式：动态表单（对齐线上：每行1个字段） -->
+            <!-- 编辑/新增模式：动态表单（对齐线上：span=12/24 混合布局） -->
             <div v-else class="nav-card-edit-form">
               <a-form :model="navCardEditForm" layout="horizontal" :label-col="{ style: { width: '300px' } }" :disabled="false">
                 <a-row :gutter="24">
-                  <a-col :span="24" v-for="f in navCardEditFields" :key="f.field">
-                    <a-form-item :label="f.label">
+                  <a-col :span="f.span || 12" v-for="f in navCardEditFields" :key="f.field">
+                    <a-form-item :label="f.label" :label-col="f.span === 24 ? { style: { width: '300px' } } : { style: { width: '200px' } }">
                       <template v-if="f.type === 'radio' || f.options">
                         <a-radio-group v-model:value="navCardEditForm[f.field]" button-style="solid">
                           <a-radio-button v-for="opt in f.options" :key="opt" :value="opt">{{ opt }}</a-radio-button>
@@ -909,6 +930,48 @@
                   </a-descriptions-item>
                 </a-descriptions>
               </div>
+              <!-- 桥梁概况 -->
+              <div class="card-section">
+                <div class="card-section-title">桥梁概况</div>
+                <a-form-item label="桥梁概况" :label-col="{ style: { width: '110px' } }">
+                  <a-textarea :value="subExtraInfo(0).overview" disabled :rows="4" />
+                </a-form-item>
+              </div>
+              <!-- 结构简图 / 附照 -->
+              <div class="card-section">
+                <a-row :gutter="24">
+                  <a-col :span="12">
+                    <a-form-item label="结构简图" :label-col="{ style: { width: '110px' } }">
+                      <a-upload :before-upload="() => false" disabled>
+                        <a-button disabled>
+                          <template #icon><UploadOutlined /></template>
+                          上传文件
+                        </a-button>
+                      </a-upload>
+                    </a-form-item>
+                  </a-col>
+                  <a-col :span="12">
+                    <a-form-item label="附照" :label-col="{ style: { width: '110px' } }">
+                      <a-upload :before-upload="() => false" disabled>
+                        <a-button disabled>
+                          <template #icon><UploadOutlined /></template>
+                          上传文件
+                        </a-button>
+                      </a-upload>
+                    </a-form-item>
+                  </a-col>
+                </a-row>
+              </div>
+              <!-- 制表信息 -->
+              <div class="card-section">
+                <div class="card-section-title">制表信息</div>
+                <a-descriptions :column="4" size="small" bordered>
+                  <a-descriptions-item label="审定" :label-style="{ width: '80px' }">{{ subExtraInfo(0).audit }}</a-descriptions-item>
+                  <a-descriptions-item label="复核" :label-style="{ width: '80px' }">{{ subExtraInfo(0).review }}</a-descriptions-item>
+                  <a-descriptions-item label="制表" :label-style="{ width: '80px' }">{{ subExtraInfo(0).draft }}</a-descriptions-item>
+                  <a-descriptions-item label="日期" :label-style="{ width: '80px' }">{{ subExtraInfo(0).cardDate }}</a-descriptions-item>
+                </a-descriptions>
+              </div>
             </div>
           </a-tab-pane>
 
@@ -962,13 +1025,73 @@
                   </a-descriptions-item>
                 </a-descriptions>
               </div>
+              <!-- 桥梁概况 -->
+              <div class="card-section">
+                <div class="card-section-title">桥梁概况</div>
+                <a-form-item label="桥梁概况" :label-col="{ style: { width: '110px' } }">
+                  <a-textarea :value="subExtraInfo(1).overview" disabled :rows="4" />
+                </a-form-item>
+              </div>
+              <!-- 结构简图 / 附照 -->
+              <div class="card-section">
+                <a-row :gutter="24">
+                  <a-col :span="12">
+                    <a-form-item label="结构简图" :label-col="{ style: { width: '110px' } }">
+                      <a-upload :before-upload="() => false" disabled>
+                        <a-button disabled>
+                          <template #icon><UploadOutlined /></template>
+                          上传文件
+                        </a-button>
+                      </a-upload>
+                    </a-form-item>
+                  </a-col>
+                  <a-col :span="12">
+                    <a-form-item label="附照" :label-col="{ style: { width: '110px' } }">
+                      <a-upload :before-upload="() => false" disabled>
+                        <a-button disabled>
+                          <template #icon><UploadOutlined /></template>
+                          上传文件
+                        </a-button>
+                      </a-upload>
+                    </a-form-item>
+                  </a-col>
+                </a-row>
+              </div>
+              <!-- 制表信息 -->
+              <div class="card-section">
+                <div class="card-section-title">制表信息</div>
+                <a-descriptions :column="4" size="small" bordered>
+                  <a-descriptions-item label="审定" :label-style="{ width: '80px' }">{{ subExtraInfo(1).audit }}</a-descriptions-item>
+                  <a-descriptions-item label="复核" :label-style="{ width: '80px' }">{{ subExtraInfo(1).review }}</a-descriptions-item>
+                  <a-descriptions-item label="制表" :label-style="{ width: '80px' }">{{ subExtraInfo(1).draft }}</a-descriptions-item>
+                  <a-descriptions-item label="日期" :label-style="{ width: '80px' }">{{ subExtraInfo(1).cardDate }}</a-descriptions-item>
+                </a-descriptions>
+              </div>
             </div>
           </a-tab-pane>
 
           <!-- 编辑/新增模式：动态子桥 tab -->
           <a-tab-pane v-for="sk in subCardFormKeys" v-if="!isView" :key="sk.key" :tab="sk.label" :force-render="true">
             <div class="bridge-sub-card-edit">
-              <a-form :model="subCardEditForms[sk.key]" layout="horizontal" :label-col="{ style: { width: '100px' } }">
+              <a-form :model="subCardEditForms[sk.key]" layout="horizontal" :label-col="{ style: { width: '110px' } }">
+                <!-- 顶部独立字段（对齐线上：桥梁名称/所在道路/跨越/等级/桥梁位置） -->
+                <div class="card-top-form">
+                  <a-row :gutter="24">
+                    <a-col :span="12" v-for="f in subCardTopFields" :key="f.field">
+                      <a-form-item>
+                        <template #label>
+                          <span class="card-label-text">{{ f.label }}</span>
+                          <span v-if="f.required" class="card-required-mark">*</span>
+                        </template>
+                        <a-input
+                          v-model:value="subCardEditForms[sk.key][f.field]"
+                          :disabled="f.disabled"
+                          placeholder="请输入"
+                        />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                </div>
                 <div v-for="grp in subCardEditGroups" :key="grp.title" class="card-section">
                   <div class="card-section-title">{{ grp.title }}</div>
                   <!-- 3列分组 -->
@@ -983,10 +1106,11 @@
                   >
                     <template #bodyCell="{ column, record }">
                       <template v-if="column.key === 'label'">
-                        <div class="card-cell-label">{{ record.label }}</div>
+                        <div class="card-cell-label">{{ record.label }}<span v-if="record.required" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value'">
                         <component
+                          v-if="record.field"
                           :is="record.component || 'a-input'"
                           v-bind="record.props || {}"
                           v-model:value="subCardEditForms[sk.key][record.field]"
@@ -999,10 +1123,11 @@
                         </component>
                       </template>
                       <template v-else-if="column.key === 'label2'">
-                        <div class="card-cell-label">{{ record.label2 }}</div>
+                        <div class="card-cell-label">{{ record.label2 }}<span v-if="record.required2" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value2'">
                         <component
+                          v-if="record.field2"
                           :is="record.component2 || 'a-input'"
                           v-bind="record.props2 || {}"
                           v-model:value="subCardEditForms[sk.key][record.field2]"
@@ -1015,10 +1140,11 @@
                         </component>
                       </template>
                       <template v-else-if="column.key === 'label3'">
-                        <div class="card-cell-label">{{ record.label3 }}</div>
+                        <div class="card-cell-label">{{ record.label3 }}<span v-if="record.required3" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value3'">
                         <component
+                          v-if="record.field3"
                           :is="record.component3 || 'a-input'"
                           v-bind="record.props3 || {}"
                           v-model:value="subCardEditForms[sk.key][record.field3]"
@@ -1033,11 +1159,80 @@
                     </template>
                   </a-table>
                 </div>
+
+                <!-- 桥梁概况 -->
+                <div class="card-section">
+                  <div class="card-section-title">桥梁概况</div>
+                  <a-form-item label="桥梁概况" :label-col="{ style: { width: '110px' } }">
+                    <a-textarea
+                      v-model:value="subCardEditForms[sk.key].overview"
+                      :rows="4"
+                      :maxlength="200"
+                      placeholder="请输入桥梁概况"
+                      show-count
+                    />
+                  </a-form-item>
+                </div>
+
+                <!-- 结构简图 / 附照 -->
+                <div class="card-section">
+                  <a-row :gutter="24">
+                    <a-col :span="12">
+                      <a-form-item label="结构简图" :label-col="{ style: { width: '110px' } }">
+                        <a-upload :before-upload="() => false" :disabled="isView">
+                          <a-button :disabled="isView">
+                            <template #icon><UploadOutlined /></template>
+                            上传文件
+                          </a-button>
+                        </a-upload>
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                      <a-form-item label="附照" :label-col="{ style: { width: '110px' } }">
+                        <a-upload :before-upload="() => false" :disabled="isView">
+                          <a-button :disabled="isView">
+                            <template #icon><UploadOutlined /></template>
+                            上传文件
+                          </a-button>
+                        </a-upload>
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                </div>
+
+                <!-- 制表信息 -->
+                <div class="card-section">
+                  <div class="card-section-title">制表信息</div>
+                  <a-row :gutter="24">
+                    <a-col :span="6">
+                      <a-form-item label="审定" :label-col="{ style: { width: '60px' } }">
+                        <a-input v-model:value="subCardEditForms[sk.key].audit" placeholder="请输入" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="6">
+                      <a-form-item label="复核" :label-col="{ style: { width: '60px' } }">
+                        <a-input v-model:value="subCardEditForms[sk.key].review" placeholder="请输入" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="6">
+                      <a-form-item label="制表" :label-col="{ style: { width: '60px' } }">
+                        <a-input v-model:value="subCardEditForms[sk.key].draft" placeholder="请输入" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="6">
+                      <a-form-item label="日期" :label-col="{ style: { width: '60px' } }">
+                        <a-date-picker
+                          v-model:value="subCardEditForms[sk.key].cardDate"
+                          style="width: 100%"
+                          value-format="YYYY-MM-DD"
+                        />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                </div>
               </a-form>
             </div>
           </a-tab-pane>
-
-          <!-- 人行天桥资料卡 Tab（当桥梁类型为人行天桥时显示，查看/编辑双模式） -->
           <a-tab-pane
             v-if="currentViewRecord && ((isView && currentViewRecord.type === '人行天桥') || (!isView && addForm.type === '人行天桥'))"
             key="overpass" tab="人行天桥资料卡"
@@ -1046,6 +1241,31 @@
             <div v-if="isView" class="bridge-view-card">
               <div style="margin-bottom: 12px">
                 <a-button size="small" @click="handleCardDownload">资料卡下载</a-button>
+              </div>
+              <!-- 顶部独立字段 -->
+              <div class="card-top-form">
+                <a-row :gutter="24">
+                  <a-col :span="12">
+                    <a-form-item label="人行天桥名称">
+                      <a-input :value="overpassBasicInfo.name" disabled />
+                    </a-form-item>
+                  </a-col>
+                  <a-col :span="12">
+                    <a-form-item label="所在路名">
+                      <a-input :value="overpassBasicInfo.roadName" disabled />
+                    </a-form-item>
+                  </a-col>
+                  <a-col :span="12">
+                    <a-form-item label="地区">
+                      <a-input :value="overpassBasicInfo.district" disabled />
+                    </a-form-item>
+                  </a-col>
+                  <a-col :span="12">
+                    <a-form-item label="卡号">
+                      <a-input :value="overpassBasicInfo.cardNo" disabled />
+                    </a-form-item>
+                  </a-col>
+                </a-row>
               </div>
               <div v-for="grp in overpassViewGroups" :key="grp.title" class="card-section">
                 <div class="card-section-title">{{ grp.title }}</div>
@@ -1060,10 +1280,56 @@
                   </a-descriptions-item>
                 </a-descriptions>
               </div>
+              <!-- 桥梁概况 -->
+              <div class="card-section">
+                <div class="card-section-title">桥梁概况</div>
+                <a-textarea :value="overpassExtraInfo.overview" disabled :rows="3" style="resize: none" />
+              </div>
+              <!-- 结构简图 -->
+              <div class="card-section">
+                <div class="card-section-title">结构简图</div>
+                <div class="card-empty-hint">暂无结构简图</div>
+              </div>
+              <!-- 附照（桥梁平面图、桥梁立面图） -->
+              <div class="card-section">
+                <div class="card-section-title">附照（桥梁平面图、桥梁立面图）</div>
+                <div class="card-empty-hint">暂无附照</div>
+              </div>
+              <!-- 制表信息 -->
+              <div class="card-section">
+                <div class="card-section-title">制表信息</div>
+                <a-descriptions :column="2" size="small" bordered>
+                  <a-descriptions-item label="审定" :label-style="{ width: '130px' }">{{ overpassExtraInfo.audit }}</a-descriptions-item>
+                  <a-descriptions-item label="复核" :label-style="{ width: '130px' }">{{ overpassExtraInfo.review }}</a-descriptions-item>
+                  <a-descriptions-item label="制表" :label-style="{ width: '130px' }">{{ overpassExtraInfo.draft }}</a-descriptions-item>
+                  <a-descriptions-item label="日期" :label-style="{ width: '130px' }">{{ overpassExtraInfo.cardDate }}</a-descriptions-item>
+                </a-descriptions>
+              </div>
             </div>
             <!-- 编辑模式：可编辑表单 -->
             <div v-else class="bridge-card-form">
+              <!-- 资料卡下载 -->
+              <div style="margin-bottom: 12px">
+                <a-button size="small" @click="handleCardDownload">资料卡下载</a-button>
+              </div>
               <a-form :model="overpassCardForm" layout="horizontal" :label-col="{ style: { width: '110px' } }" :disabled="isView">
+                <!-- 顶部独立字段 -->
+                <div class="card-top-form">
+                  <a-row :gutter="24">
+                    <a-col :span="12" v-for="f in overpassTopFields" :key="f.field">
+                      <a-form-item>
+                        <template #label>
+                          <span class="card-label-text">{{ f.label }}</span>
+                        </template>
+                        <a-input
+                          v-model:value="overpassCardForm[f.field]"
+                          :disabled="f.disabled"
+                          placeholder="请输入"
+                        />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                </div>
                 <div v-for="grp in overpassEditGroups" :key="grp.title" class="card-section">
                   <div class="card-section-title">{{ grp.title }}</div>
                   <a-table
@@ -1081,6 +1347,7 @@
                       </template>
                       <template v-else-if="column.key === 'value'">
                         <component
+                          v-if="record.field"
                           :is="record.component || 'a-input'"
                           v-bind="record.props || {}"
                           v-model:value="overpassCardForm[record.field]"
@@ -1097,6 +1364,7 @@
                       </template>
                       <template v-else-if="column.key === 'value2'">
                         <component
+                          v-if="record.field2"
                           :is="record.component2 || 'a-input'"
                           v-bind="record.props2 || {}"
                           v-model:value="overpassCardForm[record.field2]"
@@ -1113,6 +1381,7 @@
                       </template>
                       <template v-else-if="column.key === 'value3'">
                         <component
+                          v-if="record.field3"
                           :is="record.component3 || 'a-input'"
                           v-bind="record.props3 || {}"
                           v-model:value="overpassCardForm[record.field3]"
@@ -1127,6 +1396,47 @@
                     </template>
                   </a-table>
                 </div>
+
+                <!-- 桥梁概况 -->
+                <div class="card-section">
+                  <div class="card-section-title">桥梁概况</div>
+                  <a-form-item label="桥梁概况" :label-col="{ style: { width: '110px' } }">
+                    <a-textarea
+                      v-model:value="overpassCardForm.overview"
+                      :rows="4"
+                      :maxlength="200"
+                      placeholder="请输入桥梁概况"
+                      show-count
+                    />
+                  </a-form-item>
+                </div>
+
+                <!-- 结构简图 / 附照 -->
+                <div class="card-section">
+                  <a-row :gutter="24">
+                    <a-col :span="12">
+                      <a-form-item label="结构简图" :label-col="{ style: { width: '110px' } }">
+                        <a-upload :before-upload="() => false" :disabled="isView">
+                          <a-button :disabled="isView">
+                            <template #icon><UploadOutlined /></template>
+                            上传文件
+                          </a-button>
+                        </a-upload>
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                      <a-form-item label="附照" :label-col="{ style: { width: '110px' } }">
+                        <a-upload :before-upload="() => false" :disabled="isView">
+                          <a-button :disabled="isView">
+                            <template #icon><UploadOutlined /></template>
+                            上传文件
+                          </a-button>
+                        </a-upload>
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                </div>
+
                 <!-- 制表信息 -->
                 <div class="card-section">
                   <div class="card-section-title">制表信息</div>
@@ -1957,6 +2267,7 @@ const bridgeCardForm = reactive<Record<string, any>>({
   cardName: '',
   roadName: '',
   crossLevel: '',
+  gradeLevel: '',
   cardLocation: '',
   // 一般资料
   manageUnit: '',
@@ -2073,14 +2384,19 @@ const cardThreeCols: TableColumnsType = [
   { title: '', dataIndex: 'value3', key: 'value3', width: 200, customCell: () => ({ style: { padding: '4px 8px' } }) },
 ]
 
-// 桥梁资料卡编辑字段配置（对齐导则表A.1，每行3字段）
-const bridgeCardEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; props?: Record<string, any>; suffix?: string }> = [
-  // 一般资料（含基础信息4字段 + 导则26字段 = 30字段）
-  { label: '桥梁名称', field: 'cardName', disabled: true },
+// 桥梁资料卡编辑字段——顶部独立字段（对齐线上：一般资料分组上方单行排列）
+const bridgeCardTopFields = [
+  { label: '桥梁名称', field: 'cardName', disabled: true, required: true },
   { label: '所在道路', field: 'roadName' },
   { label: '跨越', field: 'crossLevel' },
-  { label: '桥梁位置', field: 'cardLocation' },
-  { label: '管理单位', field: 'manageUnit' },
+  { label: '等级', field: 'gradeLevel' },
+  { label: '桥梁位置', field: 'cardLocation', disabled: true, required: true },
+]
+
+// 桥梁资料卡编辑字段配置（对齐导则表A.1，每行3字段；顶部5字段已移出）
+const bridgeCardEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; props?: Record<string, any>; suffix?: string; required?: boolean }> = [
+  // 一般资料（25字段，从管养单位开始）
+  { label: '管养单位', field: 'manageUnit' },
   { label: '养护单位', field: 'maintainUnit' },
   { label: '建设单位', field: 'buildUnit' },
   { label: '设计单位', field: 'designUnit' },
@@ -2091,7 +2407,7 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
   { label: '养护类别', field: 'maintainGrade' },
   { label: '养护等级', field: 'maintainLevel' },
   { label: '道路等级', field: 'roadGrade' },
-  { label: '结构类型', field: 'structureType' },
+  { label: '结构类型', field: 'structureType', required: true },
   { label: '设计荷载', field: 'designLoad' },
   { label: '限载标准', field: 'limitLoad', suffix: 't', props: { addonAfter: 't' } },
   { label: '抗震烈度', field: 'seismicIntensity' },
@@ -2108,7 +2424,7 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
   { label: '常水位', field: 'normalWaterLevel', suffix: 'm', props: { addonAfter: 'm' } },
   // 上部结构（17字段）
   { label: '主梁形式', field: 'girderForm' },
-  { label: '主梁尺寸（宽×高×长）', field: 'girderSize', suffix: 'm', props: { addonAfter: 'm' } },
+  { label: '主梁尺寸（宽×高×长）', field: 'girderSize' },
   { label: '主梁数量', field: 'girderCount' },
   { label: '横梁形式', field: 'crossBeamForm' },
   { label: '主跨桥下净空', field: 'mainSpanClearance', suffix: 'm', props: { addonAfter: 'm' } },
@@ -2117,9 +2433,9 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
   { label: '支座型式', field: 'bearingType' },
   { label: '支座数量', field: 'bearingCount' },
   { label: '桥面结构', field: 'deckStructure' },
-  { label: '桥面铺装厚度', field: 'deckPavementThickness', suffix: 'cm', props: { addonAfter: 'cm' } },
+  { label: '桥面铺装厚度', field: 'deckPavementThickness', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '伸缩缝型式', field: 'expansionJointType' },
-  { label: '伸缩缝数量', field: 'expansionJointCount' },
+  { label: '伸缩缝数量', field: 'expansionJointCount', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '主桥纵坡', field: 'mainBridgeLongitudinalSlope', suffix: '%', props: { addonAfter: '%' } },
   { label: '主桥横坡', field: 'mainBridgeTransverseSlope', suffix: '%', props: { addonAfter: '%' } },
   { label: '引桥纵坡', field: 'approachBridgeLongitudinalSlope', suffix: '%', props: { addonAfter: '%' } },
@@ -2142,7 +2458,7 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
   { label: '底板尺寸', field: 'abutmentBaseplateSize', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '基桩尺寸', field: 'abutmentPileSize', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '基桩根数', field: 'abutmentPileCount' },
-  { label: '挡土板厚度', field: 'retainingPlateThickness', suffix: 'cm', props: { addonAfter: 'cm' } },
+  { label: '挡土板厚度', field: 'retainingPlateThickness', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '翼墙形式', field: 'wingWallForm' },
   { label: '翼墙长度', field: 'wingWallLength', suffix: 'm', props: { addonAfter: 'm' } },
   // 附属工程（9字段）
@@ -2162,14 +2478,14 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
   { label: '通信电缆', field: 'telecomCable' },
 ]
 
-// 桥梁资料卡编辑分组（对齐导则6分组）
+// 桥梁资料卡编辑分组（对齐线上：顶部5字段移出后一般资料26字段，含常水位）
 const bridgeCardEditGroups = [
-  { title: '一般资料', start: 0, end: 30 },
-  { title: '上部结构', start: 30, end: 47 },
-  { title: '下部结构-桥墩', start: 47, end: 55 },
-  { title: '下部结构-桥台', start: 55, end: 66 },
-  { title: '附属工程', start: 66, end: 75 },
-  { title: '附挂管线', start: 75, end: 79 },
+  { title: '一般资料', start: 0, end: 26 },
+  { title: '上部结构', start: 26, end: 43 },
+  { title: '下部结构-桥墩', start: 43, end: 51 },
+  { title: '下部结构-桥台', start: 51, end: 62 },
+  { title: '附属工程', start: 62, end: 71 },
+  { title: '附挂管线', start: 71, end: 75 },
 ]
 
 // 桥梁资料卡编辑字段 → 3列表格数据（每行3组 label-value-label-value-label-value）
@@ -2188,6 +2504,7 @@ function bridgeCardEditGridData(start: number, end: number) {
         row[`disabled${suffix}`] = !!f.disabled
         row[`props${suffix}`] = f.props || {}
         row[`suffix${suffix}`] = f.suffix || ''
+        row[`required${suffix}`] = !!(f as any).required
       }
     })
     rows.push(row)
@@ -2283,43 +2600,43 @@ const navCardData = computed(() => {
 const navCardEditForm = reactive<Record<string, any>>({})
 const ANavRadioGroup = markRaw(RadioGroup)
 
-// 通航资料卡编辑配置（字段列表，对齐线上）
+// 通航资料卡编辑配置（字段列表，对齐线上：大部分一行2个，长标签字段一行1个）
 const navCardEditFields = [
-  { label: '桥梁名称', field: 'bridgeName', disabled: true },
-  { label: '桥梁编号', field: 'bridgeNo' },
-  { label: '桥梁功能类型', field: 'bridgeFunctionType' },
-  { label: '是否为非限制性桥梁', field: 'isNonRestrictedBridge', component: ANavRadioGroup, options: ['否', '是'] },
-  { label: '省', field: 'province' },
-  { label: '市', field: 'city' },
-  { label: '县', field: 'county' },
-  { label: '所在四横四纵两网航道、沿海桥梁所在海域', field: 'fourVerticalTwoHorizontalWaterway' },
-  { label: '所在四横四纵两网航道航段、沿海桥梁所跨航道', field: 'coastalCrossingWaterway' },
-  { label: '沿海桥梁所跨航道代表船型', field: 'representativeShipType' },
-  { label: '所在内河航道现状等级', field: 'inlandWaterwayCurrentGrade' },
-  { label: '所在内河航道规划等级', field: 'inlandWaterwayPlanGrade' },
-  { label: '日均断面船舶流量', field: 'dailyShipFlow' },
-  { label: '桥梁通航孔孔径及布置', field: 'navigationHoleSpanAndLayout' },
-  { label: '桥区航道维护尺度', field: 'bridgeWaterwayMaintenanceScale' },
-  { label: '桥区水域范围', field: 'bridgeWaterAreaScope' },
-  { label: '主通航孔通航方式', field: 'mainNavigationHoleMode' },
-  { label: '主通航孔通航净空高度', field: 'mainNavigationClearHeight' },
-  { label: '主通航孔通航净空宽度', field: 'mainNavigationClearWidth' },
-  { label: '设计最高通航水位', field: 'designHighestNavigationWaterLevel' },
-  { label: '桥梁桥墩防撞能力', field: 'pierAntiCollisionCapacity' },
-  { label: '通航孔桥墩防撞设施设置情况', field: 'navigationHolePierAntiCollisionFacility' },
-  { label: '是否设置主动预警系统', field: 'activeWarningSystem', type: 'radio', options: ['否', '是'] },
-  { label: '是否设置桥梁助航标志', field: 'bridgeNavigationAidMark', type: 'radio', options: ['否', '是'] },
-  { label: '是否设置桥区水上专用航标', field: 'bridgeAreaWaterwayBuoy', type: 'radio', options: ['否', '是'] },
-  { label: '桥梁建设单位', field: 'buildUnit' },
-  { label: '桥梁运营管理单位', field: 'operationManageUnit' },
-  { label: '运营管理单位联系方式', field: 'operationManageContact' },
-  { label: '海事管理机构', field: 'maritimeAuthority' },
-  { label: '航道养护单位', field: 'waterwayMaintainUnit' },
-  { label: '是否制定防范船舶碰撞桥梁次生事故应急预案', field: 'antiCollisionPlan', type: 'radio', options: ['否', '是'] },
-  { label: '防范船舶碰撞桥梁次生事故应急预案是否纳入属地突发事件应急预案体系', field: 'emergencyPlanInLocal', type: 'radio', options: ['否', '是'] },
-  { label: '四类桥梁功能类型', field: 'fourTypeBridgeFunctionType' },
-  { label: '沿海内河桥梁类型', field: 'coastal' },
-  { label: '备注', field: 'remark' },
+  { label: '桥梁名称', field: 'bridgeName', disabled: true, span: 12 },
+  { label: '桥梁编号', field: 'bridgeNo', span: 12 },
+  { label: '桥梁功能类型', field: 'bridgeFunctionType', span: 12 },
+  { label: '是否为非限制性桥梁', field: 'isNonRestrictedBridge', component: ANavRadioGroup, options: ['否', '是'], span: 12 },
+  { label: '省', field: 'province', span: 12 },
+  { label: '市', field: 'city', span: 12 },
+  { label: '县', field: 'county', span: 12 },
+  { label: '所在四横四纵两网航道、沿海桥梁所在海域', field: 'fourVerticalTwoHorizontalWaterway', span: 24 },
+  { label: '所在四横四纵两网航道航段、沿海桥梁所跨航道', field: 'coastalCrossingWaterway', span: 24 },
+  { label: '沿海桥梁所跨航道代表船型', field: 'representativeShipType', span: 24 },
+  { label: '所在内河航道现状等级', field: 'inlandWaterwayCurrentGrade', span: 12 },
+  { label: '所在内河航道规划等级', field: 'inlandWaterwayPlanGrade', span: 12 },
+  { label: '日均断面船舶流量', field: 'dailyShipFlow', span: 12 },
+  { label: '桥梁通航孔孔径及布置', field: 'navigationHoleSpanAndLayout', span: 12 },
+  { label: '桥区航道维护尺度', field: 'bridgeWaterwayMaintenanceScale', span: 12 },
+  { label: '桥区水域范围', field: 'bridgeWaterAreaScope', span: 12 },
+  { label: '主通航孔通航方式', field: 'mainNavigationHoleMode', span: 12 },
+  { label: '主通航孔通航净空高度', field: 'mainNavigationClearHeight', span: 12 },
+  { label: '主通航孔通航净空宽度', field: 'mainNavigationClearWidth', span: 12 },
+  { label: '设计最高通航水位', field: 'designHighestNavigationWaterLevel', span: 12 },
+  { label: '桥梁桥墩防撞能力', field: 'pierAntiCollisionCapacity', span: 12 },
+  { label: '通航孔桥墩防撞设施设置情况', field: 'navigationHolePierAntiCollisionFacility', span: 12 },
+  { label: '是否设置主动预警系统', field: 'activeWarningSystem', type: 'radio', options: ['否', '是'], span: 12 },
+  { label: '是否设置桥梁助航标志', field: 'bridgeNavigationAidMark', type: 'radio', options: ['否', '是'], span: 12 },
+  { label: '是否设置桥区水上专用航标', field: 'bridgeAreaWaterwayBuoy', type: 'radio', options: ['否', '是'], span: 12 },
+  { label: '桥梁建设单位', field: 'buildUnit', span: 12 },
+  { label: '桥梁运营管理单位', field: 'operationManageUnit', span: 12 },
+  { label: '桥梁运营管理单位联系方式', field: 'operationManageContact', span: 12 },
+  { label: '海事管理机构', field: 'maritimeAuthority', span: 12 },
+  { label: '航道养护单位', field: 'waterwayMaintainUnit', span: 12 },
+  { label: '是否制定防范船舶碰撞桥梁次生事故应急预案', field: 'antiCollisionPlan', type: 'radio', options: ['否', '是'], span: 12 },
+  { label: '防范船舶碰撞桥梁次生事故应急预案是否纳入属地突发事件应急预案体系', field: 'emergencyPlanInLocal', type: 'radio', options: ['否', '是'], span: 12 },
+  { label: '四类桥梁功能类型', field: 'fourTypeBridgeFunctionType', span: 12 },
+  { label: '沿海内河桥梁类型', field: 'coastal', span: 12 },
+  { label: '备注', field: 'remark', span: 24 },
 ]
 
 // 重置通航资料卡编辑表单
@@ -2383,7 +2700,7 @@ const cardViewGroups = computed(() => {
       title: '上部结构',
       rows: row([
         ['主梁形式', 'girderForm'],
-        ['主梁尺寸（宽×高×长）(m)', 'girderSize'],
+        ['主梁尺寸（宽×高×长）', 'girderSize'],
         ['主梁数量', 'girderCount'],
         ['横梁形式', 'crossBeamForm'],
         ['主跨桥下净空(m)', 'mainSpanClearance'],
@@ -2392,7 +2709,7 @@ const cardViewGroups = computed(() => {
         ['支座型式', 'bearingType'],
         ['支座数量', 'bearingCount'],
         ['桥面结构', 'deckStructure'],
-        ['桥面铺装厚度(cm)', 'deckPavementThickness'],
+        ['桥面铺装厚度(m)', 'deckPavementThickness'],
         ['伸缩缝型式', 'expansionJointType'],
         ['伸缩缝数量(m)', 'expansionJointCount'],
         ['主桥纵坡(%)', 'mainBridgeLongitudinalSlope'],
@@ -2425,7 +2742,7 @@ const cardViewGroups = computed(() => {
         ['底板尺寸(m)', 'abutmentBaseplateSize'],
         ['基桩尺寸(m)', 'abutmentPileSize'],
         ['基桩根数', 'abutmentPileCount'],
-        ['挡土板厚度(cm)', 'retainingPlateThickness'],
+        ['挡土板厚度(m)', 'retainingPlateThickness'],
         ['翼墙形式', 'wingWallForm'],
         ['翼墙长度(m)', 'wingWallLength'],
       ]),
@@ -2440,71 +2757,6 @@ const cardViewGroups = computed(() => {
         ['栏杆总长(m)', 'railingTotalLength'],
         ['栏杆结构', 'railingStructure'],
         ['端柱尺寸(m)', 'endColumnSize'],
-        ['护岸类型', 'bankProtectionType'],
-        ['引坡挡墙类型', 'approachRetainingWallType'],
-      ]),
-    },
-    {
-      title: '上部结构',
-      rows: row([
-        ['主梁形式', 'girderForm'],
-        ['主梁尺寸（宽×高×长）', 'girderSize'],
-        ['主梁数量', 'girderCount'],
-        ['横梁形式', 'crossBeamForm'],
-        ['主跨桥下净空', 'mainSpanClearance'],
-        ['桥下限高', 'bridgeClearHeight'],
-        ['拱桥矢跨比', 'archRiseSpanRatio'],
-        ['支座型式', 'bearingType'],
-        ['支座数量', 'bearingCount'],
-        ['桥面结构', 'deckStructure'],
-        ['桥面铺装厚度', 'deckPavementThickness'],
-        ['伸缩缝型式', 'expansionJointType'],
-        ['伸缩缝数量', 'expansionJointCount'],
-        ['主桥纵坡', 'mainBridgeLongitudinalSlope'],
-        ['主桥横坡', 'mainBridgeTransverseSlope'],
-        ['引桥纵坡', 'approachBridgeLongitudinalSlope'],
-        ['引桥横坡', 'approachBridgeTransverseSlope'],
-      ]),
-    },
-    {
-      title: '下部结构-桥墩',
-      rows: row([
-        ['形式', 'pierForm'],
-        ['桥墩数量', 'pierCount'],
-        ['桥墩标高', 'pierElevation'],
-        ['盖梁尺寸', 'capBeamSize'],
-        ['基底标高', 'pierBaseElevation'],
-        ['底板尺寸', 'pierBaseplateSize'],
-        ['基桩尺寸', 'pierPileSize'],
-        ['基桩根数', 'pierPileCount'],
-      ]),
-    },
-    {
-      title: '下部结构-桥台',
-      rows: row([
-        ['形式', 'abutmentForm'],
-        ['桥台数量', 'abutmentCount'],
-        ['桥台标高', 'abutmentElevation'],
-        ['基底标高', 'abutmentBaseElevation'],
-        ['台帽尺寸', 'capSize'],
-        ['底板尺寸', 'abutmentBaseplateSize'],
-        ['基桩尺寸', 'abutmentPileSize'],
-        ['基桩根数', 'abutmentPileCount'],
-        ['挡土板厚度', 'retainingPlateThickness'],
-        ['翼墙形式', 'wingWallForm'],
-        ['翼墙长度', 'wingWallLength'],
-      ]),
-    },
-    {
-      title: '附属工程',
-      rows: row([
-        ['集水口尺寸', 'collectorSize'],
-        ['集水口数量', 'collectorCount'],
-        ['泄水管尺寸', 'drainPipeSize'],
-        ['泄水管长度', 'drainPipeLength'],
-        ['栏杆总长', 'railingTotalLength'],
-        ['栏杆结构', 'railingStructure'],
-        ['端柱尺寸', 'endColumnSize'],
         ['护岸类型', 'bankProtectionType'],
         ['引坡挡墙类型', 'approachRetainingWallType'],
       ]),
@@ -2559,6 +2811,19 @@ function subBasicInfo(index: number) {
   }
 }
 
+// 子桥概况 + 制表信息（查看模式）
+function subExtraInfo(index: number) {
+  const subBridges = (currentViewRecord.value as any)?.subBridges || []
+  const c = subBridges[index]?.card || {}
+  return {
+    overview: c.overview || '',
+    audit: c.audit || '',
+    review: c.review || '',
+    draft: c.draft || '',
+    cardDate: c.cardDate || '',
+  }
+}
+
 // ==================== 子桥资料卡（查看模式） ====================
 
 // ==================== 子桥资料卡（编辑模式，对齐线上：每行3字段） ====================
@@ -2594,13 +2859,18 @@ watch(
   { deep: true },
 )
 
-// 子桥编辑字段配置（对齐线上子桥3示例：每行3字段）
-const subCardEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; span?: number; props?: Record<string, any>; suffix?: string }> = [
-  // 一般资料
-  { label: '桥梁名称', field: 'cardName', disabled: true },
+// 子桥编辑字段——顶部独立字段（对齐线上桥梁资料卡布局）
+const subCardTopFields = [
+  { label: '桥梁名称', field: 'cardName', disabled: true, required: true },
   { label: '所在道路', field: 'roadName' },
-  { label: '跨越等级', field: 'crossLevel' },
-  { label: '桥梁位置', field: 'cardLocation' },
+  { label: '跨越', field: 'crossLevel' },
+  { label: '等级', field: 'gradeLevel' },
+  { label: '桥梁位置', field: 'cardLocation', disabled: true, required: true },
+]
+
+// 子桥编辑字段配置（对齐线上子桥3示例：每行3字段；顶部5字段已移出）
+const subCardEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; span?: number; props?: Record<string, any>; suffix?: string; required?: boolean }> = [
+  // 一般资料（25字段，从管养单位开始）
   { label: '管养单位', field: 'manageUnit' },
   { label: '养护单位', field: 'maintainUnit' },
   { label: '建设单位', field: 'buildUnit' },
@@ -2612,7 +2882,7 @@ const subCardEditFields: Array<{ label: string; field: string; component?: any; 
   { label: '养护类别', field: 'maintainGrade' },
   { label: '养护等级', field: 'maintainLevel' },
   { label: '道路等级', field: 'roadGrade' },
-  { label: '结构类型', field: 'structureType' },
+  { label: '结构类型', field: 'structureType', required: true },
   { label: '设计荷载', field: 'loadGrade' },
   { label: '限载标准', field: 'limitLoad' },
   { label: '抗震烈度', field: 'checkWidth' },
@@ -2638,9 +2908,9 @@ const subCardEditFields: Array<{ label: string; field: string; component?: any; 
   { label: '支座型式', field: 'bearingType' },
   { label: '支座数量', field: 'bearingCount' },
   { label: '桥面结构', field: 'deckStructure' },
-  { label: '桥面铺装厚度', field: 'deckPavementThickness' },
+  { label: '桥面铺装厚度', field: 'deckPavementThickness', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '伸缩缝型式', field: 'expansionJointType' },
-  { label: '伸缩缝数量', field: 'expansionJointCount' },
+  { label: '伸缩缝数量', field: 'expansionJointCount', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '主桥纵坡', field: 'mainBridgeLongitudinalSlope' },
   { label: '主桥横坡', field: 'mainBridgeTransverseSlope' },
   { label: '引桥纵坡', field: 'approachBridgeLongitudinalSlope' },
@@ -2663,7 +2933,7 @@ const subCardEditFields: Array<{ label: string; field: string; component?: any; 
   { label: '底板尺寸', field: 'abutmentBaseplateSize' },
   { label: '基桩尺寸', field: 'abutmentPileSize' },
   { label: '基桩根数', field: 'abutmentPileCount' },
-  { label: '挡土板厚度', field: 'retainingPlateThickness' },
+  { label: '挡土板厚度', field: 'retainingPlateThickness', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '翼墙形式', field: 'wingWallForm' },
   { label: '翼墙长度', field: 'wingWallLength' },
   // 附属工程
@@ -2683,14 +2953,14 @@ const subCardEditFields: Array<{ label: string; field: string; component?: any; 
   { label: '通信电缆', field: 'telecomCable' },
 ]
 
-// 子桥分组配置（标题 + 字段范围索引，用于编辑表单分组渲染）
+// 子桥分组配置（顶部5字段已移出，一般资料26字段，含常水位）
 const subCardEditGroups = [
-  { title: '一般资料', start: 0, end: 30 },
-  { title: '上部结构', start: 30, end: 47 },
-  { title: '下部结构-桥墩', start: 47, end: 55 },
-  { title: '下部结构-桥台', start: 55, end: 66 },
-  { title: '附属工程', start: 66, end: 75 },
-  { title: '附挂管线', start: 75, end: 79 },
+  { title: '一般资料', start: 0, end: 26 },
+  { title: '上部结构', start: 26, end: 43 },
+  { title: '下部结构-桥墩', start: 43, end: 51 },
+  { title: '下部结构-桥台', start: 51, end: 62 },
+  { title: '附属工程', start: 62, end: 71 },
+  { title: '附挂管线', start: 71, end: 75 },
 ]
 
 // 是否正在批量填充子桥表单（避免 watch 误触发重建结构类型）
@@ -2710,9 +2980,23 @@ function fillSubCardEditForms(record: BridgeItem | null) {
       if (['waterPipe', 'gasPipe', 'powerCable', 'telecomCable'].includes(f.field)) {
         subCardEditForms[key][f.field] = (c as any)?.attachedPipe?.[f.field] ?? ''
       } else {
-        subCardEditForms[key][f.field] = (c as any)[f.field] ?? (sub as any)[f.field] ?? ''
+        subCardEditForms[key][f.field] = (c as any)[f.field] ?? ((sub as any)[f.field] ?? '')
       }
     })
+    // 顶部独立字段
+    subCardTopFields.forEach((f) => {
+      if (['cardName'].includes(f.field)) {
+        subCardEditForms[key][f.field] = sub?.name || ((c as any)[f.field] ?? '')
+      } else {
+        subCardEditForms[key][f.field] = (c as any)[f.field] ?? ((sub as any)[f.field] ?? '')
+      }
+    })
+    // 桥梁概况 + 制表信息
+    subCardEditForms[key].overview = (c as any).overview ?? ''
+    subCardEditForms[key].audit = (c as any).audit ?? ''
+    subCardEditForms[key].review = (c as any).review ?? ''
+    subCardEditForms[key].draft = (c as any).draft ?? ''
+    subCardEditForms[key].cardDate = (c as any).cardDate ?? ''
   })
   fillingSubCardForms = false
 }
@@ -2741,6 +3025,13 @@ function addSubCard() {
 function resetSubCardEditForm(key: string) {
   subCardEditForms[key] = {}
   subCardEditFields.forEach((f) => { subCardEditForms[key][f.field] = '' })
+  subCardTopFields.forEach((f) => { subCardEditForms[key][f.field] = '' })
+  // 桥梁概况 + 制表信息
+  subCardEditForms[key].overview = ''
+  subCardEditForms[key].audit = ''
+  subCardEditForms[key].review = ''
+  subCardEditForms[key].draft = ''
+  subCardEditForms[key].cardDate = ''
 }
 
 // 收集子桥编辑表单数据（提交时合并回记录）
@@ -2750,6 +3041,13 @@ function collectSubCardEditForms() {
     const form = subCardEditForms[key]
     out[key] = {}
     subCardEditFields.forEach((f) => { out[key][f.field] = form[f.field] ?? '' })
+    subCardTopFields.forEach((f) => { out[key][f.field] = form[f.field] ?? '' })
+    // 桥梁概况 + 制表信息
+    out[key].overview = form.overview ?? ''
+    out[key].audit = form.audit ?? ''
+    out[key].review = form.review ?? ''
+    out[key].draft = form.draft ?? ''
+    out[key].cardDate = form.cardDate ?? ''
   })
   return out
 }
@@ -2770,6 +3068,7 @@ function subCardEditGridData(_key: string, start: number, end: number) {
         row[`disabled${suffix}`] = !!f.disabled
         row[`props${suffix}`] = f.props || {}
         row[`suffix${suffix}`] = f.suffix || ''
+        row[`required${suffix}`] = !!(f as any).required
       }
     })
     rows.push(row)
@@ -2817,7 +3116,7 @@ function subCardData(record: BridgeItem | null, index: number) {
       ]) },
       { title: '上部结构', rows: row([
         ['主梁形式', 'girderForm'],
-        ['主梁尺寸（宽×高×长）(m)', 'girderSize'],
+        ['主梁尺寸（宽×高×长）', 'girderSize'],
         ['主梁数量', 'girderCount'],
         ['横梁形式', 'crossBeamForm'],
         ['主跨桥下净空(m)', 'mainSpanClearance'],
@@ -2826,7 +3125,7 @@ function subCardData(record: BridgeItem | null, index: number) {
         ['支座型式', 'bearingType'],
         ['支座数量', 'bearingCount'],
         ['桥面结构', 'deckStructure'],
-        ['桥面铺装厚度(cm)', 'deckPavementThickness'],
+        ['桥面铺装厚度(m)', 'deckPavementThickness'],
         ['伸缩缝型式', 'expansionJointType'],
         ['伸缩缝数量(m)', 'expansionJointCount'],
         ['主桥纵坡(%)', 'mainBridgeLongitudinalSlope'],
@@ -2853,7 +3152,7 @@ function subCardData(record: BridgeItem | null, index: number) {
         ['底板尺寸(m)', 'abutmentBaseplateSize'],
         ['基桩尺寸(m)', 'abutmentPileSize'],
         ['基桩根数', 'abutmentPileCount'],
-        ['挡土板厚度(cm)', 'retainingPlateThickness'],
+        ['挡土板厚度(m)', 'retainingPlateThickness'],
         ['翼墙形式', 'wingWallForm'],
         ['翼墙长度(m)', 'wingWallLength'],
       ]) },
@@ -2902,15 +3201,17 @@ function subCardData(record: BridgeItem | null, index: number) {
 // 查看模式分组数据（从 currentViewRecord.overpassCard 读取）
 const overpassViewGroups = computed(() => {
   const c = (currentViewRecord.value as any)?.overpassCard || {}
-  const row = (labels: Array<[string, string]>) => labels.map(([label, key]) => ({ label, value: (c as any)[key] ?? '' }))
+  const rec = currentViewRecord.value as any
+  const row = (labels: Array<[string, string]>) => labels.map(([label, key]) => ({
+    label,
+    value: key === 'manageUnit'
+      ? (rec?.facilityManageUnit || c.manageUnit || '')
+      : (c as any)[key] ?? ''
+  }))
   return [
     {
       title: '一般资料',
       rows: row([
-        ['人行天桥名称', 'name'],
-        ['所在路名', 'roadName'],
-        ['地区', 'district'],
-        ['卡号', 'cardNo'],
         ['管理单位', 'manageUnit'],
         ['建设单位', 'buildUnit'],
         ['设计单位', 'designUnit'],
@@ -2958,16 +3259,31 @@ const overpassViewGroups = computed(() => {
         ['垂直电梯数量', 'elevatorCount'],
       ]),
     },
-    {
-      title: '制表信息',
-      rows: row([
-        ['审定', 'audit'],
-        ['复核', 'review'],
-        ['制表', 'draft'],
-        ['日期', 'cardDate'],
-      ]),
-    },
   ]
+})
+
+// 人行天桥资料卡：桥梁概况 + 制表信息（查看模式）
+const overpassExtraInfo = computed(() => {
+  const c = (currentViewRecord.value as any)?.overpassCard || {}
+  return {
+    overview: c.overview || '',
+    audit: c.audit || '',
+    review: c.review || '',
+    draft: c.draft || '',
+    cardDate: c.cardDate || '',
+  }
+})
+
+// 人行天桥资料卡：顶部基础信息区（查看模式）
+const overpassBasicInfo = computed(() => {
+  const rec = currentViewRecord.value as any
+  const c = rec?.overpassCard || {}
+  return {
+    name: rec?.name || c.name || '',
+    roadName: c.roadName || '',
+    district: rec?.region || c.district || '',
+    cardNo: c.cardNo || '',
+  }
 })
 
 // 编辑模式表单
@@ -2976,6 +3292,12 @@ const overpassCardForm = reactive<Record<string, any>>({})
 function resetOverpassCardForm() {
   Object.keys(overpassCardForm).forEach((k) => { overpassCardForm[k] = '' })
   overpassEditFields.forEach((f) => { overpassCardForm[f.field] = '' })
+  // 桥梁概况 + 制表信息
+  overpassCardForm.overview = ''
+  overpassCardForm.audit = ''
+  overpassCardForm.review = ''
+  overpassCardForm.draft = ''
+  overpassCardForm.cardDate = ''
 }
 
 function fillOverpassCardFromRecord(record: BridgeItem) {
@@ -2984,17 +3306,33 @@ function fillOverpassCardFromRecord(record: BridgeItem) {
   overpassEditFields.forEach((f) => {
     overpassCardForm[f.field] = c[f.field] ?? ''
   })
+  // 顶部字段
   overpassCardForm.name = record.name || ''
+  overpassCardForm.roadName = c.roadName || ''
+  overpassCardForm.district = (record as any).region || ''   // 联动归属地区
+  overpassCardForm.cardNo = c.cardNo || ''
+  // 管理单位联动设施管理单位
+  overpassCardForm.manageUnit = (record as any).facilityManageUnit || c.manageUnit || ''
+  // 桥梁概况 + 制表信息
+  overpassCardForm.overview = c.overview ?? ''
+  overpassCardForm.audit = c.audit ?? ''
+  overpassCardForm.review = c.review ?? ''
+  overpassCardForm.draft = c.draft ?? ''
+  overpassCardForm.cardDate = c.cardDate ?? ''
 }
 
-// 编辑字段配置
-const overpassEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; props?: Record<string, any>; suffix?: string }> = [
-  // 一般资料（18字段）
+// 人行天桥资料卡顶部独立字段（从一般资料移出）
+const overpassTopFields = [
   { label: '人行天桥名称', field: 'name', disabled: true },
   { label: '所在路名', field: 'roadName' },
-  { label: '地区', field: 'district' },
+  { label: '地区', field: 'district', disabled: true },
   { label: '卡号', field: 'cardNo' },
-  { label: '管理单位', field: 'manageUnit' },
+]
+
+// 编辑字段配置（顶部4字段已移出；管理单位置灰联动设施管理单位）
+const overpassEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; props?: Record<string, any>; suffix?: string }> = [
+  // 一般资料（从管理单位开始，14字段）
+  { label: '管理单位', field: 'manageUnit', disabled: true },
   { label: '建设单位', field: 'buildUnit' },
   { label: '设计单位', field: 'designUnit' },
   { label: '监理单位', field: 'supervisorUnit' },
@@ -3020,7 +3358,7 @@ const overpassEditFields: Array<{ label: string; field: string; component?: any;
   { label: '支座数量', field: 'bearingCount', suffix: '个', props: { addonAfter: '个' } },
   { label: '道路横坡', field: 'roadTransverseSlope' },
   { label: '排水设施', field: 'drainageFacility' },
-  // 附属设施（10字段）
+  // 附属设施（10字段，含照明设施）
   { label: '照明设施名称', field: 'lightingName' },
   { label: '照明设施数量', field: 'lightingCount' },
   { label: '供电设施名称', field: 'powerName' },
@@ -3034,9 +3372,9 @@ const overpassEditFields: Array<{ label: string; field: string; component?: any;
 ]
 
 const overpassEditGroups = [
-  { title: '一般资料', start: 0, end: 18 },
-  { title: '天桥土建', start: 18, end: 29 },
-  { title: '附属设施', start: 29, end: 39 },
+  { title: '一般资料', start: 0, end: 14 },
+  { title: '天桥土建', start: 14, end: 25 },
+  { title: '附属设施', start: 25, end: 35 },
 ]
 
 function overpassEditGridData(start: number, end: number) {
@@ -3270,6 +3608,16 @@ onMounted(() => {
       display: flex;
       align-items: center;
       font-size: 13px;
+    }
+
+    .card-required-mark {
+      color: #ff4d4f;
+      margin-left: 2px;
+      font-size: 13px;
+    }
+
+    .card-label-text {
+      color: rgba(0, 0, 0, 0.85);
     }
 
     :deep(.ant-input),

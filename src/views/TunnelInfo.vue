@@ -574,6 +574,7 @@
                                 :is="getCardFieldComponent(record[`key${col}` as keyof typeof record] as string)"
                                 v-bind="getCardFieldProps(record[`key${col}` as keyof typeof record] as string)"
                                 v-model:value="(card.form as any)[record[`key${col}` as keyof typeof record] as string]"
+                                :disabled="isViewMode || cardDisabledFields.has(record[`key${col}` as keyof typeof record] as string)"
                                 style="width: 100%"
                               />
                               <span v-if="cardNumberUnitFields.has(record[`key${col}` as keyof typeof record] as string)" class="card-unit-suffix">{{ cardNumberUnitFields.get(record[`key${col}` as keyof typeof record] as string) }}</span>
@@ -588,44 +589,42 @@
 
                 <!-- 隧道概况 -->
                 <div class="card-section">
-                  <a-form-item label="隧道概况">
+                  <div class="card-section-title">隧道概况</div>
+                  <a-form-item label="隧道概况" :label-col="{ style: { width: '120px' } }">
                     <a-textarea
                       v-model:value="card.form.overview"
                       :rows="4"
                       :maxlength="2000"
                       show-count
-                      placeholder=""
+                      placeholder="请输入隧道概况"
                     />
                   </a-form-item>
                 </div>
 
-                <!-- 附件 -->
+                <!-- 结构简图 / 附照 -->
                 <div class="card-section">
-                  <div class="card-section-title">附件</div>
-                  <a-row :gutter="[24, 8]">
-                    <a-col :span="8" v-for="item in attachmentItems" :key="item.key">
-                      <a-form-item :label="item.label" :label-col="{ style: { width: '120px' } }">
+                  <a-row :gutter="24">
+                    <a-col :span="12">
+                      <a-form-item label="结构简图" :label-col="{ style: { width: '120px' } }">
                         <a-upload :before-upload="() => false" :disabled="isViewMode">
-                          <a-button size="small" :disabled="isViewMode">
+                          <a-button :disabled="isViewMode">
                             <template #icon><UploadOutlined /></template>
                             上传文件
                           </a-button>
                         </a-upload>
                       </a-form-item>
                     </a-col>
+                    <a-col :span="12">
+                      <a-form-item label="附照" :label-col="{ style: { width: '120px' } }">
+                        <span style="color: rgba(0,0,0,0.45); margin-right: 8px">（隧道右洞进洞口）（隧道左洞进洞口）</span>
+                        <a-upload :before-upload="() => false" :disabled="isViewMode" list-type="picture-card">
+                          <a-button :disabled="isViewMode" type="dashed">
+                            <template #icon><PlusOutlined /></template>
+                          </a-button>
+                        </a-upload>
+                      </a-form-item>
+                    </a-col>
                   </a-row>
-                </div>
-
-                <!-- 附照 -->
-                <div class="card-section">
-                  <a-form-item label="附照" :label-col="{ style: { width: '120px' } }">
-                    <span style="color: rgba(0,0,0,0.45); margin-right: 8px">（隧道右洞进洞口）（隧道左洞进洞口）</span>
-                    <a-upload :before-upload="() => false" :disabled="isViewMode" list-type="picture-card">
-                      <a-button :disabled="isViewMode" type="dashed">
-                        <template #icon><PlusOutlined /></template>
-                      </a-button>
-                    </a-upload>
-                  </a-form-item>
                 </div>
 
                 <!-- 制表信息 -->
@@ -668,6 +667,26 @@
               <div style="margin-bottom: 12px">
                 <a-button size="small" @click="handleCardDownload">资料卡下载</a-button>
               </div>
+              <!-- 顶部独立字段 -->
+              <div class="card-top-form">
+                <a-row :gutter="24">
+                  <a-col :span="12">
+                    <a-form-item label="地道名称">
+                      <a-input :value="underpassBasicInfo.name" disabled />
+                    </a-form-item>
+                  </a-col>
+                  <a-col :span="12">
+                    <a-form-item label="所在路名">
+                      <a-input :value="underpassBasicInfo.roadName" disabled />
+                    </a-form-item>
+                  </a-col>
+                  <a-col :span="12">
+                    <a-form-item label="穿越">
+                      <a-input :value="underpassBasicInfo.crossOver" disabled />
+                    </a-form-item>
+                  </a-col>
+                </a-row>
+              </div>
               <div v-for="grp in underpassViewGroups" :key="grp.title" class="card-section">
                 <div class="card-section-title">{{ grp.title }}</div>
                 <a-descriptions :column="3" size="small" bordered>
@@ -681,10 +700,52 @@
                   </a-descriptions-item>
                 </a-descriptions>
               </div>
+              <!-- 地道概况 -->
+              <div class="card-section">
+                <div class="card-section-title">地道概况</div>
+                <a-textarea :value="underpassExtraInfo.overview" disabled :rows="3" style="resize: none" />
+              </div>
+              <!-- 结构简图 -->
+              <div class="card-section">
+                <div class="card-section-title">结构简图</div>
+                <div class="card-empty-hint">暂无结构简图</div>
+              </div>
+              <!-- 附照 -->
+              <div class="card-section">
+                <div class="card-section-title">附照</div>
+                <div class="card-empty-hint">暂无附照</div>
+              </div>
+              <!-- 制表信息 -->
+              <div class="card-section">
+                <div class="card-section-title">制表信息</div>
+                <a-descriptions :column="2" size="small" bordered>
+                  <a-descriptions-item label="审定" :label-style="{ width: '130px' }">{{ underpassExtraInfo.audit }}</a-descriptions-item>
+                  <a-descriptions-item label="复核" :label-style="{ width: '130px' }">{{ underpassExtraInfo.review }}</a-descriptions-item>
+                  <a-descriptions-item label="制表" :label-style="{ width: '130px' }">{{ underpassExtraInfo.draft }}</a-descriptions-item>
+                  <a-descriptions-item label="日期" :label-style="{ width: '130px' }">{{ underpassExtraInfo.cardDate }}</a-descriptions-item>
+                </a-descriptions>
+              </div>
             </div>
             <!-- 编辑模式：可编辑表单 -->
             <div v-else class="tunnel-card-form">
               <a-form :model="underpassCardForm" layout="horizontal" :label-col="{ style: { width: '120px' } }" :disabled="isViewMode">
+                <!-- 顶部独立字段 -->
+                <div class="card-top-form">
+                  <a-row :gutter="24">
+                    <a-col :span="12" v-for="f in underpassTopFields" :key="f.field">
+                      <a-form-item>
+                        <template #label>
+                          <span class="card-label-text">{{ f.label }}</span>
+                        </template>
+                        <a-input
+                          v-model:value="underpassCardForm[f.field]"
+                          :disabled="f.disabled"
+                          placeholder="请输入"
+                        />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                </div>
                 <div v-for="grp in underpassEditGroups" :key="grp.title" class="card-section">
                   <div class="card-section-title">{{ grp.title }}</div>
                   <a-table :show-header="false" :pagination="false" :data-source="underpassEditGridData(grp.start, grp.end)" bordered>
@@ -696,6 +757,7 @@
                             <a-col :span="14" class="card-cell-value">
                               <a-input
                                 v-model:value="underpassCardForm[record[`key${col}` as keyof typeof record] as string]"
+                                :disabled="underpassDisabledFields.has(record[`key${col}` as keyof typeof record] as string)"
                                 style="width: 100%"
                               />
                             </a-col>
@@ -706,6 +768,46 @@
                     </a-table-column>
                   </a-table>
                 </div>
+
+                <!-- 地道概况 -->
+                <div class="card-section">
+                  <div class="card-section-title">地道概况</div>
+                  <a-form-item label="地道概况" :label-col="{ style: { width: '120px' } }">
+                    <a-textarea
+                      v-model:value="underpassCardForm.overview"
+                      :rows="4"
+                      :maxlength="200"
+                      placeholder="请输入地道概况"
+                      show-count
+                    />
+                  </a-form-item>
+                </div>
+
+                <!-- 结构简图 / 附照 -->
+                <div class="card-section">
+                  <a-row :gutter="24">
+                    <a-col :span="12">
+                      <a-form-item label="结构简图" :label-col="{ style: { width: '120px' } }">
+                        <a-upload :before-upload="() => false" :disabled="isViewMode">
+                          <a-button :disabled="isViewMode">
+                            <template #icon><UploadOutlined /></template>
+                            上传文件
+                          </a-button>
+                        </a-upload>
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                      <a-form-item label="附照" :label-col="{ style: { width: '120px' } }">
+                        <a-upload :before-upload="() => false" :disabled="isViewMode" list-type="picture-card">
+                          <a-button :disabled="isViewMode" type="dashed">
+                            <template #icon><PlusOutlined /></template>
+                          </a-button>
+                        </a-upload>
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                </div>
+
                 <!-- 制表信息 -->
                 <div class="card-section">
                   <h3 class="card-section-title">制表信息</h3>
@@ -1226,7 +1328,13 @@ const cardNumberUnitFields = new Map<string, string>([
   ['nonMotorClearHeight', 'm'],
   ['railingLength', 'm'],
   ['drainLength', 'm'],
+  ['ceilingDecorationArea', 'm²'],
+  ['wallDecorationArea', 'm²'],
+  ['crashWallDecorationArea', 'm²'],
 ])
+
+// 单单元隧道置灰不可编辑字段
+const cardDisabledFields = new Set(['name', 'district', 'manageUnit'])
 
 // Select 字段
 const cardSelectFields: Record<string, { options: typeof liningTypeOptions }> = {
@@ -1358,14 +1466,17 @@ function fillCardFormFromRecord(form: CardForm, record: TunnelItem) {
 // 查看模式分组数据（从 currentViewRecord.underpassCard 读取）
 const underpassViewGroups = computed(() => {
   const c = (currentViewRecord.value as any)?.underpassCard || {}
-  const row = (labels: Array<[string, string]>) => labels.map(([label, key]) => ({ label, value: (c as any)[key] ?? '' }))
+  const rec = currentViewRecord.value as any
+  const row = (labels: Array<[string, string]>) => labels.map(([label, key]) => ({
+    label,
+    value: key === 'manageUnit'
+      ? (rec?.facilityManageUnit || c.manageUnit || '')
+      : (c as any)[key] ?? ''
+  }))
   return [
     {
       title: '一般资料',
       rows: row([
-        ['地道名称', 'name'],
-        ['所在路名', 'roadName'],
-        ['穿越', 'crossOver'],
         ['管理单位', 'manageUnit'],
         ['建设单位', 'buildUnit'],
         ['设计单位', 'designUnit'],
@@ -1403,17 +1514,41 @@ const underpassViewGroups = computed(() => {
         ['电梯数量', 'elevatorCount'],
       ]),
     },
-    {
-      title: '制表信息',
-      rows: row([
-        ['审定', 'audit'],
-        ['复核', 'review'],
-        ['制表', 'draft'],
-        ['日期', 'cardDate'],
-      ]),
-    },
   ]
 })
+
+// 人行地道资料卡：地道概况 + 制表信息（查看模式）
+const underpassExtraInfo = computed(() => {
+  const c = (currentViewRecord.value as any)?.underpassCard || {}
+  return {
+    overview: c.overview || '',
+    audit: c.audit || '',
+    review: c.review || '',
+    draft: c.draft || '',
+    cardDate: c.cardDate || '',
+  }
+})
+
+// 人行地道资料卡：顶部基础信息区（查看模式）
+const underpassBasicInfo = computed(() => {
+  const rec = currentViewRecord.value as any
+  const c = rec?.underpassCard || {}
+  return {
+    name: rec?.name || c.name || '',
+    roadName: c.roadName || '',
+    crossOver: c.crossOver || '',
+  }
+})
+
+// 人行地道资料卡顶部独立字段（从一般资料移出）
+const underpassTopFields = [
+  { label: '地道名称', field: 'name', disabled: true },
+  { label: '所在路名', field: 'roadName' },
+  { label: '穿越', field: 'crossOver' },
+]
+
+// 编辑表格中置灰的字段（管理单位联动设施管理单位）
+const underpassDisabledFields = new Set(['manageUnit'])
 
 // 编辑模式表单
 const underpassCardForm = reactive<Record<string, string>>({})
@@ -1421,6 +1556,16 @@ const underpassCardForm = reactive<Record<string, string>>({})
 function resetUnderpassCardForm() {
   Object.keys(underpassCardForm).forEach((k) => { underpassCardForm[k] = '' })
   underpassEditFields.forEach((f) => { underpassCardForm[f.key] = '' })
+  // 顶部字段
+  underpassCardForm.name = ''
+  underpassCardForm.roadName = ''
+  underpassCardForm.crossOver = ''
+  // 地道概况 + 制表信息
+  underpassCardForm.overview = ''
+  underpassCardForm.audit = ''
+  underpassCardForm.review = ''
+  underpassCardForm.draft = ''
+  underpassCardForm.cardDate = ''
 }
 
 function fillUnderpassCardFromRecord(record: TunnelItem) {
@@ -1429,15 +1574,23 @@ function fillUnderpassCardFromRecord(record: TunnelItem) {
   underpassEditFields.forEach((f) => {
     underpassCardForm[f.key] = c[f.key] ?? ''
   })
+  // 顶部字段
   underpassCardForm.name = record.name || ''
+  underpassCardForm.roadName = c.roadName || ''
+  underpassCardForm.crossOver = c.crossOver || ''
+  // 管理单位联动设施管理单位
+  underpassCardForm.manageUnit = (record as any).facilityManageUnit || c.manageUnit || ''
+  // 地道概况 + 制表信息
+  underpassCardForm.overview = c.overview ?? ''
+  underpassCardForm.audit = c.audit ?? ''
+  underpassCardForm.review = c.review ?? ''
+  underpassCardForm.draft = c.draft ?? ''
+  underpassCardForm.cardDate = c.cardDate ?? ''
 }
 
-// 编辑字段配置
+// 编辑字段配置（顶部字段已移出；管理单位置灰联动设施管理单位）
 const underpassEditFields: Array<{ label: string; key: string }> = [
-  // 一般资料（12字段）
-  { label: '地道名称', key: 'name' },
-  { label: '所在路名', key: 'roadName' },
-  { label: '穿越', key: 'crossOver' },
+  // 一般资料（从管理单位开始，9字段）
   { label: '管理单位', key: 'manageUnit' },
   { label: '建设单位', key: 'buildUnit' },
   { label: '设计单位', key: 'designUnit' },
@@ -1468,9 +1621,9 @@ const underpassEditFields: Array<{ label: string; key: string }> = [
 ]
 
 const underpassEditGroups = [
-  { title: '一般资料', start: 0, end: 12 },
-  { title: '地道土建', start: 12, end: 16 },
-  { title: '附属设施', start: 16, end: 28 },
+  { title: '一般资料', start: 0, end: 9 },
+  { title: '地道土建', start: 9, end: 13 },
+  { title: '附属设施', start: 13, end: 25 },
 ]
 
 function underpassEditGridData(start: number, end: number) {
