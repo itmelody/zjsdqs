@@ -3,6 +3,10 @@
     <!-- 顶部子导航 -->
     <div class="cockpit-header">
       <div class="cockpit-tabs">
+        <!-- 风险提示按钮 -->
+        <div class="risk-hint-btn" @click="showTrendRiskModal = true">
+          <span class="risk-hint-icon">!</span>提醒
+        </div>
         <div class="cockpit-tab" :class="{ active: cockpitTab === 'trend' }" @click="cockpitTab = 'trend'">总体态势</div>
         <div class="cockpit-tab" :class="{ active: cockpitTab === 'overview' }" @click="cockpitTab = 'overview'">行业概况</div>
         <div class="cockpit-tab" :class="{ active: cockpitTab === 'monitor' }" @click="cockpitTab = 'monitor'">安全隐患排查整治</div>
@@ -1018,9 +1022,6 @@
 
     <!-- 安全隐患排查整治子页签 -->
     <div class="ops2-sub-tabs" v-show="cockpitTab === 'ops2'">
-      <span class="risk-hint-btn" @click="showRiskHintModal = true" style="position:absolute;left:16px;top:6px">
-        <span class="risk-hint-icon">!</span>风险提醒
-      </span>
       <div 
         v-for="tab in ops2SubTabs" 
         :key="tab" 
@@ -3940,49 +3941,40 @@
       <div class="risk-hint-content">
         <div class="risk-section">
           <div class="risk-section-title">设施检测</div>
-          <div class="risk-grid">
-            <div class="risk-item"><span class="risk-label">应检测</span><span class="risk-val">{{ riskHintData[trendRiskTab].facilityInspection.shouldInspect }}</span></div>
-            <div class="risk-item"><span class="risk-label">已检测</span><span class="risk-val blue">{{ riskHintData[trendRiskTab].facilityInspection.inspected }}</span></div>
-            <div class="risk-item"><span class="risk-label">应检未检</span><span class="risk-val orange">{{ riskHintData[trendRiskTab].facilityInspection.uninspected }}</span></div>
-            <div class="risk-item"><span class="risk-label">超期未检</span><span class="risk-val red">{{ riskHintData[trendRiskTab].facilityInspection.overdue }}</span></div>
-            <div class="risk-item" v-if="riskHintData[trendRiskTab].facilityInspection.gradeD"><span class="risk-label">D级</span><span class="risk-val red">{{ riskHintData[trendRiskTab].facilityInspection.gradeD }}</span></div>
-            <div class="risk-item" v-if="riskHintData[trendRiskTab].facilityInspection.gradeDE"><span class="risk-label">D、E级</span><span class="risk-val red">{{ riskHintData[trendRiskTab].facilityInspection.gradeDE }}</span></div>
-            <div class="risk-item" v-if="riskHintData[trendRiskTab].facilityInspection.unqualified"><span class="risk-label">不合格</span><span class="risk-val red">{{ riskHintData[trendRiskTab].facilityInspection.unqualified }}</span></div>
-            <div class="risk-item"><span class="risk-label">应修未修</span><span class="risk-val orange">{{ riskHintData[trendRiskTab].facilityInspection.shouldRepair }}</span></div>
+          <div class="risk-section-body">
+            <p v-if="trendRiskTab === 'road'">
+              全省开展设施检测，应检测道路<strong>{{ riskHintData[trendRiskTab].facilityInspection.shouldInspect }}</strong>条，已检测<strong class="text-blue">{{ riskHintData[trendRiskTab].facilityInspection.inspected }}</strong>条，应检未检<strong class="text-orange">{{ riskHintData[trendRiskTab].facilityInspection.uninspected }}</strong>条，超期未检<strong class="text-red">{{ riskHintData[trendRiskTab].facilityInspection.overdue }}</strong>条，检测出D级道路<strong class="text-red">{{ (riskHintData[trendRiskTab].facilityInspection as any).gradeD }}</strong>条，应修未修<strong class="text-orange">{{ riskHintData[trendRiskTab].facilityInspection.shouldRepair }}</strong>条。
+            </p>
+            <p v-else-if="trendRiskTab === 'bridge'">
+              全省开展设施检测，应检测桥梁<strong>{{ riskHintData[trendRiskTab].facilityInspection.shouldInspect }}</strong>座，已检测<strong class="text-blue">{{ riskHintData[trendRiskTab].facilityInspection.inspected }}</strong>座，应检未检<strong class="text-orange">{{ riskHintData[trendRiskTab].facilityInspection.uninspected }}</strong>座，超期未检<strong class="text-red">{{ riskHintData[trendRiskTab].facilityInspection.overdue }}</strong>座，检测出D、E级桥梁<strong class="text-red">{{ (riskHintData[trendRiskTab].facilityInspection as any).gradeDE }}</strong>座，不合格<strong class="text-red">{{ (riskHintData[trendRiskTab].facilityInspection as any).unqualified }}</strong>座，应修未修<strong class="text-orange">{{ riskHintData[trendRiskTab].facilityInspection.shouldRepair }}</strong>座。
+            </p>
+            <p v-else>
+              全省开展设施检测，应检测隧道<strong>{{ riskHintData[trendRiskTab].facilityInspection.shouldInspect }}</strong>座，已检测<strong class="text-blue">{{ riskHintData[trendRiskTab].facilityInspection.inspected }}</strong>座，应检未检<strong class="text-orange">{{ riskHintData[trendRiskTab].facilityInspection.uninspected }}</strong>座，超期未检<strong class="text-red">{{ riskHintData[trendRiskTab].facilityInspection.overdue }}</strong>座，检测出D、E级隧道<strong class="text-red">{{ (riskHintData[trendRiskTab].facilityInspection as any).gradeDE }}</strong>座，应修未修<strong class="text-orange">{{ riskHintData[trendRiskTab].facilityInspection.shouldRepair }}</strong>座。
+            </p>
           </div>
         </div>
         <div class="risk-section">
           <div class="risk-section-title">隐患排查</div>
-          <div class="risk-grid">
-            <div class="risk-item"><span class="risk-label">应排查</span><span class="risk-val">{{ riskHintData[trendRiskTab].hiddenDanger.shouldCheck }}</span></div>
-            <div class="risk-item"><span class="risk-label">已排查</span><span class="risk-val blue">{{ riskHintData[trendRiskTab].hiddenDanger.checked }}</span></div>
-            <div class="risk-item"><span class="risk-label">问题隐患</span><span class="risk-val orange">{{ riskHintData[trendRiskTab].hiddenDanger.totalHazards }}</span></div>
-            <div class="risk-item"><span class="risk-label">一般隐患</span><span class="risk-val">{{ riskHintData[trendRiskTab].hiddenDanger.general }}</span></div>
-            <div class="risk-item"><span class="risk-label">较大隐患</span><span class="risk-val orange">{{ riskHintData[trendRiskTab].hiddenDanger.larger }}</span></div>
-            <div class="risk-item"><span class="risk-label">重大隐患</span><span class="risk-val red">{{ riskHintData[trendRiskTab].hiddenDanger.major }}</span></div>
-            <div class="risk-item"><span class="risk-label">已整改</span><span class="risk-val green">{{ riskHintData[trendRiskTab].hiddenDanger.fixed }}</span></div>
+          <div class="risk-section-body">
+            <p>
+              全省开展隐患排查，应排查{{ trendRiskTab === 'road' ? '道路' : trendRiskTab === 'bridge' ? '桥梁' : '隧道' }}<strong>{{ riskHintData[trendRiskTab].hiddenDanger.shouldCheck }}</strong>{{ trendRiskTab === 'road' ? '条' : '座' }}，已排查<strong class="text-blue">{{ riskHintData[trendRiskTab].hiddenDanger.checked }}</strong>{{ trendRiskTab === 'road' ? '条' : '座' }}。排查出问题隐患<strong class="text-orange">{{ riskHintData[trendRiskTab].hiddenDanger.totalHazards }}</strong>个，一般隐患<strong>{{ riskHintData[trendRiskTab].hiddenDanger.general }}</strong>个，较大隐患<strong class="text-orange">{{ riskHintData[trendRiskTab].hiddenDanger.larger }}</strong>个，重大隐患<strong class="text-red">{{ riskHintData[trendRiskTab].hiddenDanger.major }}</strong>个，已整改问题隐患<strong class="text-green">{{ riskHintData[trendRiskTab].hiddenDanger.fixed }}</strong>个。
+            </p>
           </div>
         </div>
         <div class="risk-section">
           <div class="risk-section-title">设备监测</div>
-          <div class="risk-grid">
-            <div class="risk-item"><span class="risk-label">应接入</span><span class="risk-val">{{ riskHintData[trendRiskTab].deviceMonitor.shouldConnect }}</span></div>
-            <div class="risk-item"><span class="risk-label">已接入</span><span class="risk-val blue">{{ riskHintData[trendRiskTab].deviceMonitor.connected }}</span></div>
-            <div class="risk-item"><span class="risk-label">接入率</span><span class="risk-val blue">{{ riskHintData[trendRiskTab].deviceMonitor.connectRate }}%</span></div>
-            <div class="risk-item"><span class="risk-label">设备总数</span><span class="risk-val">{{ riskHintData[trendRiskTab].deviceMonitor.totalDevices }}</span></div>
-            <div class="risk-item"><span class="risk-label">在线</span><span class="risk-val green">{{ riskHintData[trendRiskTab].deviceMonitor.online }}</span></div>
-            <div class="risk-item"><span class="risk-label">在线率</span><span class="risk-val green">{{ riskHintData[trendRiskTab].deviceMonitor.onlineRate }}%</span></div>
-            <div class="risk-item"><span class="risk-label">预警</span><span class="risk-val orange">{{ riskHintData[trendRiskTab].deviceMonitor.warnings }}</span></div>
-            <div class="risk-item"><span class="risk-label">已处置</span><span class="risk-val green">{{ riskHintData[trendRiskTab].deviceMonitor.handled }}</span></div>
+          <div class="risk-section-body">
+            <p>
+              全省应接入监测设备{{ trendRiskTab === 'road' ? '道路' : trendRiskTab === 'bridge' ? '桥梁' : '隧道' }}<strong>{{ riskHintData[trendRiskTab].deviceMonitor.shouldConnect }}</strong>{{ trendRiskTab === 'road' ? '条' : '座' }}，已接入<strong class="text-blue">{{ riskHintData[trendRiskTab].deviceMonitor.connected }}</strong>{{ trendRiskTab === 'road' ? '条' : '座' }}，接入率<strong class="text-blue">{{ riskHintData[trendRiskTab].deviceMonitor.connectRate }}%</strong>，监测设备总数<strong>{{ riskHintData[trendRiskTab].deviceMonitor.totalDevices }}</strong>个，在线数<strong class="text-green">{{ riskHintData[trendRiskTab].deviceMonitor.online }}</strong>个，在线率<strong class="text-green">{{ riskHintData[trendRiskTab].deviceMonitor.onlineRate }}%</strong>。监测出预警<strong class="text-orange">{{ riskHintData[trendRiskTab].deviceMonitor.warnings }}</strong>条，一级预警<strong class="text-red">{{ riskHintData[trendRiskTab].deviceMonitor.warningLevel1 }}</strong>条，二级预警<strong class="text-orange">{{ riskHintData[trendRiskTab].deviceMonitor.warningLevel2 }}</strong>条，三级预警<strong>{{ riskHintData[trendRiskTab].deviceMonitor.warningLevel3 }}</strong>条。已处置预警<strong class="text-green">{{ riskHintData[trendRiskTab].deviceMonitor.handled }}</strong>条。
+            </p>
           </div>
         </div>
         <div class="risk-section">
           <div class="risk-section-title">安全评估</div>
-          <div class="risk-grid">
-            <div class="risk-item"><span class="risk-label">应评估</span><span class="risk-val">{{ riskHintData[trendRiskTab].safetyAssess.shouldAssess }}</span></div>
-            <div class="risk-item"><span class="risk-label">已评估</span><span class="risk-val blue">{{ riskHintData[trendRiskTab].safetyAssess.assessed }}</span></div>
-            <div class="risk-item"><span class="risk-label">问题隐患</span><span class="risk-val orange">{{ riskHintData[trendRiskTab].safetyAssess.totalHazards }}</span></div>
-            <div class="risk-item"><span class="risk-label">已整改</span><span class="risk-val green">{{ riskHintData[trendRiskTab].safetyAssess.fixed }}</span></div>
+          <div class="risk-section-body">
+            <p>
+              全省开展安全评估，应评估{{ trendRiskTab === 'road' ? '道路' : trendRiskTab === 'bridge' ? '桥梁' : '隧道' }}单元<strong>{{ riskHintData[trendRiskTab].safetyAssess.shouldAssess }}</strong>个，已评估单元<strong class="text-blue">{{ riskHintData[trendRiskTab].safetyAssess.assessed }}</strong>个。评估出问题隐患<strong class="text-orange">{{ riskHintData[trendRiskTab].safetyAssess.totalHazards }}</strong>个，一般隐患<strong>{{ riskHintData[trendRiskTab].safetyAssess.general }}</strong>个，较大隐患<strong class="text-orange">{{ riskHintData[trendRiskTab].safetyAssess.larger }}</strong>个，重大隐患<strong class="text-red">{{ riskHintData[trendRiskTab].safetyAssess.major }}</strong>个，已整改问题隐患<strong class="text-green">{{ riskHintData[trendRiskTab].safetyAssess.fixed }}</strong>个。
+            </p>
           </div>
         </div>
       </div>
@@ -7606,10 +7598,22 @@ const showRingTooltip = (type: string, e?: MouseEvent) => {
   }, 5000)
 }
 
-// 风险隐患表和提示单弹窗
-const showRiskHintModal = ref(false)
-const riskHintTab = ref<'road' | 'bridge' | 'tunnel'>('road')
+// 风险提示自动弹窗
 let hasShownRiskHint = false // 标记是否已显示过
+
+// 页面加载后自动弹出风险提示
+onMounted(() => {
+  // 延迟执行，确保DOM完全渲染
+  nextTick(() => {
+    setTimeout(() => {
+      if (!hasShownRiskHint) {
+        showTrendRiskModal.value = true
+        hasShownRiskHint = true
+        console.log('自动弹出风险提示弹窗')
+      }
+    }, 1000)
+  })
+})
 
 // 风险隐患表和提示单下载
 const handleRiskHintDownload = () => {
@@ -10958,6 +10962,44 @@ watch(riskType, (val) => {
   border-radius: 50%;
 }
 
+/* 导航栏中的风险提示按钮 */
+.cockpit-tabs .risk-hint-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, rgba(246, 189, 22, 0.9), rgba(255, 152, 0, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(246, 189, 22, 0.4), 0 0 15px rgba(246, 189, 22, 0.3);
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(246, 189, 22, 0.6), 0 0 20px rgba(246, 189, 22, 0.5);
+    background: linear-gradient(135deg, rgba(255, 152, 0, 0.95), rgba(246, 189, 22, 0.95));
+  }
+  
+  .risk-hint-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #ff6b00;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 6px rgba(255, 107, 0, 0.6);
+  }
+}
+
 /* 道路统计 */
 .road-stats { margin-bottom: 12px; }
 .road-stats.compact { margin-bottom: 8px; }
@@ -12820,110 +12862,6 @@ watch(riskType, (val) => {
   .ops-col-donetime { flex: 0.9; }
   .ops-col-aftergrade { flex: 0.5; }
   &:hover { background: rgba(91,143,249,0.04); }
-}
-
-// 风险隐患表和提示单弹窗样式
-.risk-hint-modal {
-  .ant-modal-content {
-    background: #1a2332;
-    border: 1px solid rgba(91,143,249,0.2);
-    color: rgba(255,255,255,0.85);
-  }
-  .ant-modal-header {
-    background: #1a2332;
-    border-bottom: 1px solid rgba(91,143,249,0.15);
-    .ant-modal-title { color: rgba(255,255,255,0.9); }
-  }
-  .ant-modal-close {
-    color: rgba(255,255,255,0.5);
-    &:hover { color: #fff; }
-  }
-}
-
-.risk-hint-tabs {
-  display: flex;
-  gap: 0;
-  margin-bottom: 16px;
-  border-bottom: 1px solid rgba(91,143,249,0.15);
-  align-items: center;
-}
-
-.risk-hint-download {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 12px;
-  margin-left: auto;
-  margin-right: 8px;
-  font-size: 12px;
-  color: #5b8ff9;
-  border: 1px solid rgba(91,143,249,0.4);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
-  &:hover { background: rgba(91,143,249,0.12); border-color: #5b8ff9; }
-  .download-icon { font-size: 13px; }
-}
-
-.risk-hint-tab {
-  flex: 1;
-  padding: 10px 16px;
-  text-align: center;
-  font-size: 14px;
-  color: rgba(255,255,255,0.6);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: all 0.2s;
-  &:hover { color: rgba(255,255,255,0.85); }
-  &.active {
-    color: #5b8ff9;
-    border-bottom-color: #5b8ff9;
-    font-weight: 600;
-  }
-}
-
-.risk-hint-content {
-  max-height: 60vh;
-  overflow-y: auto;
-  padding-right: 4px;
-  &::-webkit-scrollbar { width: 4px; }
-  &::-webkit-scrollbar-thumb { background: rgba(91,143,249,0.3); border-radius: 2px; }
-}
-
-.risk-hint-section {
-  margin-bottom: 16px;
-  border: 1px solid rgba(91,143,249,0.12);
-  border-radius: 6px;
-  overflow: hidden;
-  &:last-child { margin-bottom: 0; }
-}
-
-.risk-hint-section-title {
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #5b8ff9;
-  background: rgba(91,143,249,0.08);
-  border-bottom: 1px solid rgba(91,143,249,0.1);
-}
-
-.risk-hint-section-body {
-  padding: 10px 14px;
-  p {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.8;
-    color: rgba(255,255,255,0.75);
-  }
-  strong {
-    color: rgba(255,255,255,0.95);
-    font-weight: 600;
-    margin: 0 2px;
-  }
-  .text-red { color: #e86452; }
-  .text-orange { color: #f6bd16; }
-  .text-green { color: #5ad8a6; }
 }
 
 // ===== 运维管理2样式 =====
@@ -15448,5 +15386,120 @@ watch(riskType, (val) => {
 .legend-dot.road-new { background: #e86452; color: #e86452; }
 .legend-dot.bridge-new { background: #6dc8ec; color: #6dc8ec; }
 .legend-dot.tunnel-new { background: #945fb9; color: #945fb9; }
+</style>
+
+<style lang="scss">
+// 风险隐患表和提示单弹窗样式（全局，不使用scoped）
+.risk-hint-modal {
+  .ant-modal-content {
+    background: #1a2332 !important;
+    border: 1px solid rgba(91,143,249,0.2);
+    color: rgba(255,255,255,0.85);
+  }
+  .ant-modal-header {
+    background: #1a2332 !important;
+    border-bottom: 1px solid rgba(91,143,249,0.15);
+    .ant-modal-title { 
+      color: rgba(255,255,255,0.9) !important;
+    }
+  }
+  .ant-modal-close {
+    color: rgba(255,255,255,0.5);
+    &:hover { color: #fff; }
+  }
+  .ant-modal-body {
+    text-align: left !important;
+    padding: 20px 24px;
+  }
+}
+
+.risk-hint-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(91,143,249,0.15);
+  align-items: center;
+}
+
+.risk-hint-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  margin-left: auto;
+  margin-right: 8px;
+  font-size: 12px;
+  color: #5b8ff9;
+  border: 1px solid rgba(91,143,249,0.4);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  &:hover { background: rgba(91,143,249,0.12); border-color: #5b8ff9; }
+  .download-icon { font-size: 13px; }
+}
+
+.risk-hint-tab {
+  flex: 1;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: rgba(255,255,255,0.6);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  &:hover { color: rgba(255,255,255,0.85); }
+  &.active {
+    color: #5b8ff9;
+    border-bottom-color: #5b8ff9;
+    font-weight: 600;
+  }
+}
+
+.risk-hint-content {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: rgba(91,143,249,0.3); border-radius: 2px; }
+}
+
+.risk-hint-section {
+  margin-bottom: 16px;
+  border: 1px solid rgba(91,143,249,0.12);
+  border-radius: 6px;
+  overflow: hidden;
+  &:last-child { margin-bottom: 0; }
+}
+
+.risk-hint-section-title {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5b8ff9;
+  background: rgba(91,143,249,0.08);
+  border-bottom: 1px solid rgba(91,143,249,0.1);
+}
+
+.risk-section-body {
+  padding: 10px 14px;
+  text-align: left !important;
+  p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.8;
+    color: rgba(255,255,255,0.75);
+    text-align: left !important;
+  }
+  strong {
+    color: rgba(255,255,255,0.95);
+    font-weight: 600;
+    margin: 0 2px;
+  }
+  .text-red { color: #e86452; }
+  .text-orange { color: #f6bd16; }
+  .text-green { color: #5ad8a6; }
+  .text-blue { color: #5b8ff9; }
+}
 </style>
 
