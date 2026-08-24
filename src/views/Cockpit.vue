@@ -1802,14 +1802,14 @@
         </div>
       </div>
 
-      <!-- 右侧面板：新增项目 -->
+      <!-- 右侧面板：新建项目 -->
       <div class="panel panel-right">
         <!-- 地图视图：新建项目模块 -->
         <template v-if="projectViewMode === 'map'">
-          <!-- 新增项目 - 道路 -->
+          <!-- 新建项目 - 道路 -->
         <div class="card dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': projectActiveModule === 'new-road' }" @click="setProjectActiveModule('new-road')">
           <div class="card-title-row">
-            <div class="card-title">新增项目 - 道路</div>
+            <div class="card-title">新建项目 - 道路</div>
           </div>
           
           <div class="road-stats compact">
@@ -1852,10 +1852,10 @@
           </div>
         </div>
 
-        <!-- 新增项目 - 桥梁 -->
+        <!-- 新建项目 - 桥梁 -->
         <div class="card dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': projectActiveModule === 'new-bridge' }" @click="setProjectActiveModule('new-bridge')">
           <div class="card-title-row">
-            <div class="card-title">新增项目 - 桥梁</div>
+            <div class="card-title">新建项目 - 桥梁</div>
           </div>
           
           <div class="road-stats compact">
@@ -1898,10 +1898,10 @@
           </div>
         </div>
 
-        <!-- 新增项目 - 隧道 -->
+        <!-- 新建项目 - 隧道 -->
         <div class="card dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': projectActiveModule === 'new-tunnel' }" @click="setProjectActiveModule('new-tunnel')">
           <div class="card-title-row">
-            <div class="card-title">新增项目 - 隧道</div>
+            <div class="card-title">新建项目 - 隧道</div>
           </div>
           
           <div class="road-stats compact">
@@ -5885,7 +5885,7 @@ const projectOpsData = {
   }
 }
 
-// 项目管理页面 - 新增项目数据（新建设施统计）
+// 项目管理页面 - 新建项目数据（新建设施统计）
 const projectNewData = {
   road: {
     newProjectCount: 78,  // 新建道路项目数
@@ -5984,7 +5984,7 @@ const cityProjectStats = computed(() => {
       })
       break
     case 'new-road':
-      // 新增项目-道路：计划新建长度、已完成新建长度
+      // 新建项目-道路：计划新建长度、已完成新建长度
       cities.forEach(city => {
         stats[city.name + '市'] = {
           total: Math.floor(Math.random() * 50) + 25,  // 计划新建道路长度（公里）
@@ -5994,7 +5994,7 @@ const cityProjectStats = computed(() => {
       })
       break
     case 'new-bridge':
-      // 新增项目-桥梁：计划新建数、已完成新建数
+      // 新建项目-桥梁：计划新建数、已完成新建数
       cities.forEach(city => {
         stats[city.name + '市'] = {
           total: Math.floor(Math.random() * 20) + 8,  // 计划新建桥梁数（座）
@@ -6004,7 +6004,7 @@ const cityProjectStats = computed(() => {
       })
       break
     case 'new-tunnel':
-      // 新增项目-隧道：计划新建数、已完成新建数
+      // 新建项目-隧道：计划新建数、已完成新建数
       cities.forEach(city => {
         stats[city.name + '市'] = {
           total: Math.floor(Math.random() * 12) + 4,  // 计划新建隧道数（座）
@@ -9137,7 +9137,7 @@ const monitorLayer = ref<'road' | 'bridge' | 'tunnel'>('road')
 // 安全隐患排查整治 - 当前高亮模块
 const highlightedModule = ref<'monitor' | 'inspect' | 'patrol' | 'assess' | null>('monitor') // 默认高亮物联监管
 
-// 项目管理页面 - 当前高亮模块（运维项目：ops-road/ops-bridge/ops-tunnel，新增项目：new-road/new-bridge/new-tunnel）
+// 项目管理页面 - 当前高亮模块（运维项目：ops-road/ops-bridge/ops-tunnel，新建项目：new-road/new-bridge/new-tunnel）
 const projectActiveModule = ref<'overview' | 'investment' | 'preliminary' | 'ops-road' | 'ops-bridge' | 'ops-tunnel' | 'new-road' | 'new-bridge' | 'new-tunnel' | null>('overview')
 
 // 设置项目管理页面活跃模块
