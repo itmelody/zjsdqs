@@ -424,19 +424,19 @@
                     <div class="responsibility-sub-title">公安交警联动单位</div>
                     <a-row :gutter="24">
                       <a-col :span="12">
-                        <a-form-item label="单位名称" required>
+                        <a-form-item label="单位名称">
                           <a-input v-model:value="addForm.policeUnit" placeholder="点击选择" />
                         </a-form-item>
                       </a-col>
                       <a-col :span="12">
-                        <a-form-item label="联系人" required>
+                        <a-form-item label="联系人">
                           <a-input v-model:value="addForm.policeContact" placeholder="点击选择" />
                         </a-form-item>
                       </a-col>
                     </a-row>
                     <a-row :gutter="24">
                       <a-col :span="12">
-                        <a-form-item label="联系方式" required>
+                        <a-form-item label="联系方式">
                           <a-input v-model:value="addForm.policeContactPhone" placeholder="点击选择" />
                         </a-form-item>
                       </a-col>

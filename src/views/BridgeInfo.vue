@@ -391,6 +391,21 @@
                       </a-form-item>
                     </a-col>
                   </a-row>
+                  <a-row :gutter="24" v-if="addForm.type === '城市道路桥梁'">
+                    <a-col :span="12">
+                      <a-form-item label="城市道路桥梁分类" required>
+                        <a-select v-model:value="addForm.cityClassification" placeholder="请选择" :disabled="isView" style="width: 100%">
+                          <a-select-option
+                            v-for="item in bridgeClassificationOptions"
+                            :key="item.value"
+                            :value="item.value"
+                          >
+                            {{ item.label }}
+                          </a-select-option>
+                        </a-select>
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
                   <a-row :gutter="24">
                     <a-col :span="12">
                       <a-form-item label="结构类型" required>
@@ -504,19 +519,19 @@
                       <div class="police-record-row">
                         <a-row :gutter="24">
                           <a-col :span="12">
-                            <a-form-item label="单位名称" required>
+                            <a-form-item label="单位名称">
                               <a-input v-model:value="item.unit" placeholder="点击选择" :disabled="isView" />
                             </a-form-item>
                           </a-col>
                           <a-col :span="12">
-                            <a-form-item label="联系人" required>
+                            <a-form-item label="联系人">
                               <a-input v-model:value="item.contact" placeholder="点击选择" :disabled="isView" />
                             </a-form-item>
                           </a-col>
                         </a-row>
                         <a-row :gutter="24">
                           <a-col :span="12">
-                            <a-form-item label="联系方式" required>
+                            <a-form-item label="联系方式">
                               <a-input v-model:value="item.phone" placeholder="点击选择" :disabled="isView" />
                             </a-form-item>
                           </a-col>
@@ -532,30 +547,29 @@
                     <template v-if="addForm.policeRecords.length === 0">
                       <a-row :gutter="24">
                         <a-col :span="12">
-                          <a-form-item label="单位名称" required>
+                          <a-form-item label="单位名称">
                             <a-input v-model:value="addForm.policeUnit" placeholder="点击选择" :disabled="isView" />
                           </a-form-item>
                         </a-col>
                         <a-col :span="12">
-                          <a-form-item label="联系人" required>
+                          <a-form-item label="联系人">
                             <a-input v-model:value="addForm.policeContact" placeholder="点击选择" :disabled="isView" />
                           </a-form-item>
                         </a-col>
                       </a-row>
                       <a-row :gutter="24">
                         <a-col :span="12">
-                          <a-form-item label="联系方式" required>
+                          <a-form-item label="联系方式">
                             <a-input v-model:value="addForm.policeContactPhone" placeholder="点击选择" :disabled="isView" />
                           </a-form-item>
                         </a-col>
                       </a-row>
                     </template>
-                    <a-button v-if="!isView" size="small" class="add-record-btn" @click="addPoliceRecord">新增联动单位</a-button>
                   </div>
                 </div>
 
                 <!-- 安全管理 -->
-                <div class="form-section">
+                <div class="form-section" v-if="addForm.type !== '人行天桥'">
                   <div class="form-section-title">安全管理</div>
                   <a-row :gutter="24">
                     <a-col :span="12">
@@ -1969,6 +1983,7 @@ const currentViewRecord = ref<BridgeItem | null>(null)
 const addForm = reactive({
   name: '',
   type: undefined as string | undefined,
+  cityClassification: undefined as string | undefined,
   structureType: '',
   region: undefined as string | undefined,
   location: '',
@@ -1993,6 +2008,7 @@ const addForm = reactive({
 function resetAddForm() {
   addForm.name = ''
   addForm.type = undefined
+  addForm.cityClassification = undefined
   addForm.structureType = ''
   addForm.region = undefined
   addForm.location = ''
@@ -2035,6 +2051,7 @@ function handleSaveDraft() {
 function handleSubmitAdd() {
   if (!addForm.name) { message.warning('请输入桥梁名称'); return }
   if (!addForm.type) { message.warning('请选择桥梁类型'); return }
+  if (addForm.type === '城市道路桥梁' && !addForm.cityClassification) { message.warning('请选择城市道路桥梁分类'); return }
   if (!addForm.region) { message.warning('请选择归属地区'); return }
   if (addForm.isNavigationBridge === undefined) { message.warning('请选择是否涉航桥梁'); return }
   // 同步公安交警首条记录到单字段（兼容旧查看模式）
@@ -2145,6 +2162,7 @@ function handleEdit(record: BridgeItem) {
   // 填充表单数据
   addForm.name = record.name
   addForm.type = record.type
+  addForm.cityClassification = record.cityClassification
   addForm.structureType = record.structureType || ''
   addForm.region = record.region
   addForm.location = record.bridgeLocation || ''
@@ -2210,6 +2228,7 @@ function handleView(record: BridgeItem) {
   // 填充表单数据
   addForm.name = record.name
   addForm.type = record.type
+  addForm.cityClassification = record.cityClassification
   addForm.structureType = record.structureType || ''
   addForm.region = record.region
   addForm.location = record.bridgeLocation || ''
