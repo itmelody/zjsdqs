@@ -106,6 +106,16 @@
             </a-form-item>
           </a-col>
           <a-col :span="12">
+            <a-form-item label="测点编号">
+              <a-input v-model:value="form.pointCode" placeholder="请输入" :disabled="isViewMode" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="所在位置">
+              <a-input v-model:value="form.location" placeholder="请输入" :disabled="isViewMode" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
             <a-form-item label="市区县">
               <a-select v-model:value="form.regionValue" placeholder="请选择" allow-clear show-search :filter-option="filterRegionOption" :disabled="isViewMode">
                 <a-select-option v-for="opt in flatRegionOptions" :key="opt" :value="opt">{{ opt }}</a-select-option>
@@ -129,10 +139,14 @@
           </a-col>
         </a-row>
       </a-form>
-      <!-- 查看模式下显示近7天数据折线图 -->
+      <!-- 查看模式下显示近7天数据折线图（按监测项分页签） -->
       <div v-if="isViewMode" class="chart-section">
         <div class="chart-title">近7天点位数据（每日最大值 / 最小值 / 平均值）</div>
-        <div ref="chartRef" class="chart-container"></div>
+        <a-tabs v-model:activeKey="activeChartTab" class="chart-tabs" @change="onChartTabChange">
+          <a-tab-pane v-for="mt in currentMonitorTypes" :key="mt" :tab="mt">
+            <div :ref="(el: any) => setChartRef(mt, el)" class="chart-container"></div>
+          </a-tab-pane>
+        </a-tabs>
       </div>
       <div class="modal-footer">
         <template v-if="isViewMode">
@@ -180,10 +194,13 @@ interface DeviceRow {
   deviceType: string
   monitorItem: string
   pointName: string
+  pointCode: string
+  location: string
   region: string
   online: string
   latestTime: string
   latestValue: string
+  monitorTypes: string[]
 }
 
 const columns = [
@@ -195,6 +212,8 @@ const columns = [
   { title: '设备类型', dataIndex: 'deviceType', key: 'deviceType', width: 80 },
   { title: '监测项', dataIndex: 'monitorItem', key: 'monitorItem', width: 100 },
   { title: '点位名称', dataIndex: 'pointName', key: 'pointName', width: 200 },
+  { title: '测点编号', dataIndex: 'pointCode', key: 'pointCode', width: 100 },
+  { title: '所在位置', dataIndex: 'location', key: 'location', width: 140 },
   { title: '是否在线', dataIndex: 'online', key: 'online', width: 90 },
   { title: '点位值最新时间', dataIndex: 'latestTime', key: 'latestTime', width: 160 },
   { title: '操作', key: 'action', width: 160, fixed: 'right' as const },
@@ -206,10 +225,10 @@ const d5 = dayjs().subtract(5, 'day').format('YYYY-M-D')
 const d7 = dayjs().subtract(7, 'day').format('YYYY-M-D')
 
 const deviceData = ref<DeviceRow[]>([
-  { id: 1, facilityId: '001', facilityName: '沪漕立交桥', deviceId: '000001', deviceName: '沪漕立交桥应变设备', deviceType: '应变计', monitorItem: '结构应变', pointName: '25-北副应变;第3号拱肋截面1/2等分点', region: '绍兴市越城区', online: '在线', latestTime: `${today} 10:40:00`, latestValue: '-1.07' },
-  { id: 2, facilityId: '002', facilityName: '甬江大桥', deviceId: '000002', deviceName: '甬江大桥倾斜设备', deviceType: '倾斜仪', monitorItem: '结构倾斜', pointName: '主塔顶部倾斜监测点', region: '宁波市鄞州区', online: '在线', latestTime: `${today} 14:22:00`, latestValue: '0.03' },
-  { id: 3, facilityId: '003', facilityName: '苕溪桥', deviceId: '000003', deviceName: '苕溪桥振动设备', deviceType: '加速度计', monitorItem: '结构振动', pointName: '跨中位置竖向加速度监测点', region: '湖州市吴兴区', online: '离线', latestTime: `${d3} 09:15:00`, latestValue: '0.0012' },
-  { id: 4, facilityId: '004', facilityName: '西安门大桥', deviceId: '000004', deviceName: '西安门大桥位移设备', deviceType: '位移计', monitorItem: '结构位移', pointName: '第2跨跨中挠度监测点', region: '衢州市柯城区', online: '在线', latestTime: `${d5} 16:50:00`, latestValue: '2.15' },
+  { id: 1, facilityId: '001', facilityName: '沪漕立交桥', deviceId: '000001', deviceName: '沪漕立交桥应变设备', deviceType: '应变计', monitorItem: '结构应变', pointName: '25-北副应变;第3号拱肋截面1/2等分点', pointCode: 'MP-001', location: '第3号拱肋截面', region: '绍兴市越城区', online: '在线', latestTime: `${today} 10:40:00`, latestValue: '-1.07', monitorTypes: ['应变', '温度', '湿度'] },
+  { id: 2, facilityId: '002', facilityName: '甬江大桥', deviceId: '000002', deviceName: '甬江大桥倾斜设备', deviceType: '倾斜仪', monitorItem: '结构倾斜', pointName: '主塔顶部倾斜监测点', pointCode: 'MP-002', location: '主塔顶部', region: '宁波市鄞州区', online: '在线', latestTime: `${today} 14:22:00`, latestValue: '0.03', monitorTypes: ['位移', '加速度'] },
+  { id: 3, facilityId: '003', facilityName: '苕溪桥', deviceId: '000003', deviceName: '苕溪桥振动设备', deviceType: '加速度计', monitorItem: '结构振动', pointName: '跨中位置竖向加速度监测点', pointCode: 'MP-003', location: '跨中位置', region: '湖州市吴兴区', online: '离线', latestTime: `${d3} 09:15:00`, latestValue: '0.0012', monitorTypes: ['加速度', '应变', '温度'] },
+  { id: 4, facilityId: '004', facilityName: '西安门大桥', deviceId: '000004', deviceName: '西安门大桥位移设备', deviceType: '位移计', monitorItem: '结构位移', pointName: '第2跨跨中挠度监测点', pointCode: 'MP-004', location: '第2跨跨中', region: '衢州市柯城区', online: '在线', latestTime: `${d5} 16:50:00`, latestValue: '2.15', monitorTypes: ['位移', '温度'] },
 ])
 
 const cascaderOptions = Object.keys(cityDistrictMap).map(city => ({
@@ -248,77 +267,108 @@ const filteredData = computed(() => {
 const showAddModal = ref(false)
 const editingId = ref<number | null>(null)
 const isViewMode = ref(false)
-const chartRef = ref<HTMLElement | null>(null)
-let chartInstance: echarts.ECharts | null = null
+const activeChartTab = ref('')
+const currentMonitorTypes = ref<string[]>([])
+const chartRefs: Record<string, HTMLElement | null> = {}
+const chartInstances: Record<string, echarts.ECharts | null> = {}
+
+function setChartRef(type: string, el: any) {
+  chartRefs[type] = el
+}
+
+function onChartTabChange(key: string) {
+  nextTick(() => {
+    initSingleChart(key)
+  })
+}
 
 const form = ref({
   facilityId: '', facilityName: '', deviceId: '', deviceName: '', deviceType: '',
-  monitorItem: '', pointName: '', regionValue: undefined as string | undefined,
+  monitorItem: '', pointName: '', pointCode: '', location: '', regionValue: undefined as string | undefined,
   threshold1: '', threshold2: '', threshold3: '',
 })
 
-// 生成近7天mock数据
-function genWeekData() {
+// 生成近7天mock数据（按监测项类型生成不同范围的数据）
+function genWeekData(type: string) {
   const today = new Date()
   const dates: string[] = []
   const maxArr: number[] = []
   const minArr: number[] = []
   const avgArr: number[] = []
+  const ranges: Record<string, [number, number]> = {
+    '温度': [15, 35], '湿度': [40, 90], '应变': [-5, 5], '位移': [0, 10], '加速度': [-0.5, 0.5],
+  }
+  const [lo, hi] = ranges[type] || [0, 10]
+  const mid = (lo + hi) / 2
+  const span = (hi - lo) / 2
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today)
     d.setDate(today.getDate() - i)
     const m = String(d.getMonth() + 1).padStart(2, '0')
     const day = String(d.getDate()).padStart(2, '0')
     dates.push(`${m}/${day}`)
-    const base = 2 + Math.random() * 2
-    maxArr.push(+(base + Math.random() * 1.5).toFixed(2))
-    minArr.push(+(base - 1 - Math.random() * 1.5).toFixed(2))
-    avgArr.push(+(base - 0.2 + Math.random() * 0.8).toFixed(2))
+    const base = mid + (Math.random() - 0.5) * span * 0.6
+    maxArr.push(+(base + Math.random() * span * 0.3).toFixed(3))
+    minArr.push(+(base - Math.random() * span * 0.3).toFixed(3))
+    avgArr.push(+(base + (Math.random() - 0.5) * span * 0.2).toFixed(3))
   }
   return { dates, maxArr, minArr, avgArr }
+}
+
+function initSingleChart(type: string) {
+  const el = chartRefs[type]
+  if (!el) return
+  if (chartInstances[type]) { chartInstances[type]!.dispose() }
+  const chart = echarts.init(el)
+  chartInstances[type] = chart
+  const { dates, maxArr, minArr, avgArr } = genWeekData(type)
+  chart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      formatter: (params: any) => {
+        const date = params[0]?.axisValue || ''
+        let tip = `${date}<br/>`
+        params.forEach((p: any) => {
+          tip += `${p.marker} ${p.seriesName}：<b>${p.value}</b><br/>`
+        })
+        return tip
+      },
+    },
+    legend: { data: ['最大值', '最小值', '平均值'], top: 0 },
+    grid: { left: 50, right: 20, top: 40, bottom: 30 },
+    xAxis: { type: 'category', data: dates, boundaryGap: false },
+    yAxis: { type: 'value' },
+    series: [
+      { name: '最大值', type: 'line', data: maxArr, smooth: true, lineStyle: { color: '#f5222d' }, itemStyle: { color: '#f5222d' } },
+      { name: '最小值', type: 'line', data: minArr, smooth: true, lineStyle: { color: '#1890ff' }, itemStyle: { color: '#1890ff' } },
+      { name: '平均值', type: 'line', data: avgArr, smooth: true, lineStyle: { color: '#52c41a' }, itemStyle: { color: '#52c41a' } },
+    ],
+  })
+}
+
+function disposeAllCharts() {
+  Object.keys(chartInstances).forEach(key => {
+    if (chartInstances[key]) { chartInstances[key]!.dispose(); chartInstances[key] = null }
+  })
 }
 
 // 查看模式下弹窗打开后初始化图表
 watch(showAddModal, (val) => {
   if (val && isViewMode.value) {
     nextTick(() => {
-      if (!chartRef.value) return
-      if (chartInstance) chartInstance.dispose()
-      chartInstance = echarts.init(chartRef.value)
-      const { dates, maxArr, minArr, avgArr } = genWeekData()
-      chartInstance.setOption({
-        tooltip: {
-          trigger: 'axis',
-          formatter: (params: any) => {
-            const date = params[0]?.axisValue || ''
-            let tip = `${date}<br/>`
-            params.forEach((p: any) => {
-              tip += `${p.marker} ${p.seriesName}：<b>${p.value}</b><br/>`
-            })
-            return tip
-          },
-        },
-        legend: { data: ['最大值', '最小值', '平均值'], top: 0 },
-        grid: { left: 50, right: 20, top: 40, bottom: 30 },
-        xAxis: { type: 'category', data: dates, boundaryGap: false },
-        yAxis: { type: 'value' },
-        series: [
-          { name: '最大值', type: 'line', data: maxArr, smooth: true, lineStyle: { color: '#f5222d' }, itemStyle: { color: '#f5222d' } },
-          { name: '最小值', type: 'line', data: minArr, smooth: true, lineStyle: { color: '#1890ff' }, itemStyle: { color: '#1890ff' } },
-          { name: '平均值', type: 'line', data: avgArr, smooth: true, lineStyle: { color: '#52c41a' }, itemStyle: { color: '#52c41a' } },
-        ],
-      })
+      const types = currentMonitorTypes.value
+      if (types.length > 0) {
+        activeChartTab.value = types[0]
+        initSingleChart(types[0])
+      }
     })
   } else {
-    if (chartInstance) {
-      chartInstance.dispose()
-      chartInstance = null
-    }
+    disposeAllCharts()
   }
 })
 
 function resetFormFields() {
-  form.value = { facilityId: '', facilityName: '', deviceId: '', deviceName: '', deviceType: '', monitorItem: '', pointName: '', regionValue: undefined, threshold1: '', threshold2: '', threshold3: '' }
+  form.value = { facilityId: '', facilityName: '', deviceId: '', deviceName: '', deviceType: '', monitorItem: '', pointName: '', pointCode: '', location: '', regionValue: undefined, threshold1: '', threshold2: '', threshold3: '' }
   editingId.value = null
   isViewMode.value = false
 }
@@ -331,11 +381,12 @@ function openAddModal() {
 function viewDevice(record: DeviceRow) {
   editingId.value = record.id
   isViewMode.value = true
+  currentMonitorTypes.value = record.monitorTypes || ['应变', '温度']
   form.value = {
     facilityId: record.facilityId, facilityName: record.facilityName,
     deviceId: record.deviceId, deviceName: record.deviceName,
     deviceType: record.deviceType, monitorItem: record.monitorItem,
-    pointName: record.pointName, regionValue: record.region || undefined,
+    pointName: record.pointName, pointCode: (record as any).pointCode || '', location: (record as any).location || '', regionValue: record.region || undefined,
     threshold1: (record as any).threshold1 || '', threshold2: (record as any).threshold2 || '', threshold3: (record as any).threshold3 || '',
   }
   showAddModal.value = true
@@ -348,7 +399,7 @@ function editDevice(record: DeviceRow) {
     facilityId: record.facilityId, facilityName: record.facilityName,
     deviceId: record.deviceId, deviceName: record.deviceName,
     deviceType: record.deviceType, monitorItem: record.monitorItem,
-    pointName: record.pointName, regionValue: record.region || undefined,
+    pointName: record.pointName, pointCode: (record as any).pointCode || '', location: (record as any).location || '', regionValue: record.region || undefined,
     threshold1: (record as any).threshold1 || '', threshold2: (record as any).threshold2 || '', threshold3: (record as any).threshold3 || '',
   }
   showAddModal.value = true
@@ -366,10 +417,12 @@ function saveDevice() {
       ;(row as any).threshold1 = form.value.threshold1
       ;(row as any).threshold2 = form.value.threshold2
       ;(row as any).threshold3 = form.value.threshold3
+      ;(row as any).pointCode = form.value.pointCode
+      ;(row as any).location = form.value.location
     }
   } else {
     const newId = Math.max(...deviceData.value.map(r => r.id), 0) + 1
-    deviceData.value.push({ id: newId, ...form.value, region: form.value.regionValue || '', online: '离线', latestTime: '', latestValue: '' } as any as DeviceRow)
+    deviceData.value.push({ id: newId, ...form.value, region: form.value.regionValue || '', online: '离线', latestTime: '', latestValue: '', monitorTypes: ['应变', '温度'] } as any as DeviceRow)
   }
   editingId.value = null
   resetFormFields()
@@ -425,6 +478,11 @@ function saveDevice() {
   .chart-container {
     width: 100%;
     height: 280px;
+  }
+  .chart-tabs {
+    :deep(.ant-tabs-tab) {
+      padding: 4px 12px;
+    }
   }
 }
 </style>

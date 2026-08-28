@@ -155,19 +155,19 @@ const routes = [
         path: 'road-monitor-alert',
         name: 'RoadMonitorAlert',
         component: () => import('@/views/RoadMonitorAlert.vue'),
-        meta: { title: '道路监测预警' },
+        meta: { title: '道路监测报警' }
       },
       {
         path: 'monitor-alert',
         name: 'MonitorAlert',
         component: () => import('@/views/MonitorAlert.vue'),
-        meta: { title: '桥梁监测预警' },
+        meta: { title: '桥梁监测报警' }
       },
       {
         path: 'tunnel-monitor-alert',
         name: 'TunnelMonitorAlert',
         component: () => import('@/views/TunnelMonitorAlert.vue'),
-        meta: { title: '隧道监测预警' },
+        meta: { title: '隧道监测报警' }
       },
       {
         path: 'flood-monitor-device',

@@ -388,11 +388,11 @@ const iotMenuItems = ref<MenuProps['items']>([
   },
   {
     key: 'iot-alert',
-    label: '监测预警',
+    label: '监测报警',
     children: [
-      { key: 'road-monitor-alert', label: '道路监测预警' },
-      { key: 'monitor-alert', label: '桥梁监测预警' },
-      { key: 'tunnel-monitor-alert', label: '隧道监测预警' },
+      { key: 'road-monitor-alert', label: '道路监测报警' },
+      { key: 'monitor-alert', label: '桥梁监测报警' },
+      { key: 'tunnel-monitor-alert', label: '隧道监测报警' },
     ],
   },
   {

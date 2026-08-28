@@ -326,7 +326,7 @@
                 <span>道路</span>
               </div>
               <div class="alarm-category-stats">
-                <div class="alarm-mini-stat"><span class="ams-label">预警总数</span><span class="ams-value">62</span></div>
+                <div class="alarm-mini-stat"><span class="ams-label">报警总数</span><span class="ams-value">62</span></div>
                 <div class="alarm-mini-stat"><span class="ams-label">处置总数</span><span class="ams-value">49</span></div>
                 <div class="alarm-mini-stat"><span class="ams-label">处置率</span><span class="ams-value" style="color:#52c41a">79.0%</span></div>
               </div>
@@ -339,7 +339,7 @@
                 <span>桥梁</span>
               </div>
               <div class="alarm-category-stats">
-                <div class="alarm-mini-stat"><span class="ams-label">预警总数</span><span class="ams-value">220</span></div>
+                <div class="alarm-mini-stat"><span class="ams-label">报警总数</span><span class="ams-value">220</span></div>
                 <div class="alarm-mini-stat"><span class="ams-label">处置总数</span><span class="ams-value">192</span></div>
                 <div class="alarm-mini-stat"><span class="ams-label">处置率</span><span class="ams-value" style="color:#52c41a">87.3%</span></div>
               </div>
@@ -352,7 +352,7 @@
                 <span>隧道</span>
               </div>
               <div class="alarm-category-stats">
-                <div class="alarm-mini-stat"><span class="ams-label">预警总数</span><span class="ams-value">65</span></div>
+                <div class="alarm-mini-stat"><span class="ams-label">报警总数</span><span class="ams-value">65</span></div>
                 <div class="alarm-mini-stat"><span class="ams-label">处置总数</span><span class="ams-value">57</span></div>
                 <div class="alarm-mini-stat"><span class="ams-label">处置率</span><span class="ams-value" style="color:#52c41a">87.7%</span></div>
               </div>
@@ -694,9 +694,9 @@ const monitorBridgeDrillData = computed(() => {
 
 // 超限报警统计列和数据
 const alarmColumns = {
-  road: [C('city', 80), { title: '预警总数', dataIndex: 'total', key: 'total', width: 90 }, { title: '一级预警', dataIndex: 'level1', key: 'level1', width: 90 }, { title: '二级预警', dataIndex: 'level2', key: 'level2', width: 90 }, { title: '三级预警', dataIndex: 'level3', key: 'level3', width: 90 }, { title: '处置总数', dataIndex: 'resolved', key: 'resolved', width: 90 }, { title: '处置率', dataIndex: 'resolveRate', key: 'resolveRate', width: 80 }],
-  bridge: [C('city', 80), { title: '预警总数', dataIndex: 'total', key: 'total', width: 90 }, { title: '一级预警', dataIndex: 'level1', key: 'level1', width: 90 }, { title: '二级预警', dataIndex: 'level2', key: 'level2', width: 90 }, { title: '三级预警', dataIndex: 'level3', key: 'level3', width: 90 }, { title: '处置总数', dataIndex: 'resolved', key: 'resolved', width: 90 }, { title: '处置率', dataIndex: 'resolveRate', key: 'resolveRate', width: 80 }],
-  tunnel: [C('city', 80), { title: '预警总数', dataIndex: 'total', key: 'total', width: 90 }, { title: '一级预警', dataIndex: 'level1', key: 'level1', width: 90 }, { title: '二级预警', dataIndex: 'level2', key: 'level2', width: 90 }, { title: '三级预警', dataIndex: 'level3', key: 'level3', width: 90 }, { title: '处置总数', dataIndex: 'resolved', key: 'resolved', width: 90 }, { title: '处置率', dataIndex: 'resolveRate', key: 'resolveRate', width: 80 }],
+  road: [C('city', 80), { title: '报警总数', dataIndex: 'total', key: 'total', width: 90 }, { title: '一级报警', dataIndex: 'level1', key: 'level1', width: 90 }, { title: '二级报警', dataIndex: 'level2', key: 'level2', width: 90 }, { title: '三级报警', dataIndex: 'level3', key: 'level3', width: 90 }, { title: '处置总数', dataIndex: 'resolved', key: 'resolved', width: 90 }, { title: '处置率', dataIndex: 'resolveRate', key: 'resolveRate', width: 80 }],
+  bridge: [C('city', 80), { title: '报警总数', dataIndex: 'total', key: 'total', width: 90 }, { title: '一级报警', dataIndex: 'level1', key: 'level1', width: 90 }, { title: '二级报警', dataIndex: 'level2', key: 'level2', width: 90 }, { title: '三级报警', dataIndex: 'level3', key: 'level3', width: 90 }, { title: '处置总数', dataIndex: 'resolved', key: 'resolved', width: 90 }, { title: '处置率', dataIndex: 'resolveRate', key: 'resolveRate', width: 80 }],
+  tunnel: [C('city', 80), { title: '报警总数', dataIndex: 'total', key: 'total', width: 90 }, { title: '一级报警', dataIndex: 'level1', key: 'level1', width: 90 }, { title: '二级报警', dataIndex: 'level2', key: 'level2', width: 90 }, { title: '三级报警', dataIndex: 'level3', key: 'level3', width: 90 }, { title: '处置总数', dataIndex: 'resolved', key: 'resolved', width: 90 }, { title: '处置率', dataIndex: 'resolveRate', key: 'resolveRate', width: 80 }],
 }
 const alarmData = computed(() => {
   const arr = citiesArr.value
@@ -1233,7 +1233,7 @@ function initAlarmChart(container: HTMLElement | undefined, days: string[], leve
   charts.push(chart)
   const option = {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['一级预警', '二级预警', '三级预警'], top: 0, textStyle: { fontSize: 10 }, itemWidth: 12, itemHeight: 8 },
+    legend: { data: ['一级报警', '二级报警', '三级报警'], top: 0, textStyle: { fontSize: 10 }, itemWidth: 12, itemHeight: 8 },
     grid: { left: '8%', right: '4%', bottom: '10%', top: '22%', containLabel: true },
     xAxis: {
       type: 'category', data: days, boundaryGap: false,
@@ -1246,9 +1246,9 @@ function initAlarmChart(container: HTMLElement | undefined, days: string[], leve
       splitLine: { lineStyle: { color: '#f0f0f0' } },
     },
     series: [
-      { name: '一级预警', type: 'line', data: level1, smooth: true, lineStyle: { width: 2, color: '#ff4d4f' }, itemStyle: { color: '#ff4d4f' }, symbol: 'circle', symbolSize: 5 },
-      { name: '二级预警', type: 'line', data: level2, smooth: true, lineStyle: { width: 2, color: '#fa8c16' }, itemStyle: { color: '#fa8c16' }, symbol: 'circle', symbolSize: 5 },
-      { name: '三级预警', type: 'line', data: level3, smooth: true, lineStyle: { width: 2, color: '#fadb14' }, itemStyle: { color: '#fadb14' }, symbol: 'circle', symbolSize: 5 },
+      { name: '一级报警', type: 'line', data: level1, smooth: true, lineStyle: { width: 2, color: '#ff4d4f' }, itemStyle: { color: '#ff4d4f' }, symbol: 'circle', symbolSize: 5 },
+      { name: '二级报警', type: 'line', data: level2, smooth: true, lineStyle: { width: 2, color: '#fa8c16' }, itemStyle: { color: '#fa8c16' }, symbol: 'circle', symbolSize: 5 },
+      { name: '三级报警', type: 'line', data: level3, smooth: true, lineStyle: { width: 2, color: '#fadb14' }, itemStyle: { color: '#fadb14' }, symbol: 'circle', symbolSize: 5 },
     ],
   }
   chart.setOption(option)

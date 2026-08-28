@@ -5,7 +5,7 @@
         <a-form-item label="市区县"><a-cascader v-model:value="filters.regionValue" :options="cascaderOptions" placeholder="请选择" allow-clear style="width: 220px" @change="onRegionChange" /></a-form-item>
         <a-form-item label="设施名称"><a-input v-model:value="filters.facilityName" placeholder="请输入" allow-clear style="width: 130px" /></a-form-item>
         <a-form-item label="设备名称"><a-input v-model:value="filters.deviceName" placeholder="请输入" allow-clear style="width: 130px" /></a-form-item>
-        <a-form-item label="预警等级"><a-select v-model:value="filters.alertLevel" placeholder="请选择" allow-clear style="width: 120px"><a-select-option value="一级预警">一级预警</a-select-option><a-select-option value="二级预警">二级预警</a-select-option><a-select-option value="三级预警">三级预警</a-select-option></a-select></a-form-item>
+        <a-form-item label="报警等级"><a-select v-model:value="filters.alertLevel" placeholder="请选择" allow-clear style="width: 120px"><a-select-option value="一级报警">一级报警</a-select-option><a-select-option value="二级报警">二级报警</a-select-option><a-select-option value="三级报警">三级报警</a-select-option></a-select></a-form-item>
         <a-form-item label="处置状态"><a-select v-model:value="filters.handleStatus" placeholder="请选择" allow-clear style="width: 110px"><a-select-option value="已完成">已完成</a-select-option><a-select-option value="未完成">未完成</a-select-option></a-select></a-form-item>
         <a-form-item><a-space><a-button @click="resetFilters">重置</a-button><a-button type="primary" @click="handleSearch">搜索</a-button></a-space></a-form-item>
       </a-form>
@@ -37,14 +37,14 @@ function onRegionChange(val: string[] | undefined) { filters.value.regionValue =
 const columns = [
   { title: '市区县', dataIndex: 'city', key: 'city', width: 100 }, { title: '设施名称', dataIndex: 'facilityName', key: 'facilityName', width: 110 }, { title: '设备名称', dataIndex: 'deviceName', key: 'deviceName', width: 150 },
   { title: '监测项', dataIndex: 'monitorItem', key: 'monitorItem', width: 100 }, { title: '点位名称', dataIndex: 'pointName', key: 'pointName', width: 200 }, { title: '报警开始时间', dataIndex: 'alertStartTime', key: 'alertStartTime', width: 160 },
-  { title: '报警结束时间', dataIndex: 'alertEndTime', key: 'alertEndTime', width: 160 }, { title: '预警值', dataIndex: 'alertValue', key: 'alertValue', width: 90 }, { title: '预警等级', dataIndex: 'alertLevel', key: 'alertLevel', width: 100 },
+  { title: '报警结束时间', dataIndex: 'alertEndTime', key: 'alertEndTime', width: 160 }, { title: '报警值', dataIndex: 'alertValue', key: 'alertValue', width: 90 }, { title: '报警等级', dataIndex: 'alertLevel', key: 'alertLevel', width: 100 },
   { title: '处置状态', dataIndex: 'handleStatus', key: 'handleStatus', width: 100 }, { title: '处置完成时间', dataIndex: 'handleTime', key: 'handleTime', width: 160 }, { title: '处置人', dataIndex: 'handler', key: 'handler', width: 80 },
   { title: '操作', key: 'action', width: 80, fixed: 'right' as const },
 ]
 
 const data = ref<DataRow[]>([
-  { id: 1, city: '杭州市萧山区', facilityName: '杭金衢高速K12', deviceName: '杭金衢高速路面沉降设备', monitorItem: '路面沉降', pointName: 'K12+500路面沉降监测点', alertStartTime: '2026-06-05 08:30:00', alertEndTime: '2026-06-05 14:20:00', alertValue: '-1.50', alertLevel: '一级预警', handleTime: '2026-06-06 10:00:00', handler: '张伟', handleStatus: '已完成' },
-  { id: 2, city: '宁波市鄞州区', facilityName: '甬台温高速K88', deviceName: '甬台温高速边坡监测设备', monitorItem: '边坡倾斜', pointName: 'K88+200边坡倾斜监测点', alertStartTime: '2026-06-08 16:45:00', alertEndTime: '', alertValue: '0.15', alertLevel: '二级预警', handleTime: '', handler: '', handleStatus: '未完成' },
+  { id: 1, city: '杭州市萧山区', facilityName: '杭金衢高速K12', deviceName: '杭金衢高速路面沉降设备', monitorItem: '路面沉降', pointName: 'K12+500路面沉降监测点', alertStartTime: '2026-06-05 08:30:00', alertEndTime: '2026-06-05 14:20:00', alertValue: '-1.50', alertLevel: '一级报警', handleTime: '2026-06-06 10:00:00', handler: '张伟', handleStatus: '已完成' },
+  { id: 2, city: '宁波市鄞州区', facilityName: '甬台温高速K88', deviceName: '甬台温高速边坡监测设备', monitorItem: '边坡倾斜', pointName: 'K88+200边坡倾斜监测点', alertStartTime: '2026-06-08 16:45:00', alertEndTime: '', alertValue: '0.15', alertLevel: '二级报警', handleTime: '', handler: '', handleStatus: '未完成' },
 ])
 
 const filters = ref({ regionValue: undefined as string[] | undefined, facilityName: '', deviceName: '', alertLevel: undefined as string | undefined, handleStatus: undefined as string | undefined })

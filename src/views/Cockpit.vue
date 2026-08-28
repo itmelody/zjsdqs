@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="cockpit-page">
     <!-- 顶部子导航 -->
     <div class="cockpit-header">
@@ -68,6 +68,10 @@
                 <div class="stat-label">从业人员总数</div>
                 <div class="stat-value cyan">{{ summaryData.org.maintenancePersonnel }}<span class="stat-unit"> 人</span></div>
               </div>
+              <div class="stat-block">
+                <div class="stat-label">今日在岗人数</div>
+                <div class="stat-value green">{{ summaryData.org.maintenanceOnDuty }}<span class="stat-unit"> 人</span></div>
+              </div>
             </div>
             <div class="stat-grid">
               <div class="stat-block">
@@ -97,128 +101,25 @@
           <div class="card-title-row">
             <div class="card-title">安全动态</div>
           </div>
-          <div class="trend-hazard-tabs">
-            <span class="hazard-tab" :class="{ active: summarySafetyTab === 'bridge' }" @click="summarySafetyTab = 'bridge'">桥梁</span>
-            <span class="hazard-tab" :class="{ active: summarySafetyTab === 'road' }" @click="summarySafetyTab = 'road'">道路</span>
-            <span class="hazard-tab" :class="{ active: summarySafetyTab === 'tunnel' }" @click="summarySafetyTab = 'tunnel'">隧道</span>
-          </div>
-          
-          <!-- 桥梁安全动态 -->
-          <div class="road-stats compact" v-show="summarySafetyTab === 'bridge'">
-            <!-- 第一排：问题总数（居中） -->
-            <div class="stat-grid stat-grid-centered">
+          <div class="road-stats compact">
+            <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-label">问题总数</div>
-                <div class="stat-value red">{{ summaryData.safetyBridge.totalProblems }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-value red">{{ summaryData.safety.totalProblems }}<span class="stat-unit"> 个</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">整改数</div>
+                <div class="stat-value green">{{ summaryData.safety.resolved }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
-            <!-- 第二排：三个指标 -->
             <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">物联监测预警总数</div>
-                <div class="stat-value yellow">{{ summaryData.safetyBridge.iotWarnings }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">日常巡检隐患总数</div>
-                <div class="stat-value orange">{{ summaryData.safetyBridge.inspectionHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <!-- 第三排：今日新增问题数（居中） -->
-            <div class="stat-grid stat-grid-centered">
               <div class="stat-block">
                 <div class="stat-label">今日新增问题数</div>
-                <div class="stat-value red">{{ summaryData.safetyBridge.todayNewProblems }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <!-- 第四排：三个指标 -->
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">今日监测预警数</div>
-                <div class="stat-value yellow">{{ summaryData.safetyBridge.todayIotWarnings }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-value red">{{ summaryData.safety.todayNewProblems }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">今日巡检隐患数</div>
-                <div class="stat-value orange">{{ summaryData.safetyBridge.todayInspectionHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 道路安全动态 -->
-          <div class="road-stats compact" v-show="summarySafetyTab === 'road'">
-            <!-- 第一排：问题总数（居中） -->
-            <div class="stat-grid stat-grid-centered">
-              <div class="stat-block">
-                <div class="stat-label">问题总数</div>
-                <div class="stat-value red">{{ summaryData.safetyRoad.totalProblems }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <!-- 第二排：三个指标 -->
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">物联监测预警总数</div>
-                <div class="stat-value yellow">{{ summaryData.safetyRoad.iotWarnings }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">日常巡检隐患总数</div>
-                <div class="stat-value orange">{{ summaryData.safetyRoad.inspectionHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <!-- 第三排：今日新增问题数（居中） -->
-            <div class="stat-grid stat-grid-centered">
-              <div class="stat-block">
-                <div class="stat-label">今日新增问题数</div>
-                <div class="stat-value red">{{ summaryData.safetyRoad.todayNewProblems }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <!-- 第四排：三个指标 -->
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">今日监测预警数</div>
-                <div class="stat-value yellow">{{ summaryData.safetyRoad.todayIotWarnings }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">今日巡检隐患数</div>
-                <div class="stat-value orange">{{ summaryData.safetyRoad.todayInspectionHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 隧道安全动态 -->
-          <div class="road-stats compact" v-show="summarySafetyTab === 'tunnel'">
-            <!-- 第一排：问题总数（居中） -->
-            <div class="stat-grid stat-grid-centered">
-              <div class="stat-block">
-                <div class="stat-label">问题总数</div>
-                <div class="stat-value red">{{ summaryData.safetyTunnel.totalProblems }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <!-- 第二排：三个指标 -->
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">物联监测预警总数</div>
-                <div class="stat-value yellow">{{ summaryData.safetyTunnel.iotWarnings }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">日常巡检隐患总数</div>
-                <div class="stat-value orange">{{ summaryData.safetyTunnel.inspectionHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <!-- 第三排：今日新增问题数（居中） -->
-            <div class="stat-grid stat-grid-centered">
-              <div class="stat-block">
-                <div class="stat-label">今日新增问题数</div>
-                <div class="stat-value red">{{ summaryData.safetyTunnel.todayNewProblems }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <!-- 第四排：三个指标 -->
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">今日监测预警数</div>
-                <div class="stat-value yellow">{{ summaryData.safetyTunnel.todayIotWarnings }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">今日巡检隐患数</div>
-                <div class="stat-value orange">{{ summaryData.safetyTunnel.todayInspectionHazards }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">今日整改数</div>
+                <div class="stat-value green">{{ summaryData.safety.todayResolved }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
           </div>
@@ -338,110 +239,11 @@
           <div class="card-title-row">
             <div class="card-title">安全评估</div>
           </div>
-          <div class="trend-hazard-tabs">
-            <span class="hazard-tab" :class="{ active: summaryAssessmentTab === 'bridge' }" @click="summaryAssessmentTab = 'bridge'">桥梁</span>
-            <span class="hazard-tab" :class="{ active: summaryAssessmentTab === 'road' }" @click="summaryAssessmentTab = 'road'">道路</span>
-            <span class="hazard-tab" :class="{ active: summaryAssessmentTab === 'tunnel' }" @click="summaryAssessmentTab = 'tunnel'">隧道</span>
-          </div>
-
-          <!-- 桥梁安全评估 -->
-          <div class="road-stats compact" v-show="summaryAssessmentTab === 'bridge'">
+          <div class="road-stats compact">
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">应评单元数</div>
-                <div class="stat-value blue">{{ summaryData.assessmentBridge.shouldAssess }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已评单元数</div>
-                <div class="stat-value green">{{ summaryData.assessmentBridge.assessed }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">重要风险源</div>
-                <div class="stat-value orange">{{ summaryData.assessmentBridge.majorRisks }}<span class="stat-unit"> 处</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">隐患总数</div>
-                <div class="stat-value red">{{ summaryData.assessmentBridge.totalHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">重大隐患总数</div>
-                <div class="stat-value red">{{ summaryData.assessmentBridge.majorHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">整改中隐患数</div>
-                <div class="stat-value yellow">{{ summaryData.assessmentBridge.rectifyingHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 道路安全评估 -->
-          <div class="road-stats compact" v-show="summaryAssessmentTab === 'road'">
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">应评单元数</div>
-                <div class="stat-value blue">{{ summaryData.assessmentRoad.shouldAssess }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已评单元数</div>
-                <div class="stat-value green">{{ summaryData.assessmentRoad.assessed }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">重要风险源</div>
-                <div class="stat-value orange">{{ summaryData.assessmentRoad.majorRisks }}<span class="stat-unit"> 处</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">隐患总数</div>
-                <div class="stat-value red">{{ summaryData.assessmentRoad.totalHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">重大隐患总数</div>
-                <div class="stat-value red">{{ summaryData.assessmentRoad.majorHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">整改中隐患数</div>
-                <div class="stat-value yellow">{{ summaryData.assessmentRoad.rectifyingHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 隧道安全评估 -->
-          <div class="road-stats compact" v-show="summaryAssessmentTab === 'tunnel'">
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">应评单元数</div>
-                <div class="stat-value blue">{{ summaryData.assessmentTunnel.shouldAssess }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已评单元数</div>
-                <div class="stat-value green">{{ summaryData.assessmentTunnel.assessed }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">重要风险源</div>
-                <div class="stat-value orange">{{ summaryData.assessmentTunnel.majorRisks }}<span class="stat-unit"> 处</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">隐患总数</div>
-                <div class="stat-value red">{{ summaryData.assessmentTunnel.totalHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">重大隐患总数</div>
-                <div class="stat-value red">{{ summaryData.assessmentTunnel.majorHazards }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">整改中隐患数</div>
-                <div class="stat-value yellow">{{ summaryData.assessmentTunnel.rectifyingHazards }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">评估完成率</div>
+                <div class="stat-value green">{{ summaryData.assessment.completionRate }}<span class="stat-unit"> %</span></div>
               </div>
             </div>
           </div>
@@ -450,98 +252,15 @@
           <div class="card-title-row" style="margin-top: 12px;">
             <div class="card-title">设施检测</div>
           </div>
-          <div class="trend-hazard-tabs">
-            <span class="hazard-tab" :class="{ active: summaryDetectionTab === 'bridge' }" @click="summaryDetectionTab = 'bridge'">桥梁</span>
-            <span class="hazard-tab" :class="{ active: summaryDetectionTab === 'road' }" @click="summaryDetectionTab = 'road'">道路</span>
-            <span class="hazard-tab" :class="{ active: summaryDetectionTab === 'tunnel' }" @click="summaryDetectionTab = 'tunnel'">隧道</span>
-          </div>
-
-          <!-- 桥梁设施检测 -->
-          <div class="road-stats compact" v-show="summaryDetectionTab === 'bridge'">
+          <div class="road-stats compact">
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">应检数</div>
-                <div class="stat-value blue">{{ summaryData.detectionBridge.shouldDetect }}<span class="stat-unit"> 座</span></div>
+                <div class="stat-label">检测完成率</div>
+                <div class="stat-value green">{{ summaryData.detection.completionRate }}<span class="stat-unit"> %</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">已检数</div>
-                <div class="stat-value green">{{ summaryData.detectionBridge.detected }}<span class="stat-unit"> 座</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">风险总数</div>
-                <div class="stat-value red">{{ summaryData.detectionBridge.totalRisks }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已处置数</div>
-                <div class="stat-value yellow">{{ summaryData.detectionBridge.resolved }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">D/E级、不合格桥梁数</div>
-                <div class="stat-value red">{{ summaryData.detectionBridge.deRisks }}<span class="stat-unit"> 座</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 道路设施检测 -->
-          <div class="road-stats compact" v-show="summaryDetectionTab === 'road'">
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">应检数</div>
-                <div class="stat-value blue">{{ summaryData.detectionRoad.shouldDetect }}<span class="stat-unit"> km</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已检数</div>
-                <div class="stat-value green">{{ summaryData.detectionRoad.detected }}<span class="stat-unit"> km</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">风险总数</div>
-                <div class="stat-value red">{{ summaryData.detectionRoad.totalRisks }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已处置数</div>
-                <div class="stat-value yellow">{{ summaryData.detectionRoad.resolved }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">D级道路</div>
-                <div class="stat-value red">{{ summaryData.detectionRoad.deRisks }}<span class="stat-unit"> km</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 隧道设施检测 -->
-          <div class="road-stats compact" v-show="summaryDetectionTab === 'tunnel'">
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">应检数</div>
-                <div class="stat-value blue">{{ summaryData.detectionTunnel.shouldDetect }}<span class="stat-unit"> 座</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已检数</div>
-                <div class="stat-value green">{{ summaryData.detectionTunnel.detected }}<span class="stat-unit"> 座</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">风险总数</div>
-                <div class="stat-value red">{{ summaryData.detectionTunnel.totalRisks }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已处置数</div>
-                <div class="stat-value yellow">{{ summaryData.detectionTunnel.resolved }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">D、E级隧道</div>
-                <div class="stat-value red">{{ summaryData.detectionTunnel.deRisks }}<span class="stat-unit"> 座</span></div>
+                <div class="stat-label">D、E级/不合格桥梁</div>
+                <div class="stat-value red">{{ summaryData.detection.deRisks }}<span class="stat-unit"> 座</span></div>
               </div>
             </div>
           </div>
@@ -552,128 +271,35 @@
           <div class="card-title-row">
             <div class="card-title">项目管理</div>
           </div>
-          <div class="trend-hazard-tabs">
-            <span class="hazard-tab" :class="{ active: summaryProjectTab === 'bridge' }" @click="summaryProjectTab = 'bridge'">桥梁</span>
-            <span class="hazard-tab" :class="{ active: summaryProjectTab === 'road' }" @click="summaryProjectTab = 'road'">道路</span>
-            <span class="hazard-tab" :class="{ active: summaryProjectTab === 'tunnel' }" @click="summaryProjectTab = 'tunnel'">隧道</span>
-          </div>
-
-          <!-- 桥梁项目 -->
-          <div class="road-stats compact" v-show="summaryProjectTab === 'bridge'">
+          <div class="road-stats compact">
             <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-label">项目总数</div>
-                <div class="stat-value blue">{{ summaryData.projectBridge.totalProjects }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-value blue">{{ summaryData.project.totalProjects }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">已完工数量</div>
-                <div class="stat-value green">{{ summaryData.projectBridge.completedProjects }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">计划改造桥梁数</div>
-                <div class="stat-value cyan">{{ summaryData.projectBridge.planRebuildCount }}<span class="stat-unit"> 座</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已完成改造桥梁数</div>
-                <div class="stat-value green">{{ summaryData.projectBridge.completedRebuildCount }}<span class="stat-unit"> 座</span></div>
+                <div class="stat-label">道路项目</div>
+                <div class="stat-value cyan">{{ summaryData.project.roadProjects }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">计划新建桥梁数</div>
-                <div class="stat-value green">{{ summaryData.projectBridge.planNewCount }}<span class="stat-unit"> 座</span></div>
+                <div class="stat-label">桥梁项目</div>
+                <div class="stat-value green">{{ summaryData.project.bridgeProjects }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">已完成新建桥梁数</div>
-                <div class="stat-value orange">{{ summaryData.projectBridge.completedNewCount }}<span class="stat-unit"> 座</span></div>
+                <div class="stat-label">隧道项目</div>
+                <div class="stat-value orange">{{ summaryData.project.tunnelProjects }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
             <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-label">项目总投资</div>
-                <div class="stat-value orange">{{ summaryData.projectBridge.totalInvestment }}<span class="stat-unit"> 万元</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 道路项目 -->
-          <div class="road-stats compact" v-show="summaryProjectTab === 'road'">
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">项目总数</div>
-                <div class="stat-value blue">{{ summaryData.projectRoad.totalProjects }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-value orange">{{ summaryData.project.totalInvestment }}<span class="stat-unit"> 万元</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">已完工数量</div>
-                <div class="stat-value green">{{ summaryData.projectRoad.completedProjects }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">计划改造道路长度</div>
-                <div class="stat-value cyan">{{ summaryData.projectRoad.planRebuildLength }}<span class="stat-unit"> km</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已完成改造道路长度</div>
-                <div class="stat-value green">{{ summaryData.projectRoad.completedRebuildLength }}<span class="stat-unit"> km</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">计划新建道路长度</div>
-                <div class="stat-value green">{{ summaryData.projectRoad.planNewLength }}<span class="stat-unit"> km</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已完成新建道路长度</div>
-                <div class="stat-value orange">{{ summaryData.projectRoad.completedNewLength }}<span class="stat-unit"> km</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">项目总投资</div>
-                <div class="stat-value orange">{{ summaryData.projectRoad.totalInvestment }}<span class="stat-unit"> 万元</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 隧道项目 -->
-          <div class="road-stats compact" v-show="summaryProjectTab === 'tunnel'">
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">项目总数</div>
-                <div class="stat-value blue">{{ summaryData.projectTunnel.totalProjects }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已完工数量</div>
-                <div class="stat-value green">{{ summaryData.projectTunnel.completedProjects }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">计划改造隧道数</div>
-                <div class="stat-value cyan">{{ summaryData.projectTunnel.planRebuildCount }}<span class="stat-unit"> 座</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已完成改造隧道数</div>
-                <div class="stat-value green">{{ summaryData.projectTunnel.completedRebuildCount }}<span class="stat-unit"> 座</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">计划新建隧道数</div>
-                <div class="stat-value green">{{ summaryData.projectTunnel.planNewCount }}<span class="stat-unit"> 座</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">已完成新建隧道数</div>
-                <div class="stat-value orange">{{ summaryData.projectTunnel.completedNewCount }}<span class="stat-unit"> 座</span></div>
-              </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">项目总投资</div>
-                <div class="stat-value orange">{{ summaryData.projectTunnel.totalInvestment }}<span class="stat-unit"> 万元</span></div>
+                <div class="stat-label">累计完成投资</div>
+                <div class="stat-value green">{{ summaryData.project.completedInvestment }}<span class="stat-unit"> 万元</span></div>
               </div>
             </div>
           </div>
@@ -805,8 +431,48 @@
           </div>
         </template>
 
-        <!-- ===== 行业情况：企业概况（左侧） ===== -->
+        <!-- ===== 行业情况：主管单位 + 公安交警 + 企业概况（左侧） ===== -->
         <template v-else-if="cockpitTab === 'industry'">
+        <!-- 上半部分：主管单位 + 公安交警 -->
+        <div class="industry-top-group">
+          <!-- 主管单位 -->
+          <div class="card dark-card stat-card-compact">
+            <div class="card-title-row">
+              <div class="card-title">主管单位</div>
+            </div>
+            <div class="road-stats compact">
+              <div class="stat-grid">
+                <div class="stat-block">
+                  <div class="stat-label">单位总数</div>
+                  <div class="stat-value blue">{{ industryData.supervisor.totalUnits }}<span class="stat-unit"> 个</span></div>
+                </div>
+                <div class="stat-block">
+                  <div class="stat-label">单位总人数</div>
+                  <div class="stat-value cyan">{{ industryData.supervisor.totalStaff }}<span class="stat-unit"> 人</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 公安交警 -->
+          <div class="card dark-card stat-card-compact">
+            <div class="card-title-row">
+              <div class="card-title">公安交警</div>
+            </div>
+            <div class="road-stats compact">
+              <div class="stat-grid">
+                <div class="stat-block">
+                  <div class="stat-label">组织总数</div>
+                  <div class="stat-value blue">{{ industryData.traffic.orgCount }}<span class="stat-unit"> 个</span></div>
+                </div>
+                <div class="stat-block">
+                  <div class="stat-label">总人数</div>
+                  <div class="stat-value cyan">{{ industryData.traffic.totalStaff }}<span class="stat-unit"> 人</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 下半部分：企业概况 -->
         <div class="card dark-card enterprise-overview-card">
           <div class="card-title-row">
             <div class="card-title">企业概况</div>
@@ -828,16 +494,6 @@
                   <div class="enterprise-desc">今日巡检人员数</div>
                 </div>
               </div>
-              <div class="enterprise-row" style="margin-top: 12px;">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.maintenanceVerifiedUnits }}</div>
-                  <div class="enterprise-desc">四库一平台已校验单位数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.maintenanceVerifiedStaff }}</div>
-                  <div class="enterprise-desc">四库一平台已校验人数</div>
-                </div>
-              </div>
             </div>
             <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'testing' }" @click="toggleEnterpriseCard('testing')">
               <div class="enterprise-label">检测单位</div>
@@ -851,16 +507,6 @@
                   <div class="enterprise-desc">从业人员总数</div>
                 </div>
               </div>
-              <div class="enterprise-row" style="margin-top: 12px;">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.testingVerifiedUnits }}</div>
-                  <div class="enterprise-desc">四库一平台已校验单位数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.testingVerifiedStaff }}</div>
-                  <div class="enterprise-desc">四库一平台已校验人数</div>
-                </div>
-              </div>
             </div>
             <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'assessment' }" @click="toggleEnterpriseCard('assessment')">
               <div class="enterprise-label">安全评估单位</div>
@@ -872,16 +518,6 @@
                 <div class="enterprise-stat">
                   <div class="enterprise-num cyan">{{ enterpriseOverview.assessmentStaff }}</div>
                   <div class="enterprise-desc">从业人员总数</div>
-                </div>
-              </div>
-              <div class="enterprise-row" style="margin-top: 12px;">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.assessmentVerifiedUnits }}</div>
-                  <div class="enterprise-desc">四库一平台已校验单位数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.assessmentVerifiedStaff }}</div>
-                  <div class="enterprise-desc">四库一平台已校验人员数</div>
                 </div>
               </div>
             </div>
@@ -1343,8 +979,44 @@
           </div>
         </template>
 
-        <!-- ===== 行业概况：企业概况（仅行业概况页右侧显示） ===== -->
+        <!-- ===== 行业概况：主管单位 + 公安交警 + 企业概况（仅行业概况页右侧显示） ===== -->
         <template v-else-if="cockpitTab === 'overview'">
+        <!-- 主管单位 -->
+        <div class="card dark-card stat-card-compact">
+          <div class="card-title-row">
+            <div class="card-title">主管单位</div>
+          </div>
+          <div class="road-stats compact">
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">单位总数</div>
+                <div class="stat-value blue">{{ industryData.supervisor.totalUnits }}<span class="stat-unit"> 个</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">单位总人数</div>
+                <div class="stat-value cyan">{{ industryData.supervisor.totalStaff }}<span class="stat-unit"> 人</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 公安交警 -->
+        <div class="card dark-card stat-card-compact">
+          <div class="card-title-row">
+            <div class="card-title">公安交警</div>
+          </div>
+          <div class="road-stats compact">
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">组织总数</div>
+                <div class="stat-value blue">{{ industryData.traffic.orgCount }}<span class="stat-unit"> 个</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">总人数</div>
+                <div class="stat-value cyan">{{ industryData.traffic.totalStaff }}<span class="stat-unit"> 人</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
         <!-- 企业概况 -->
         <div class="card dark-card enterprise-overview-card">
           <div class="card-title-row">
@@ -1367,16 +1039,6 @@
                   <div class="enterprise-desc">今日巡检人员数</div>
                 </div>
               </div>
-              <div class="enterprise-row" style="margin-top: 12px;">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.maintenanceVerifiedUnits }}</div>
-                  <div class="enterprise-desc">四库一平台已校验单位数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.maintenanceVerifiedStaff }}</div>
-                  <div class="enterprise-desc">四库一平台已校验人数</div>
-                </div>
-              </div>
             </div>
             <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'testing' }" @click="toggleEnterpriseCard('testing')">
               <div class="enterprise-label">检测单位</div>
@@ -1388,16 +1050,6 @@
                 <div class="enterprise-stat">
                   <div class="enterprise-num cyan">{{ enterpriseOverview.testingStaff }}</div>
                   <div class="enterprise-desc">从业人员总数</div>
-                </div>
-              </div>
-              <div class="enterprise-row" style="margin-top: 12px;">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.testingVerifiedUnits }}</div>
-                  <div class="enterprise-desc">四库一平台已校验单位数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.testingVerifiedStaff }}</div>
-                  <div class="enterprise-desc">四库一平台已校验人数</div>
                 </div>
               </div>
             </div>
@@ -1413,132 +1065,11 @@
                   <div class="enterprise-desc">从业人员总数</div>
                 </div>
               </div>
-              <div class="enterprise-row" style="margin-top: 12px;">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.assessmentVerifiedUnits }}</div>
-                  <div class="enterprise-desc">四库一平台已校验单位数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.assessmentVerifiedStaff }}</div>
-                  <div class="enterprise-desc">四库一平台已校验人员数</div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
         </template>
         <template v-else-if="cockpitTab === 'facility'">
-        <!-- 道路列表 -->
-        <div class="card dark-card facility-list-card">
-          <div class="card-title-row">
-            <div class="card-title">道路列表</div>
-          </div>
-          <div class="facility-filter-bar">
-            <select class="facility-filter-select" v-model="facilityRoadFilter.roadType">
-              <option value="">全部类型</option>
-              <option value="快速路">快速路</option>
-              <option value="主干路">主干路</option>
-              <option value="次干路">次干路</option>
-              <option value="支路">支路</option>
-            </select>
-            <input class="facility-filter-input" v-model="facilityRoadFilter.name" placeholder="搜索道路名称" />
-          </div>
-          <div class="facility-list-scroll">
-            <table class="facility-table">
-              <thead>
-                <tr><th>归属地区</th><th>道路名称</th><th>道路类型</th><th>综合评价等级</th><th>检测时间</th></tr>
-              </thead>
-              <tbody>
-                <tr v-for="(r, i) in filteredFacilityRoadList" :key="i" :class="{ 'row-selected': selectedFacility === r }" @click="handleRowSelect(r, 'road')">
-                  <td>{{ r.region }}</td>
-                  <td>{{ r.name }}</td>
-                  <td>{{ r.roadType }}</td>
-                  <td><span :class="'grade-tag-' + r.grade">{{ r.grade }}</span></td>
-                  <td>{{ r.checkTime }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <!-- 桥梁列表 -->
-        <div class="card dark-card facility-list-card">
-          <div class="card-title-row">
-            <div class="card-title">桥梁列表</div>
-          </div>
-          <div class="facility-filter-bar">
-            <select class="facility-filter-select" v-model="facilityBridgeFilter.bridgeType">
-              <option value="">全部类型</option>
-              <option value="城市道路桥梁">城市道路桥梁</option>
-              <option value="人行天桥">人行天桥</option>
-            </select>
-            <select class="facility-filter-select" v-model="facilityBridgeFilter.bridgeClass">
-              <option value="">全部分类</option>
-              <option value="特大桥">特大桥</option>
-              <option value="大桥">大桥</option>
-              <option value="中桥">中桥</option>
-              <option value="小桥">小桥</option>
-              <option value="立交桥">立交桥</option>
-              <option value="高架桥">高架桥</option>
-              <option value="其他">其他</option>
-            </select>
-            <input class="facility-filter-input" v-model="facilityBridgeFilter.name" placeholder="搜索桥梁名称" />
-          </div>
-          <div class="facility-list-scroll">
-            <table class="facility-table">
-              <thead>
-                <tr><th>归属地区</th><th>桥梁名称</th><th>桥梁类型</th><th>桥梁分类</th><th>综合评价等级</th><th>检测时间</th></tr>
-              </thead>
-              <tbody>
-                <tr v-for="(b, i) in filteredFacilityBridgeList" :key="i" :class="{ 'row-selected': selectedFacility === b }" @click="handleRowSelect(b, 'bridge')">
-                  <td>{{ b.region }}</td>
-                  <td>{{ b.name }}</td>
-                  <td>{{ b.bridgeType }}</td>
-                  <td>{{ b.bridgeClass }}</td>
-                  <td><span :class="'grade-tag-' + b.grade">{{ b.grade }}</span></td>
-                  <td>{{ b.checkTime }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <!-- 隧道列表 -->
-        <div class="card dark-card facility-list-card">
-          <div class="card-title-row">
-            <div class="card-title">隧道列表</div>
-          </div>
-          <div class="facility-filter-bar">
-            <select class="facility-filter-select" v-model="facilityTunnelFilter.tunnelType">
-              <option value="">全部类型</option>
-              <option value="城市道路隧道">城市道路隧道</option>
-              <option value="人行地道">人行地道</option>
-            </select>
-            <select class="facility-filter-select" v-model="facilityTunnelFilter.tunnelClass">
-              <option value="">全部分类</option>
-              <option value="特长隧道">特长隧道</option>
-              <option value="长隧道">长隧道</option>
-              <option value="中隧道">中隧道</option>
-              <option value="短隧道">短隧道</option>
-            </select>
-            <input class="facility-filter-input" v-model="facilityTunnelFilter.name" placeholder="搜索隧道名称" />
-          </div>
-          <div class="facility-list-scroll">
-            <table class="facility-table">
-              <thead>
-                <tr><th>归属地区</th><th>隧道名称</th><th>隧道类型</th><th>隧道分类</th><th>综合评价等级</th><th>检测时间</th></tr>
-              </thead>
-              <tbody>
-                <tr v-for="(t, i) in filteredFacilityTunnelList" :key="i" :class="{ 'row-selected': selectedFacility === t }" @click="handleRowSelect(t, 'tunnel')">
-                  <td>{{ t.region }}</td>
-                  <td>{{ t.name }}</td>
-                  <td>{{ t.tunnelType }}</td>
-                  <td>{{ t.tunnelClass }}</td>
-                  <td><span :class="'grade-tag-' + t.grade">{{ t.grade }}</span></td>
-                  <td>{{ t.checkTime }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
         </template>
       </div>
     </div>
@@ -6719,10 +6250,7 @@ const overviewActive = computed(() => cockpitTab.value === 'overview' || cockpit
 const trendActiveModule = ref<'industry' | 'hazard' | 'project' | null>(null)  // 总体态势页模块高亮
 const hazardTab = ref<'桥梁' | '道路' | '隧道'>('桥梁')  // 安全隐患排查整治页签
 const projectTab = ref<'桥梁' | '道路' | '隧道'>('桥梁')  // 项目管理页签
-const summarySafetyTab = ref<'bridge' | 'road' | 'tunnel'>('bridge')  // 总览安全动态页签
-const summaryProjectTab = ref<'bridge' | 'road' | 'tunnel'>('bridge')  // 总览项目管理页签
-const summaryAssessmentTab = ref<'bridge' | 'road' | 'tunnel'>('bridge')  // 总览安全评估页签
-const summaryDetectionTab = ref<'bridge' | 'road' | 'tunnel'>('bridge')  // 总览设施检测页签
+// 总览页面页签变量已移除（安全动态/安全评估/设施检测/项目管理不再使用页签）
 const summaryAlertTab = ref<'iot' | 'inspection'>('iot')  // 总览地图下方预警列表页签
 const ops2SubTab = ref('日常巡检')
 const ops2SubTabs = ['日常巡检', '安全评估', '定期检测']
@@ -6755,6 +6283,18 @@ const enterpriseOverview = {
   assessmentStaff: 520,
   assessmentVerifiedUnits: 28,  // 四库一平台已校验单位数
   assessmentVerifiedStaff: 456,  // 四库一平台已校验人员数
+}
+
+// 行业情况页 - 主管单位 & 公安交警数据
+const industryData = {
+  supervisor: {
+    totalUnits: 56,   // 主管单位 - 单位总数
+    totalStaff: 1280, // 主管单位 - 单位总人数
+  },
+  traffic: {
+    orgCount: 42,     // 公安交警 - 组织总数
+    totalStaff: 860,  // 公安交警 - 总人数
+  },
 }
 
 // 当前选中的企业模块
@@ -8235,124 +7775,36 @@ const summaryData = {
   org: {
     maintenanceOrgCount: 156,  // 日常养护单位数
     maintenancePersonnel: 2345,  // 从业人员总数
+    maintenanceOnDuty: 1876,  // 今日在岗人数
     testingOrgCount: 78,  // 检测单位数
     testingPersonnel: 1234,  // 从业人员总数
     assessmentOrgCount: 52,  // 安全评估单位数
     assessmentPersonnel: 876  // 从业人员总数
   },
-  // 安全动态 - 桥梁
-  safetyBridge: {
-    iotWarnings: 526,  // 物联监测预警总数
-    inspectionHazards: 245,  // 日常巡检隐患总数
-    todayIotWarnings: 23,  // 今日监测预警数
-    todayInspectionHazards: 15,  // 今日巡检隐患数
-    // 计算属性：问题总数 = 物联监测预警 + 日常巡检隐患
-    get totalProblems() { return this.iotWarnings + this.inspectionHazards },
-    // 计算属性：今日新增问题数 = 今日监测预警 + 今日巡检隐患
-    get todayNewProblems() { return this.todayIotWarnings + this.todayInspectionHazards }
+  // 安全动态（总览）
+  safety: {
+    totalProblems: 1520,  // 问题总数
+    resolved: 1086,  // 整改数
+    todayNewProblems: 100,  // 今日新增问题数
+    todayResolved: 72  // 今日整改数
   },
-  // 安全动态 - 道路
-  safetyRoad: {
-    iotWarnings: 312,  // 物联监测预警总数
-    inspectionHazards: 178,  // 日常巡检隐患总数
-    todayIotWarnings: 15,  // 今日监测预警数
-    todayInspectionHazards: 10,  // 今日巡检隐患数
-    // 计算属性：问题总数 = 物联监测预警 + 日常巡检隐患
-    get totalProblems() { return this.iotWarnings + this.inspectionHazards },
-    // 计算属性：今日新增问题数 = 今日监测预警 + 今日巡检隐患
-    get todayNewProblems() { return this.todayIotWarnings + this.todayInspectionHazards }
+  // 安全评估（总览）
+  assessment: {
+    completionRate: '92.5'  // 评估完成率
   },
-  // 安全动态 - 隧道
-  safetyTunnel: {
-    iotWarnings: 156,  // 物联监测预警总数
-    inspectionHazards: 98,  // 日常巡检隐患总数
-    todayIotWarnings: 8,  // 今日监测预警数
-    todayInspectionHazards: 6,  // 今日巡检隐患数
-    // 计算属性：问题总数 = 物联监测预警 + 日常巡检隐患
-    get totalProblems() { return this.iotWarnings + this.inspectionHazards },
-    // 计算属性：今日新增问题数 = 今日监测预警 + 今日巡检隐患
-    get todayNewProblems() { return this.todayIotWarnings + this.todayInspectionHazards }
+  // 设施检测（总览）
+  detection: {
+    completionRate: '88.6',  // 检测完成率
+    deRisks: 312  // D、E级/不合格桥梁(座)
   },
-  // 安全评估 - 桥梁
-  assessmentBridge: {
-    shouldAssess: 3908,  // 应评单元数
-    assessed: 3878,  // 已评单元数
-    majorRisks: 128,  // 重要风险源
-    totalHazards: 98,  // 隐患总数
-    majorHazards: 15,  // 重大隐患总数
-    rectifyingHazards: 33  // 整改中隐患数
-  },
-  // 安全评估 - 道路
-  assessmentRoad: {
-    shouldAssess: 1256,  // 应评单元数
-    assessed: 1198,  // 已评单元数
-    majorRisks: 86,  // 重要风险源
-    totalHazards: 56,  // 隐患总数
-    majorHazards: 8,  // 重大隐患总数
-    rectifyingHazards: 22  // 整改中隐患数
-  },
-  // 安全评估 - 隧道
-  assessmentTunnel: {
-    shouldAssess: 436,  // 应评单元数
-    assessed: 420,  // 已评单元数
-    majorRisks: 45,  // 重要风险源
-    totalHazards: 32,  // 隐患总数
-    majorHazards: 5,  // 重大隐患总数
-    rectifyingHazards: 12  // 整改中隐患数
-  },
-  // 设施检测 - 桥梁
-  detectionBridge: {
-    shouldDetect: 3908,  // 应检数(座)
-    detected: 3878,  // 已检数(座)
-    totalRisks: 128,  // 风险总数(个)
-    resolved: 95,  // 已处置数(个)
-    deRisks: 128  // D/E级、不合格桥梁数(座)
-  },
-  // 设施检测 - 道路
-  detectionRoad: {
-    shouldDetect: 1256,  // 应检数(km)
-    detected: 1198,  // 已检数(km)
-    totalRisks: 86,  // 风险总数(个)
-    resolved: 62,  // 已处置数(个)
-    deRisks: 86  // D/E级、不合格道路数(km)
-  },
-  // 设施检测 - 隧道
-  detectionTunnel: {
-    shouldDetect: 436,  // 应检数(座)
-    detected: 420,  // 已检数(座)
-    totalRisks: 45,  // 风险总数(个)
-    resolved: 30,  // 已处置数(个)
-    deRisks: 45  // D/E级、不合格隧道数(座)
-  },
-  // 项目管理 - 桥梁
-  projectBridge: {
-    totalProjects: 56,  // 项目总数
-    completedProjects: 32,  // 已完工数量
-    planRebuildCount: 46,  // 计划改造桥梁数(座)
-    completedRebuildCount: 28,  // 已完成改造桥梁数(座)
-    planNewCount: 29,  // 计划新建桥梁数(座)
-    completedNewCount: 18,  // 已完成新建桥梁数(座)
-    totalInvestment: '8600'  // 项目总投资(万元)
-  },
-  // 项目管理 - 道路
-  projectRoad: {
-    totalProjects: 89,  // 项目总数
-    completedProjects: 52,  // 已完工数量
-    planRebuildLength: '125.6',  // 计划改造道路长度(km)
-    completedRebuildLength: '78.3',  // 已完成改造道路长度(km)
-    planNewLength: '78.4',  // 计划新建道路长度(km)
-    completedNewLength: '45.2',  // 已完成新建道路长度(km)
-    totalInvestment: '12500'  // 项目总投资(万元)
-  },
-  // 项目管理 - 隧道
-  projectTunnel: {
-    totalProjects: 32,  // 项目总数
-    completedProjects: 19,  // 已完工数量
-    planRebuildCount: 18,  // 计划改造隧道数(座)
-    completedRebuildCount: 11,  // 已完成改造隧道数(座)
-    planNewCount: 15,  // 计划新建隧道数(座)
-    completedNewCount: 9,  // 已完成新建隧道数(座)
-    totalInvestment: '5200'  // 项目总投资(万元)
+  // 项目管理（总览）
+  project: {
+    totalProjects: 177,  // 项目总数
+    roadProjects: 89,  // 道路项目
+    bridgeProjects: 56,  // 桥梁项目
+    tunnelProjects: 32,  // 隧道项目
+    totalInvestment: '26300',  // 项目总投资(万元)
+    completedInvestment: '12600'  // 累计完成投资(万元)
   }
 }
 
@@ -9799,7 +9251,7 @@ function addCityMarkers() {
       position: c.pos,
       content: `<div style="display:flex;align-items:center;gap:4px;pointer-events:none">
         <div style="width:10px;height:10px;border-radius:50%;background:${c.color};box-shadow:0 0 8px ${c.color}"></div>
-        <span style="color:#8ab4f8;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,0.8)">${c.name}</span>
+        <span style="color:#8ab4f8;font-size: 15px;text-shadow:0 1px 3px rgba(0,0,0,0.8)">${c.name}</span>
       </div>`,
       offset: new AMap.Pixel(0, 0),
     })
@@ -10536,10 +9988,10 @@ function updateOpsGradeChart() {
   const data = opsGradeData[layer]
   opsGradeChart.setOption({
     tooltip: { trigger: 'axis' },
-    legend: layer === 'bridge' ? { top: 0, right: 0, textStyle: { color: 'rgba(255,255,255,0.6)', fontSize: 10 }, itemWidth: 10, itemHeight: 8 } : undefined,
+    legend: layer === 'bridge' ? { top: 0, right: 0, textStyle: { color: 'rgba(255,255,255,0.6)', fontSize: 12 }, itemWidth: 10, itemHeight: 8 } : undefined,
     grid: { top: layer === 'bridge' ? 18 : 6, right: 10, bottom: 18, left: 30 },
-    xAxis: { type: 'category', data: data.cities, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 9, rotate: 15 }, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.15)' } } },
-    yAxis: { type: 'value', axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 9 }, splitLine: { lineStyle: { color: 'rgba(100,160,255,0.08)' } } },
+    xAxis: { type: 'category', data: data.cities, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 11, rotate: 15 }, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.15)' } } },
+    yAxis: { type: 'value', axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(100,160,255,0.08)' } } },
     series: data.series,
   })
 }
@@ -10553,8 +10005,8 @@ function initOpsCharts() {
     opsInspectChart.setOption({
       tooltip: { trigger: 'axis' },
       grid: { top: 10, right: 10, bottom: 20, left: 40 },
-      xAxis: { type: 'category', data: cities, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10, rotate: 15 }, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.15)' } } },
-      yAxis: { type: 'value', axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(100,160,255,0.08)' } } },
+      xAxis: { type: 'category', data: cities, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 12, rotate: 15 }, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.15)' } } },
+      yAxis: { type: 'value', axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 12 }, splitLine: { lineStyle: { color: 'rgba(100,160,255,0.08)' } } },
       series: [
         { name: '应检', type: 'bar', data: [86, 72, 64, 48, 32, 42, 38, 28, 45, 22, 14], itemStyle: { color: '#5b8ff9' }, barWidth: 10 },
         { name: '已检', type: 'bar', data: [78, 65, 58, 42, 28, 38, 34, 24, 40, 19, 12], itemStyle: { color: '#5ad8a6' }, barWidth: 10 },
@@ -10570,12 +10022,12 @@ function initOpsCharts() {
       grid: { left: '2%', right: '12%', top: '10%', bottom: '8%', containLabel: true },
       xAxis: {
         type: 'value',
-        axisLabel: { fontSize: 10, color: 'rgba(255,255,255,0.4)' },
+        axisLabel: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
         splitLine: { lineStyle: { color: 'rgba(100,160,255,0.08)', type: 'dashed' } },
       },
       yAxis: {
         type: 'category', data: ['超期未检', '即将超期（不足30天）'],
-        axisLabel: { fontSize: 10, color: 'rgba(255,255,255,0.5)', interval: 0 },
+        axisLabel: { fontSize: 12, color: 'rgba(255,255,255,0.5)', interval: 0 },
         axisTick: { show: false },
         axisLine: { show: false },
       },
@@ -10600,10 +10052,10 @@ function initOpsCharts() {
     opsHiddenChart = echarts.init(opsHiddenChartRef.value)
     opsHiddenChart.setOption({
       tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-      legend: { bottom: 0, textStyle: { color: 'rgba(255,255,255,0.6)', fontSize: 10 }, itemWidth: 10, itemHeight: 10 },
+      legend: { bottom: 0, textStyle: { color: 'rgba(255,255,255,0.6)', fontSize: 12 }, itemWidth: 10, itemHeight: 10 },
       series: [{
         type: 'pie', radius: ['40%', '65%'], center: ['50%', '45%'],
-        label: { show: true, position: 'inside', fontSize: 11, fontWeight: 700, color: '#fff', formatter: '{c}' },
+        label: { show: true, position: 'inside', fontSize: 13, fontWeight: 700, color: '#fff', formatter: '{c}' },
         data: [
           { name: '一般隐患', value: 52, itemStyle: { color: '#5b8ff9' } },
           { name: '较大隐患', value: 32, itemStyle: { color: '#f6bd16' } },
@@ -10618,7 +10070,7 @@ function initOpsCharts() {
     opsAssessChart = echarts.init(opsAssessChartRef.value)
     opsAssessChart.setOption({
       tooltip: { trigger: 'item' },
-      legend: { bottom: 0, textStyle: { color: 'rgba(255,255,255,0.6)', fontSize: 10 } },
+      legend: { bottom: 0, textStyle: { color: 'rgba(255,255,255,0.6)', fontSize: 12 } },
       series: [{
         type: 'pie', radius: ['40%', '65%'], center: ['50%', '45%'],
         label: { show: false },
@@ -12041,7 +11493,7 @@ function initRingChart(container: HTMLElement, rate: number, color: string) {
   chart.setOption({
     series: [{
       type: 'pie', radius: ['62%', '82%'], center: ['50%', '45%'],
-      label: { show: true, position: 'center', formatter: rate.toFixed(1) + '%', fontSize: 13, fontWeight: 700, color },
+      label: { show: true, position: 'center', formatter: rate.toFixed(1) + '%', fontSize: 17, fontWeight: 700, color },
       labelLine: { show: false },
       data: [
         { value: rate, itemStyle: { color } },
@@ -12064,7 +11516,7 @@ function initDeviceSubChart() {
     grid: { left: '4%', right: '8%', bottom: '18%', top: '12%', containLabel: true },
     xAxis: {
       type: 'category', data: cfg.categories,
-      axisLabel: { fontSize: 10, interval: 0, color: 'rgba(255,255,255,0.5)' },
+      axisLabel: { fontSize: 12, interval: 0, color: 'rgba(255,255,255,0.5)' },
       axisTick: { show: false },
       axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } },
     },
@@ -12072,7 +11524,7 @@ function initDeviceSubChart() {
     series: [{
       type: 'bar', data: cfg.values, barMaxWidth: 32,
       itemStyle: { color: cfg.color, borderRadius: [4, 4, 0, 0] },
-      label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: 'rgba(255,255,255,0.8)', formatter: '{c}' },
+      label: { show: true, position: 'top', fontSize: 13, fontWeight: 'bold', color: 'rgba(255,255,255,0.8)', formatter: '{c}' },
     }],
   })
   // 桥梁图层：点击“桥梁结构”进入下钻
@@ -12097,7 +11549,7 @@ function initBridgeDrillChart() {
     grid: { left: '4%', right: '8%', bottom: '15%', top: '12%', containLabel: true },
     xAxis: {
       type: 'category', data: ['吊杆索力\n振动', '位移', '挠度', '应变', '振动'],
-      axisLabel: { fontSize: 11, interval: 0, color: 'rgba(255,255,255,0.5)' },
+      axisLabel: { fontSize: 13, interval: 0, color: 'rgba(255,255,255,0.5)' },
       axisTick: { show: false },
       axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } },
     },
@@ -12105,7 +11557,7 @@ function initBridgeDrillChart() {
     series: [{
       type: 'bar', data: [86, 124, 98, 156, 132], barMaxWidth: 36,
       itemStyle: { color: '#5ad8a6', borderRadius: [4, 4, 0, 0] },
-      label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: 'rgba(255,255,255,0.8)', formatter: '{c}' },
+      label: { show: true, position: 'top', fontSize: 13, fontWeight: 'bold', color: 'rgba(255,255,255,0.8)', formatter: '{c}' },
     }],
   })
 }
@@ -12151,7 +11603,7 @@ function initInspectionLevelChart() {
       right: '2%',
       top: 'center',
       textStyle: {
-        fontSize: 11,
+        fontSize: 13,
         color: 'rgba(255, 255, 255, 0.85)'
       },
       itemWidth: 10,
@@ -12185,7 +11637,7 @@ function initTaskRing(container: HTMLElement, rate: number, color: string) {
   chart.setOption({
     series: [{
       type: 'pie', radius: ['58%', '80%'], center: ['50%', '50%'],
-      label: { show: true, position: 'center', formatter: rate + '%', fontSize: 12, fontWeight: 700, color },
+      label: { show: true, position: 'center', formatter: rate + '%', fontSize: 15, fontWeight: 700, color },
       labelLine: { show: false },
       data: [
         { value: rate, itemStyle: { color } },
@@ -12216,12 +11668,12 @@ function initTaskCharts() {
       grid: { left: '2%', right: '12%', top: '10%', bottom: '8%', containLabel: true },
       xAxis: {
         type: 'value',
-        axisLabel: { fontSize: 10, color: 'rgba(255,255,255,0.4)' },
+        axisLabel: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
         splitLine: { lineStyle: { color: 'rgba(100,160,255,0.08)', type: 'dashed' } },
       },
       yAxis: {
         type: 'category', data: ['超期未检', '即将超期（不足30天）'],
-        axisLabel: { fontSize: 10, color: 'rgba(255,255,255,0.5)', interval: 0 },
+        axisLabel: { fontSize: 12, color: 'rgba(255,255,255,0.5)', interval: 0 },
         axisTick: { show: false },
         axisLine: { show: false },
       },
@@ -12231,7 +11683,7 @@ function initTaskCharts() {
           { value: 30, itemStyle: { color: '#f6bd16' } },
         ],
         barWidth: '45%', itemStyle: { borderRadius: [0, 3, 3, 0] },
-        label: { show: true, position: 'right', fontSize: 11, fontWeight: 'bold', color: 'rgba(255,255,255,0.8)' },
+        label: { show: true, position: 'right', fontSize: 13, fontWeight: 'bold', color: 'rgba(255,255,255,0.8)' },
       }],
     })
   }
@@ -12257,7 +11709,7 @@ function initCharts() {
       series: [{
         type: 'pie', radius: ['50%', '75%'], center: ['50%', '50%'],
         label: {
-          show: true, position: 'inside', fontSize: 11, fontWeight: 700, color: '#fff',
+          show: true, position: 'inside', fontSize: 13, fontWeight: 700, color: '#fff',
           formatter: '{c}',
         },
         data: [
@@ -12290,7 +11742,7 @@ function updateStatsChart() {
       const statusColor = isInRange ? '#52c41a' : '#ff4d4f'
       const statusText = isInRange ? '达标' : '不达标'
       return `<div style="padding: 4px 0">
-        <div style="font-weight: bold; margin-bottom: 8px; font-size: 13px">${item.name}</div>
+        <div style="font-weight: bold; margin-bottom: 8px; font-size: 17px">${item.name}</div>
         <div style="margin-bottom: 4px">
           <span style="display:inline-block;width:8px;height:8px;background:${item.color};border-radius:2px;margin-right:6px"></span>
           道路长度：<b>${item.num}</b> km
@@ -12395,10 +11847,10 @@ function initMonitorCharts() {
     if (alarmTrendChart) alarmTrendChart.dispose()
     alarmTrendChart = echarts.init(alarmTrendChartRef.value)
     alarmTrendChart.setOption({
-      tooltip: { trigger: 'axis', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 12 } },
+      tooltip: { trigger: 'axis', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 15 } },
       grid: { top: 10, right: 10, bottom: 24, left: 36 },
-      xAxis: { type: 'category', data: ['5月13日', '5月14日', '5月15日'], axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
-      yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      xAxis: { type: 'category', data: ['5月13日', '5月14日', '5月15日'], axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 12 } },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 12 } },
       series: [
         { name: '一级', type: 'line', smooth: true, data: [3, 1, 2], lineStyle: { color: '#e86452' }, itemStyle: { color: '#e86452' }, symbol: 'circle', symbolSize: 6 },
         { name: '二级', type: 'line', smooth: true, data: [5, 2, 4], lineStyle: { color: '#f6a816' }, itemStyle: { color: '#f6a816' }, symbol: 'circle', symbolSize: 6 },
@@ -12413,10 +11865,10 @@ function initMonitorCharts() {
     const hours = Array.from({ length: 25 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
     const flowData = [13, 0, 0, 0, 0, 0, 0, 0, 2, 5, 8, 10, 6, 4, 3, 15, 20, 12, 8, 5, 3, 2, 1, 0, 0]
     timeFlowChart.setOption({
-      tooltip: { trigger: 'axis', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 12 } },
+      tooltip: { trigger: 'axis', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 15 } },
       grid: { top: 16, right: 12, bottom: 24, left: 36 },
-      xAxis: { type: 'category', data: hours, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 9, interval: 5 } },
-      yAxis: { type: 'value', name: '件', nameTextStyle: { color: 'rgba(255,255,255,0.4)', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      xAxis: { type: 'category', data: hours, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 11, interval: 5 } },
+      yAxis: { type: 'value', name: '件', nameTextStyle: { color: 'rgba(255,255,255,0.4)', fontSize: 12 }, splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 12 } },
       series: [{
         name: '超限总数',
         type: 'line', smooth: true, data: flowData,
@@ -12536,7 +11988,7 @@ watch(activeLayer, () => {
         tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
         series: [{
           type: 'pie', radius: ['50%', '75%'], center: ['50%', '50%'],
-          label: { show: true, position: 'inside', fontSize: 11, fontWeight: 700, color: '#fff', formatter: '{c}' },
+          label: { show: true, position: 'inside', fontSize: 13, fontWeight: 700, color: '#fff', formatter: '{c}' },
           data: [
             { name: '一级预警', value: 68, itemStyle: { color: '#945fb9' } },
             { name: '二级预警', value: 58, itemStyle: { color: '#5b8ff9' } },
@@ -12559,7 +12011,7 @@ function initHiddenRiskChart() {
         tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
         series: [{
           type: 'pie', radius: ['50%', '75%'], center: ['50%', '50%'],
-          label: { show: true, position: 'inside', fontSize: 11, fontWeight: 700, color: '#fff', formatter: '{c}' },
+          label: { show: true, position: 'inside', fontSize: 13, fontWeight: 700, color: '#fff', formatter: '{c}' },
           data: [
             { name: '一般隐患', value: 52, itemStyle: { color: '#5b8ff9' } },
             { name: '较大隐患', value: 32, itemStyle: { color: '#f6bd16' } },
@@ -12580,7 +12032,7 @@ function initAssessChart() {
         tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
         series: [{
           type: 'pie', radius: ['50%', '75%'], center: ['50%', '50%'],
-          label: { show: true, position: 'inside', fontSize: 11, fontWeight: 700, color: '#fff', formatter: '{c}' },
+          label: { show: true, position: 'inside', fontSize: 13, fontWeight: 700, color: '#fff', formatter: '{c}' },
           data: [
             { name: '一般隐患', value: 48, itemStyle: { color: '#5b8ff9' } },
             { name: '较大隐患', value: 28, itemStyle: { color: '#f6bd16' } },
@@ -12602,7 +12054,7 @@ watch(riskType, (val) => {
           tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
           series: [{
             type: 'pie', radius: ['50%', '75%'], center: ['50%', '50%'],
-            label: { show: true, position: 'inside', fontSize: 11, fontWeight: 700, color: '#fff', formatter: '{c}' },
+            label: { show: true, position: 'inside', fontSize: 13, fontWeight: 700, color: '#fff', formatter: '{c}' },
             data: [
               { name: '一级预警', value: 68, itemStyle: { color: '#945fb9' } },
               { name: '二级预警', value: 58, itemStyle: { color: '#5b8ff9' } },
@@ -12641,19 +12093,19 @@ watch(riskType, (val) => {
 .cockpit-backup-tabs { display: flex; gap: 4px; }
 .cockpit-tabs { display: flex; gap: 4px; }
 .cockpit-tab {
-  padding: 6px 20px; border-radius: 4px; font-size: 13px; cursor: pointer;
+  padding: 6px 20px; border-radius: 4px; font-size: 17px; cursor: pointer;
   color: rgba(255,255,255,0.6); transition: all 0.2s;
   &.active { background: rgba(91,143,249,0.25); color: #5b8ff9; font-weight: 500; }
   &:hover:not(.active) { color: rgba(255,255,255,0.8); }
 }
 .cockpit-title {
-  font-size: 18px; font-weight: 600; letter-spacing: 2px;
+  font-size: 26px; font-weight: 600; letter-spacing: 2px;
   background: linear-gradient(90deg, #5b8ff9, #5ad8a6);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   white-space: nowrap;
 }
 .cockpit-nav { display: flex; gap: 20px;
-  .nav-link { font-size: 13px; color: rgba(255,255,255,0.6); cursor: pointer; &:hover { color: #5b8ff9; } }
+  .nav-link { font-size: 17px; color: rgba(255,255,255,0.6); cursor: pointer; &:hover { color: #5b8ff9; } }
 }
 
 // 运维管理2子页签
@@ -12671,7 +12123,7 @@ watch(riskType, (val) => {
 .ops2-sub-tab {
   padding: 5px 24px;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 17px;
   cursor: pointer;
   color: rgba(255,255,255,0.5);
   transition: all 0.2s;
@@ -12699,7 +12151,7 @@ watch(riskType, (val) => {
   min-height: 0;
   
   .placeholder-content {
-    font-size: 18px;
+    font-size: 22px;
     color: rgba(255,255,255,0.3);
     letter-spacing: 2px;
   }
@@ -12749,12 +12201,12 @@ watch(riskType, (val) => {
   
   .header-deco {
     color: #00e5ff;
-    font-size: 14px;
+    font-size: 17px;
     text-shadow: 0 0 8px rgba(0,229,255,0.6);
   }
   
   .header-title {
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 700;
     color: #fff;
     letter-spacing: 3px;
@@ -12772,7 +12224,7 @@ watch(riskType, (val) => {
     flex: 1;
     text-align: center;
     padding: 8px 0;
-    font-size: 13px;
+    font-size: 17px;
     color: rgba(255,255,255,0.65);
     cursor: pointer;
     transition: all 0.3s;
@@ -12800,7 +12252,7 @@ watch(riskType, (val) => {
   
   .placeholder-text {
     color: rgba(255,255,255,0.4);
-    font-size: 14px;
+    font-size: 17px;
   }
 }
 
@@ -12818,7 +12270,7 @@ watch(riskType, (val) => {
   display: block;
   width: 100%;
   padding: 6px 0;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: 4px;
   text-align: center;
@@ -12839,7 +12291,7 @@ watch(riskType, (val) => {
 .hazard-level {
   padding: 1px 6px;
   border-radius: 3px;
-  font-size: 12px;
+  font-size: 15px;
   
   &.level-一般隐患 {
     color: #52c41a;
@@ -12945,7 +12397,7 @@ watch(riskType, (val) => {
 .alert-level {
   padding: 1px 6px;
   border-radius: 3px;
-  font-size: 12px;
+  font-size: 15px;
   
   &.level-一级预警 {
     color: #ff4d4f;
@@ -12977,7 +12429,7 @@ watch(riskType, (val) => {
 .inspect-grade {
   padding: 1px 6px;
   border-radius: 3px;
-  font-size: 12px;
+  font-size: 15px;
   
   &.grade-D级 {
     color: #ff4d4f;
@@ -13043,27 +12495,27 @@ watch(riskType, (val) => {
 
 .metric-item {
   .metric-label {
-    font-size: 12px;
+    font-size: 15px;
     color: rgba(255,255,255,0.6);
     margin-bottom: 2px;
   }
   
   .metric-value {
     .num {
-      font-size: 22px;
+      font-size: 36px;
       font-weight: 700;
       color: #00e5ff;
       font-family: 'DIN', 'Arial', sans-serif;
     }
     .unit {
-      font-size: 12px;
+      font-size: 15px;
       color: rgba(255,255,255,0.5);
       margin-left: 2px;
     }
   }
   
   .metric-value.large .num {
-    font-size: 26px;
+    font-size: 40px;
     color: #00e5ff;
   }
   
@@ -13082,7 +12534,7 @@ watch(riskType, (val) => {
   min-width: 0;
   
   .ranking-title {
-    font-size: 12px;
+    font-size: 15px;
     color: rgba(255,255,255,0.7);
     margin-bottom: 6px;
   }
@@ -13097,14 +12549,14 @@ watch(riskType, (val) => {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 15px;
     
     .rank-badge {
       display: inline-block;
       min-width: 42px;
       padding: 1px 6px;
       border-radius: 3px;
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 700;
       color: #fff;
       text-align: center;
@@ -13137,7 +12589,7 @@ watch(riskType, (val) => {
 
 .risk-section-title {
   text-align: center;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 700;
   color: #fff;
   margin-bottom: 8px;
@@ -13145,7 +12597,7 @@ watch(riskType, (val) => {
   
   .title-deco {
     color: #00e5ff;
-    font-size: 12px;
+    font-size: 15px;
     margin: 0 8px;
   }
 }
@@ -13161,13 +12613,13 @@ watch(riskType, (val) => {
   
   .risk-label {
     display: block;
-    font-size: 11px;
+    font-size: 13px;
     margin-bottom: 2px;
   }
   
   .risk-count {
     display: block;
-    font-size: 16px;
+    font-size: 19px;
     font-weight: 700;
     color: #fff;
   }
@@ -13218,11 +12670,11 @@ watch(riskType, (val) => {
   
   .case-diamond {
     color: #00e5ff;
-    font-size: 14px;
+    font-size: 17px;
   }
   
   .case-title-text {
-    font-size: 14px;
+    font-size: 17px;
     font-weight: 700;
     color: #fff;
   }
@@ -13234,7 +12686,7 @@ watch(riskType, (val) => {
   gap: 6px;
   
   .case-filter-tab {
-    font-size: 11px;
+    font-size: 13px;
     padding: 3px 10px;
     border-radius: 3px;
     color: rgba(255,255,255,0.6);
@@ -13251,7 +12703,7 @@ watch(riskType, (val) => {
   }
   
   .case-province-select {
-    font-size: 11px;
+    font-size: 13px;
     padding: 3px 8px;
     border-radius: 3px;
     background: rgba(0,180,255,0.2);
@@ -13322,7 +12774,7 @@ watch(riskType, (val) => {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
+    font-size: 24px;
     background: linear-gradient(135deg, rgba(0,60,120,0.5), rgba(0,30,60,0.8));
   }
 }
@@ -13332,7 +12784,7 @@ watch(riskType, (val) => {
   min-width: 0;
   
   .case-info-row {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.6;
     color: rgba(255,255,255,0.7);
     white-space: nowrap;
@@ -13355,7 +12807,7 @@ watch(riskType, (val) => {
   
   .detail-btn {
     padding: 4px 16px;
-    font-size: 12px;
+    font-size: 15px;
     color: #fff;
     background: linear-gradient(90deg, #1565c0, #0d47a1);
     border: 1px solid rgba(33,150,243,0.5);
@@ -13378,7 +12830,7 @@ watch(riskType, (val) => {
   border-top: 1px solid rgba(255,255,255,0.08);
   
   .pagination-info {
-    font-size: 11px;
+    font-size: 13px;
     color: rgba(255,255,255,0.4);
   }
   
@@ -13389,7 +12841,7 @@ watch(riskType, (val) => {
     .page-btn {
       width: 24px;
       height: 24px;
-      font-size: 12px;
+      font-size: 15px;
       color: rgba(255,255,255,0.6);
       background: rgba(255,255,255,0.05);
       border: 1px solid rgba(255,255,255,0.15);
@@ -13442,7 +12894,7 @@ watch(riskType, (val) => {
   }
 }
 .card-title {
-  font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.9);
+  font-size: 20px; font-weight: 600; color: rgba(255,255,255,0.9);
   margin-bottom: 6px; padding-left: 10px; border-left: 3px solid #5b8ff9;
 }
 .card-title-row {
@@ -13467,7 +12919,7 @@ watch(riskType, (val) => {
   align-items: center;
   gap: 3px;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: 13px;
   color: #f6bd16;
   border: 1px solid rgba(246, 189, 22, 0.4);
   border-radius: 3px;
@@ -13486,7 +12938,7 @@ watch(riskType, (val) => {
   justify-content: center;
   width: 11px;
   height: 11px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   color: #fff;
   background: #f6bd16;
@@ -13500,7 +12952,7 @@ watch(riskType, (val) => {
   gap: 4px;
   padding: 6px 12px;
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   color: #fff;
   background: linear-gradient(135deg, rgba(246, 189, 22, 0.9), rgba(255, 152, 0, 0.9));
@@ -13522,7 +12974,7 @@ watch(riskType, (val) => {
     justify-content: center;
     width: 14px;
     height: 14px;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     color: #ff6b00;
     background: #fff;
@@ -13540,23 +12992,23 @@ watch(riskType, (val) => {
 }
 .stat-block { flex: 1; }
 .stat-block.sub { margin-top: 4px; }
-.stat-label { font-size: 12px; color: rgba(255,255,255,0.55); margin-bottom: 4px; }
+.stat-label { font-size: 15px; color: rgba(255,255,255,0.55); margin-bottom: 4px; }
 .stat-value {
-  font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums;
   &.blue { color: #5b8ff9; }
   &.cyan { color: #6dc8ec; }
-  &.orange { color: #f6a816; font-size: 20px; }
+  &.orange { color: #f6a816; font-size: 34px; }
   &.green { color: #5ad8a6; }
   &.yellow { color: #f6bd16; }
   &.red { color: #e86452; }
-  .stat-unit { font-size: 12px; font-weight: 400; color: rgba(255,255,255,0.45); }
+  .stat-unit { font-size: 15px; font-weight: 400; color: rgba(255,255,255,0.45); }
 }
 
 /* 总体态势 - 隐患排查页签 */
 .trend-hazard-tabs {
   display: flex; gap: 8px; margin-bottom: 8px;
   .hazard-tab {
-    padding: 3px 12px; font-size: 12px; border-radius: 4px; cursor: pointer;
+    padding: 3px 12px; font-size: 15px; border-radius: 4px; cursor: pointer;
     color: rgba(255,255,255,0.6); background: rgba(255,255,255,0.06);
     transition: all 0.2s;
     &.active { color: #fff; background: #5b8ff9; }
@@ -13577,7 +13029,7 @@ watch(riskType, (val) => {
 .risk-section {
   margin-bottom: 16px;
   .risk-section-title {
-    font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.9);
+    font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.9);
     margin-bottom: 10px; padding-bottom: 6px;
     border-bottom: 1px solid rgba(91,143,249,0.15);
   }
@@ -13589,8 +13041,8 @@ watch(riskType, (val) => {
   display: flex; flex-direction: column; gap: 4px;
   padding: 8px 10px; background: rgba(255,255,255,0.03); border-radius: 4px;
 }
-.risk-label { font-size: 12px; color: rgba(255,255,255,0.55); }
-.risk-val { font-size: 16px; font-weight: 600; color: rgba(255,255,255,0.85); font-variant-numeric: tabular-nums;
+.risk-label { font-size: 15px; color: rgba(255,255,255,0.55); }
+.risk-val { font-size: 19px; font-weight: 600; color: rgba(255,255,255,0.85); font-variant-numeric: tabular-nums;
   &.blue { color: #5b8ff9; }
   &.green { color: #5ad8a6; }
   &.orange { color: #f6a816; }
@@ -13604,38 +13056,38 @@ watch(riskType, (val) => {
 
 .road-categories {
   flex: 1; display: flex; flex-direction: column; gap: 6px;
-  .cat-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .cat-item { display: flex; align-items: center; gap: 6px; font-size: 15px; }
   .cat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
   .cat-name { color: rgba(255,255,255,0.6); flex: 1; }
-  .cat-val { color: rgba(255,255,255,0.85); font-weight: 500; font-variant-numeric: tabular-nums; font-size: 11px; }
+  .cat-val { color: rgba(255,255,255,0.85); font-weight: 500; font-variant-numeric: tabular-nums; font-size: 13px; }
 }
 
 /* 监测模块 */
 .monitor-module-card { overflow: hidden; }
 .monitor-ring-row { display: flex; gap: 16px; }
 .ring-group { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.ring-title { font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+.ring-title { font-size: 15px; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
 .ring-chart-lg { width: 100px; height: 80px; }
 .ring-group-labels { display: flex; gap: 14px; margin-top: 6px; }
 .ring-stat { display: flex; flex-direction: column; align-items: center; }
-.rs-val { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
+.rs-val { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums;
   &.blue { color: #5b8ff9; } &.green { color: #5ad8a6; } &.orange { color: #e8965a; }
 }
-.rs-lbl { font-size: 10px; color: rgba(255,255,255,0.45); margin-top: 2px; }
+.rs-lbl { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 2px; }
 
 .device-sub-area { margin-top: 14px; height: 130px; position: relative; }
 .device-sub-chart { width: 100%; height: 100%; }
 .monitor-detail-footer {
   display: flex; justify-content: flex-end; margin-top: 8px;
   .monitor-detail-btn {
-    font-size: 12px; color: #5b8ff9; cursor: pointer;
+    font-size: 15px; color: #5b8ff9; cursor: pointer;
     &:hover { color: #7ba7ff; text-decoration: underline; }
   }
 }
 .drill-down-header {
   display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
-  .drill-back-btn { font-size: 11px; color: #5b8ff9; cursor: pointer; }
-  .drill-down-title { font-size: 12px; color: rgba(255,255,255,0.7); }
+  .drill-back-btn { font-size: 13px; color: #5b8ff9; cursor: pointer; }
+  .drill-down-title { font-size: 15px; color: rgba(255,255,255,0.7); }
 }
 
 /* 地图区 */
@@ -13644,7 +13096,7 @@ watch(riskType, (val) => {
   position: relative;
 }
 .map-title {
-  font-size: 18px;
+  font-size: 22px;
   font-weight: bold;
   color: #fff;
   text-align: center;
@@ -13661,7 +13113,7 @@ watch(riskType, (val) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 17px;
   transition: all 0.3s ease;
   white-space: nowrap;
   &:hover {
@@ -13670,7 +13122,7 @@ watch(riskType, (val) => {
     color: #fff;
   }
   .toggle-label {
-    font-size: 13px;
+    font-size: 17px;
   }
 }
 .project-list-view {
@@ -13703,7 +13155,7 @@ watch(riskType, (val) => {
   border-bottom: 1px solid rgba(91, 143, 249, 0.2);
 }
 .list-title {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: bold;
   color: #fff;
   margin: 0 0 12px 0;
@@ -13713,11 +13165,11 @@ watch(riskType, (val) => {
   display: flex;
   gap: 16px;
   .stat-item {
-    font-size: 13px;
+    font-size: 17px;
     color: rgba(255, 255, 255, 0.7);
     strong {
       color: #5b8ff9;
-      font-size: 15px;
+      font-size: 18px;
       margin-right: 4px;
     }
   }
@@ -13746,7 +13198,7 @@ watch(riskType, (val) => {
       padding: 12px 16px;
       text-align: left;
       color: rgba(255, 255, 255, 0.95);
-      font-size: 13px;
+      font-size: 17px;
       font-weight: bold;
       border-bottom: 2px solid rgba(64,158,255,0.3);
       text-shadow: 0 0 8px rgba(64,158,255,0.3);
@@ -13768,7 +13220,7 @@ watch(riskType, (val) => {
     td {
       padding: 12px 16px;
       color: rgba(255, 255, 255, 0.9);
-      font-size: 13px;
+      font-size: 17px;
       border-bottom: 1px solid rgba(64,158,255,0.15);
     }
   }
@@ -13776,7 +13228,7 @@ watch(riskType, (val) => {
 .status-badge {
   padding: 4px 12px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 500;
   display: inline-block;
   
@@ -13824,7 +13276,7 @@ watch(riskType, (val) => {
   border-bottom: 1px solid rgba(91, 143, 249, 0.2);
 }
 .list-title {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: bold;
   color: #fff;
   margin: 0 0 12px 0;
@@ -13834,11 +13286,11 @@ watch(riskType, (val) => {
   display: flex;
   gap: 16px;
   .stat-item {
-    font-size: 13px;
+    font-size: 17px;
     color: rgba(255, 255, 255, 0.8);
     strong {
       color: #5b8ff9;
-      font-size: 15px;
+      font-size: 18px;
       margin-right: 4px;
     }
   }
@@ -13856,7 +13308,7 @@ watch(riskType, (val) => {
 .project-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 17px;
   thead {
     th {
       background: rgba(91, 143, 249, 0.15);
@@ -13887,7 +13339,7 @@ watch(riskType, (val) => {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 500;
   &.status-early {
     background: rgba(255, 193, 7, 0.2);
@@ -13911,7 +13363,7 @@ watch(riskType, (val) => {
   border-bottom: 1px solid rgba(100,160,255,0.2);
   margin-bottom: 8px;
   .map-title-text {
-    font-size: 16px;
+    font-size: 19px;
     font-weight: bold;
     color: #fff;
     text-shadow: 0 0 10px rgba(91,143,249,0.8);
@@ -13919,15 +13371,15 @@ watch(riskType, (val) => {
 }
 .monitor-map-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; position: relative; }
 .map-btn {
-  padding: 4px 14px; border-radius: 4px; font-size: 12px; cursor: pointer;
+  padding: 4px 14px; border-radius: 4px; font-size: 15px; cursor: pointer;
   color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.04);
   &.active { background: rgba(91,143,249,0.2); color: #5b8ff9; border: 1px solid rgba(91,143,249,0.3); }
 }
 .map-selector {
   padding: 4px 14px; background: rgba(91,143,249,0.15);
-  border: 1px solid rgba(91,143,249,0.3); border-radius: 4px; font-size: 12px; color: #5b8ff9; cursor: pointer;
+  border: 1px solid rgba(91,143,249,0.3); border-radius: 4px; font-size: 15px; color: #5b8ff9; cursor: pointer;
   position: relative; display: flex; align-items: center; gap: 6px;
-  .selector-arrow { font-size: 10px; transition: transform 0.2s; &.open { transform: rotate(180deg); } }
+  .selector-arrow { font-size: 12px; transition: transform 0.2s; &.open { transform: rotate(180deg); } }
   .city-dropdown {
     position: absolute; top: 100%; right: 0; margin-top: 4px;
     min-width: 120px; padding: 4px 0;
@@ -13935,7 +13387,7 @@ watch(riskType, (val) => {
     box-shadow: 0 4px 16px rgba(0,0,0,0.4); z-index: 100;
     max-height: 320px; overflow-y: auto;
     .dropdown-item {
-      padding: 6px 14px; font-size: 12px; color: rgba(255,255,255,0.7); cursor: pointer; white-space: nowrap;
+      padding: 6px 14px; font-size: 15px; color: rgba(255,255,255,0.7); cursor: pointer; white-space: nowrap;
       &:hover { background: rgba(91,143,249,0.15); color: #5b8ff9; }
       &.active { color: #5b8ff9; font-weight: 500; }
     }
@@ -13973,7 +13425,7 @@ watch(riskType, (val) => {
 }
 .summary-alert-tab {
   padding: 4px 16px;
-  font-size: 13px;
+  font-size: 17px;
   color: rgba(255,255,255,0.6);
   cursor: pointer;
   border-radius: 4px 4px 0 0;
@@ -13997,7 +13449,7 @@ watch(riskType, (val) => {
 .summary-alert-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 15px;
   thead {
     position: sticky;
     top: 0;
@@ -14038,7 +13490,7 @@ watch(riskType, (val) => {
   display: inline-block;
   padding: 1px 6px;
   border-radius: 3px;
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
   &.level-1 {
     color: #ff4d4f;
@@ -14060,7 +13512,7 @@ watch(riskType, (val) => {
   display: inline-block;
   padding: 1px 6px;
   border-radius: 3px;
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
   &.status-done {
     color: #52c41a;
@@ -14107,12 +13559,12 @@ watch(riskType, (val) => {
         padding: 6px 12px; margin-bottom: 4px; box-shadow: 0 0 15px rgba(91,143,249,0.5);
         transition: all 0.3s ease;
         .mileage-value {
-          font-size: 18px; font-weight: bold; color: #fff;
-          .mileage-unit { font-size: 12px; margin-left: 2px; }
+          font-size: 22px; font-weight: bold; color: #fff;
+          .mileage-unit { font-size: 15px; margin-left: 2px; }
         }
       }
       .city-label {
-        font-size: 12px; color: #8ab4f8; text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        font-size: 15px; color: #8ab4f8; text-shadow: 0 1px 3px rgba(0,0,0,0.8);
         background: rgba(10,22,40,0.8); padding: 2px 8px; border-radius: 3px;
       }
     }
@@ -14199,7 +13651,7 @@ watch(riskType, (val) => {
               box-shadow: 0 0 8px rgba(90,216,166,0.5);
             }
             .bar-value {
-              font-size: 10px;
+              font-size: 12px;
               color: #fff;
               font-weight: bold;
               margin-top: 2px;
@@ -14209,7 +13661,7 @@ watch(riskType, (val) => {
         }
       }
       .city-name-label {
-        font-size: 12px;
+        font-size: 15px;
         color: #8ab4f8;
         text-shadow: 0 1px 3px rgba(0,0,0,0.8);
         background: rgba(10,22,40,0.8);
@@ -14274,7 +13726,7 @@ watch(riskType, (val) => {
         }
       }
       .legend-text {
-        font-size: 12px;
+        font-size: 15px;
         color: rgba(255,255,255,0.9);
       }
     }
@@ -14311,7 +13763,7 @@ watch(riskType, (val) => {
       border-bottom: 1px solid rgba(0,180,255,0.3);
       
       .tooltip-city {
-        font-size: 16px;
+        font-size: 19px;
         font-weight: bold;
         color: #fff;
         text-shadow: 0 0 10px rgba(0,180,255,0.8);
@@ -14321,7 +13773,7 @@ watch(riskType, (val) => {
         background: none;
         border: none;
         color: rgba(255,255,255,0.7);
-        font-size: 20px;
+        font-size: 24px;
         cursor: pointer;
         padding: 0;
         width: 24px;
@@ -14345,13 +13797,13 @@ watch(riskType, (val) => {
         }
         
         .tooltip-label {
-          font-size: 13px;
+          font-size: 17px;
           color: rgba(255,255,255,0.8);
           margin-bottom: 8px;
         }
         
         .tooltip-value {
-          font-size: 28px;
+          font-size: 32px;
           font-weight: bold;
           font-family: 'DIN', 'Arial', sans-serif;
           letter-spacing: 2px;
@@ -14415,7 +13867,7 @@ watch(riskType, (val) => {
       background: none;
       border: none;
       color: rgba(255, 255, 255, 0.7);
-      font-size: 20px;
+      font-size: 24px;
       cursor: pointer;
       padding: 0;
       width: 24px;
@@ -14440,13 +13892,13 @@ watch(riskType, (val) => {
       }
       
       .item-label {
-        font-size: 13px;
+        font-size: 17px;
         color: rgba(255, 255, 255, 0.85);
         margin-bottom: 8px;
       }
       
       .item-value {
-        font-size: 32px;
+        font-size: 36px;
         font-weight: bold;
         font-family: 'DIN', 'Arial', sans-serif;
         color: #fff;
@@ -14491,7 +13943,7 @@ watch(riskType, (val) => {
       background: none;
       border: none;
       color: rgba(255, 255, 255, 0.7);
-      font-size: 20px;
+      font-size: 24px;
       cursor: pointer;
       padding: 0;
       width: 24px;
@@ -14516,13 +13968,13 @@ watch(riskType, (val) => {
       }
       
       .item-label {
-        font-size: 13px;
+        font-size: 17px;
         color: rgba(255, 255, 255, 0.85);
         margin-bottom: 8px;
       }
       
       .item-value {
-        font-size: 32px;
+        font-size: 36px;
         font-weight: bold;
         font-family: 'DIN', 'Arial', sans-serif;
         color: #fff;
@@ -14567,7 +14019,7 @@ watch(riskType, (val) => {
       background: none;
       border: none;
       color: rgba(255, 255, 255, 0.7);
-      font-size: 20px;
+      font-size: 24px;
       cursor: pointer;
       padding: 0;
       width: 24px;
@@ -14592,13 +14044,13 @@ watch(riskType, (val) => {
       }
       
       .item-label {
-        font-size: 13px;
+        font-size: 17px;
         color: rgba(255, 255, 255, 0.85);
         margin-bottom: 8px;
       }
       
       .item-value {
-        font-size: 32px;
+        font-size: 36px;
         font-weight: bold;
         font-family: 'DIN', 'Arial', sans-serif;
         color: #fff;
@@ -14653,18 +14105,18 @@ watch(riskType, (val) => {
     
     .level-name {
       flex: 1;
-      font-size: 11px;
+      font-size: 13px;
       color: rgba(255,255,255,0.85);
     }
     
     .level-value {
-      font-size: 12px;
+      font-size: 15px;
       font-weight: bold;
       color: #fff;
       text-align: right;
       
       .level-unit {
-        font-size: 10px;
+        font-size: 12px;
         color: rgba(255,255,255,0.6);
         margin-left: 2px;
         font-weight: normal;
@@ -14676,7 +14128,7 @@ watch(riskType, (val) => {
   display: flex; background: rgba(10,22,40,0.85); border: 1px solid rgba(100,160,255,0.2);
   border-radius: 4px; overflow: hidden; cursor: pointer;
   span {
-    padding: 3px 10px; font-size: 11px; color: rgba(255,255,255,0.5);
+    padding: 3px 10px; font-size: 13px; color: rgba(255,255,255,0.5);
     transition: all 0.2s;
     &:hover { color: rgba(255,255,255,0.8); }
     &.active { background: rgba(91,143,249,0.25); color: #5b8ff9; }
@@ -14688,7 +14140,7 @@ watch(riskType, (val) => {
   border-radius: 4px; overflow: hidden; align-self: center; width: fit-content;
   position: relative; z-index: 1;
   .mode-btn {
-    padding: 4px 14px; font-size: 11px; color: rgba(255,255,255,0.5);
+    padding: 4px 14px; font-size: 13px; color: rgba(255,255,255,0.5);
     transition: all 0.2s; cursor: pointer;
     &:hover { color: rgba(255,255,255,0.8); }
     &.active { background: rgba(91,143,249,0.25); color: #5b8ff9; }
@@ -14700,9 +14152,9 @@ watch(riskType, (val) => {
   .mileage-label {
     background: rgba(10,22,40,0.9); border: 1px solid rgba(100,160,255,0.3);
     border-radius: 4px; padding: 4px 8px; text-align: center;
-    .city-name { font-size: 11px; color: #8ab4f8; margin-bottom: 2px; }
-    .mileage-value { font-size: 13px; color: #fff; font-weight: 500; }
-    .mileage-unit { font-size: 10px; color: rgba(255,255,255,0.6); margin-left: 2px; }
+    .city-name { font-size: 13px; color: #8ab4f8; margin-bottom: 2px; }
+    .mileage-value { font-size: 17px; color: #fff; font-weight: 500; }
+    .mileage-unit { font-size: 12px; color: rgba(255,255,255,0.6); margin-left: 2px; }
   }
 }
 .monitor-map-toggle {
@@ -14710,7 +14162,7 @@ watch(riskType, (val) => {
 }
 
 .layer-btns .layer-btn {
-  padding: 3px 10px; border-radius: 4px; font-size: 11px; cursor: pointer;
+  padding: 3px 10px; border-radius: 4px; font-size: 13px; cursor: pointer;
   color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.06);
   border: 1px solid rgba(100,160,255,0.15); transition: all 0.2s;
   &:hover { color: rgba(255,255,255,0.8); }
@@ -14740,7 +14192,7 @@ watch(riskType, (val) => {
   width: 20px; height: 3px; border-radius: 2px; flex-shrink: 0;
 }
 .checkbox-label {
-  font-size: 12px; color: rgba(255,255,255,0.7);
+  font-size: 15px; color: rgba(255,255,255,0.7);
 }
 .legend-control-panel {
   display: flex; flex-direction: row; align-items: flex-start; gap: 10px;
@@ -14754,7 +14206,7 @@ watch(riskType, (val) => {
   background: rgba(13,31,60,0.85); border: 1px solid rgba(100,160,255,0.25); border-radius: 6px;
   padding: 4px 6px;
   .layer-tab {
-    padding: 4px 16px; border-radius: 4px; font-size: 13px; cursor: pointer;
+    padding: 4px 16px; border-radius: 4px; font-size: 17px; cursor: pointer;
     color: rgba(255,255,255,0.55); background: transparent; transition: all 0.2s;
     &:hover { color: rgba(255,255,255,0.85); }
     &.active { background: rgba(91,143,249,0.3); color: #5b8ff9; font-weight: 500; }
@@ -14763,7 +14215,7 @@ watch(riskType, (val) => {
 .sub-layer-btns {
   display: flex; flex-direction: column; gap: 6px;
   .radio-item {
-    display: flex; align-items: center; gap: 4px; font-size: 11px;
+    display: flex; align-items: center; gap: 4px; font-size: 13px;
     color: rgba(255,255,255,0.5); cursor: pointer; transition: color 0.2s;
     &:hover { color: rgba(255,255,255,0.8); }
     &.selected { color: #5b8ff9; }
@@ -14786,18 +14238,18 @@ watch(riskType, (val) => {
   border: 1px solid rgba(100,160,255,0.06);
 }
 .task-card-title {
-  font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.75);
+  font-size: 15px; font-weight: 600; color: rgba(255,255,255,0.75);
   margin-bottom: 8px; padding-left: 8px; border-left: 2px solid #5b8ff9;
 }
 .task-card-row { display: flex; align-items: center; gap: 8px; }
 .task-mini-stats { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .tms-item { display: flex; align-items: baseline; gap: 4px; }
-.tms-val { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
+.tms-val { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums;
   &.blue { color: #5b8ff9; } &.green { color: #5ad8a6; }
 }
-.tms-lbl { font-size: 10px; color: rgba(255,255,255,0.45); }
+.tms-lbl { font-size: 12px; color: rgba(255,255,255,0.45); }
 .task-ring-wrap { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
-.task-ring-title { font-size: 10px; color: rgba(255,255,255,0.5); margin-bottom: 1px; }
+.task-ring-title { font-size: 12px; color: rgba(255,255,255,0.5); margin-bottom: 1px; }
 .task-ring { width: 80px; height: 64px; }
 .task-bar-chart { width: 100%; height: 72px; margin-top: 6px; }
 
@@ -14808,7 +14260,7 @@ watch(riskType, (val) => {
 .risk-type-tabs {
   display: flex; gap: 4px;
   .risk-type-tab {
-    font-size: 11px; padding: 2px 8px; border-radius: 3px; cursor: pointer;
+    font-size: 13px; padding: 2px 8px; border-radius: 3px; cursor: pointer;
     color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.12);
     transition: all 0.2s;
     &:hover { color: rgba(255,255,255,0.8); }
@@ -14818,21 +14270,21 @@ watch(riskType, (val) => {
 .risk-section { margin-bottom: 6px; text-align: center; }
 .risk-legend {
   display: flex; gap: 8px; margin-top: 4px; justify-content: center;
-  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: rgba(255,255,255,0.6); }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 13px; color: rgba(255,255,255,0.6); }
   .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
 }
 .risk-metrics { display: flex; gap: 6px;
   .risk-item { flex: 1; text-align: center; background: rgba(255,255,255,0.03); border-radius: 6px; padding: 6px 4px; }
-  .risk-num { font-size: 20px; font-weight: 700; margin-bottom: 2px;
+  .risk-num { font-size: 30px; font-weight: 700; margin-bottom: 2px;
     &.orange { color: #f6a816; } &.green { color: #5ad8a6; } &.cyan { color: #6dc8ec; }
   }
-  .risk-label { font-size: 11px; color: rgba(255,255,255,0.5); }
+  .risk-label { font-size: 13px; color: rgba(255,255,255,0.5); }
 }
 .risk-placeholder { padding: 8px 0; }
 .risk-alert-list {
   margin-top: 6px; flex: 1; min-height: 0; display: flex; flex-direction: column;
   .risk-alert-header {
-    display: flex; align-items: center; padding: 4px 6px; font-size: 11px; gap: 4px;
+    display: flex; align-items: center; padding: 4px 6px; font-size: 13px; gap: 4px;
     color: rgba(255,255,255,0.5); background: rgba(91,143,249,0.08);
     border-radius: 4px 4px 0 0; flex-shrink: 0;
   }
@@ -14842,7 +14294,7 @@ watch(riskType, (val) => {
     &::-webkit-scrollbar-thumb { background: rgba(91,143,249,0.3); border-radius: 2px; }
   }
   .risk-alert-row {
-    display: flex; align-items: center; padding: 4px 6px; font-size: 11px; gap: 4px;
+    display: flex; align-items: center; padding: 4px 6px; font-size: 13px; gap: 4px;
     border-bottom: 1px solid rgba(255,255,255,0.04);
     &:hover { background: rgba(91,143,249,0.06); }
   }
@@ -14858,29 +14310,29 @@ watch(riskType, (val) => {
   .ra-col-rectype { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ra-col-status { flex: 1; }
 }
-.alert-tag-1 { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(148,95,185,0.2); color: #945fb9; }
-.alert-tag-2 { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(91,143,249,0.2); color: #5b8ff9; }
-.alert-tag-3 { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(232,100,82,0.2); color: #e86452; }
-.hidden-tag-1 { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(91,143,249,0.2); color: #5b8ff9; }
-.hidden-tag-2 { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(246,189,22,0.2); color: #f6bd16; }
-.hidden-tag-3 { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(232,100,82,0.2); color: #e86452; }
-.grade-tag-A { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(90,216,166,0.2); color: #5ad8a6; }
-.grade-tag-B { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(91,143,249,0.2); color: #5b8ff9; }
-.grade-tag-C { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(246,189,22,0.2); color: #f6bd16; }
-.grade-tag-D { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(232,100,82,0.2); color: #e86452; }
-.grade-tag-E { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(148,95,185,0.2); color: #945fb9; }
-.status-done { font-size: 10px; color: #5ad8a6; }
-.status-undone { font-size: 10px; color: #e86452; }
+.alert-tag-1 { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(148,95,185,0.2); color: #945fb9; }
+.alert-tag-2 { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(91,143,249,0.2); color: #5b8ff9; }
+.alert-tag-3 { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(232,100,82,0.2); color: #e86452; }
+.hidden-tag-1 { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(91,143,249,0.2); color: #5b8ff9; }
+.hidden-tag-2 { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(246,189,22,0.2); color: #f6bd16; }
+.hidden-tag-3 { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(232,100,82,0.2); color: #e86452; }
+.grade-tag-A { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(90,216,166,0.2); color: #5ad8a6; }
+.grade-tag-B { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(91,143,249,0.2); color: #5b8ff9; }
+.grade-tag-C { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(246,189,22,0.2); color: #f6bd16; }
+.grade-tag-D { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(232,100,82,0.2); color: #e86452; }
+.grade-tag-E { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(148,95,185,0.2); color: #945fb9; }
+.status-done { font-size: 12px; color: #5ad8a6; }
+.status-undone { font-size: 12px; color: #e86452; }
 .risk-detail-btn-wrap {
   margin-top: auto; text-align: right; flex-shrink: 0;
 }
 .risk-detail-btn {
-  font-size: 12px; color: #5b8ff9; cursor: pointer; padding: 4px 10px;
+  font-size: 15px; color: #5b8ff9; cursor: pointer; padding: 4px 10px;
   border: 1px solid rgba(91,143,249,0.3); border-radius: 4px;
   transition: all 0.2s;
   &:hover { background: rgba(91,143,249,0.15); color: #7da8fb; }
 }
-.grade-tag-不合格 { font-size: 10px; padding: 1px 4px; border-radius: 2px; background: rgba(232,100,82,0.2); color: #e86452; }
+.grade-tag-不合格 { font-size: 12px; padding: 1px 4px; border-radius: 2px; background: rgba(232,100,82,0.2); color: #e86452; }
 </style>
 
 <style lang="scss">
@@ -14890,14 +14342,14 @@ watch(riskType, (val) => {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   .popup-row {
     display: flex; align-items: baseline; gap: 6px; padding: 3px 0;
-    font-size: 12px;
+    font-size: 15px;
   }
   .popup-label { color: rgba(255, 255, 255, 0.55); white-space: nowrap; &::after { content: '：'; } }
   .popup-value { color: #fff; font-weight: 500;
     &.grade { font-weight: 700; }
   }
   .popup-monitor-btn {
-    font-size: 12px; color: #5b8ff9; cursor: pointer;
+    font-size: 15px; color: #5b8ff9; cursor: pointer;
     padding: 3px 10px; border: 1px solid rgba(91,143,249,0.3); border-radius: 3px;
     &:hover { background: rgba(91,143,249,0.15); color: #7da8fb; }
   }
@@ -14908,7 +14360,7 @@ watch(riskType, (val) => {
   display: flex;
   flex-direction: column;
   padding: 8px 10px 4px;
-  .card-title { font-size: 13px; font-weight: 700; color: #e0e8f0; margin-bottom: 2px; }
+  .card-title { font-size: 20px; font-weight: 700; color: #e0e8f0; margin-bottom: 2px; }
 }
 
 /* 设施情况页内联筛选栏 */
@@ -14928,7 +14380,7 @@ watch(riskType, (val) => {
   color: rgba(255,255,255,0.85);
   height: 26px;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: 13px;
   outline: none;
   cursor: pointer;
   transition: all 0.3s;
@@ -14944,7 +14396,7 @@ watch(riskType, (val) => {
   color: rgba(255,255,255,0.85);
   height: 26px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: 13px;
   outline: none;
   transition: all 0.3s;
   &::placeholder { color: rgba(255,255,255,0.35); }
@@ -14952,18 +14404,32 @@ watch(riskType, (val) => {
 }
 
 .facility-section-title {
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 700;
   color: #e0e8f0;
   padding: 4px 0 2px;
   letter-spacing: 1px;
 }
 
+/* 行业情况页左侧上半部分容器：主管单位 + 公安交警 */
+.industry-top-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  height: 50%;
+  min-height: 0;
+  .stat-card-compact {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
 .enterprise-overview-card {
   flex: 1;
   overflow-y: auto;
   padding: 10px 12px;
-  .card-title { font-size: 13px; font-weight: 700; color: #e0e8f0; margin-bottom: 6px; }
+  .card-title { font-size: 20px; font-weight: 700; color: #e0e8f0; margin-bottom: 6px; }
   .enterprise-stats {
     display: flex;
     flex-direction: column;
@@ -14987,7 +14453,7 @@ watch(riskType, (val) => {
     background: linear-gradient(180deg, rgba(91, 143, 249, 0.12), rgba(10, 22, 40, 0.98));
   }
   .enterprise-label {
-    font-size: 13px;
+    font-size: 17px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.9);
     margin-bottom: 8px;
@@ -15001,14 +14467,14 @@ watch(riskType, (val) => {
     text-align: center;
   }
   .enterprise-num {
-    font-size: 22px;
+    font-size: 36px;
     font-weight: 700;
     line-height: 1.2;
     &.blue { color: #5b8ff9; }
     &.cyan { color: #6dc8ec; }
   }
   .enterprise-desc {
-    font-size: 11px;
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.55);
     margin-top: 2px;
   }
@@ -15020,7 +14486,7 @@ watch(riskType, (val) => {
   &::-webkit-scrollbar-thumb { background: rgba(100,160,255,0.3); border-radius: 3px; }
 }
 .facility-table {
-  width: 100%; border-collapse: collapse; font-size: 10px;
+  width: 100%; border-collapse: collapse; font-size: 12px;
   th { background: rgba(30,60,100,0.5); color: rgba(255,255,255,0.7); padding: 5px 3px; text-align: center; font-weight: 600; position: sticky; top: 0; z-index: 1; white-space: nowrap; }
   td { padding: 7px 3px; text-align: center; color: rgba(255,255,255,0.85); border-bottom: 1px solid rgba(100,160,255,0.08); white-space: nowrap; }
   tbody tr:hover { background: rgba(91,143,249,0.1); }
@@ -15042,7 +14508,7 @@ watch(riskType, (val) => {
   }
   .ant-modal-header {
     background: transparent; border-bottom: 1px solid rgba(100,160,255,0.1);
-    .ant-modal-title { color: rgba(255,255,255,0.9); font-size: 16px; font-weight: 600; }
+    .ant-modal-title { color: rgba(255,255,255,0.9); font-size: 19px; font-weight: 600; }
   }
   .ant-modal-close { color: rgba(255,255,255,0.4); &:hover { color: rgba(255,255,255,0.8); } }
   .ant-modal-body { padding: 16px 20px; }
@@ -15086,7 +14552,7 @@ watch(riskType, (val) => {
     .ant-table-thead > tr > th {
       background: rgba(91,143,249,0.1) !important;
       color: rgba(255,255,255,0.8);
-      font-size: 12px; font-weight: 500; padding: 8px 10px;
+      font-size: 15px; font-weight: 500; padding: 8px 10px;
       &::before { display: none; }
     }
     .ant-table-thead > tr > th[colspan] {
@@ -15094,7 +14560,7 @@ watch(riskType, (val) => {
     }
     .ant-table-tbody > tr > td {
       background: transparent !important; color: rgba(255,255,255,0.7);
-      font-size: 12px; padding: 7px 10px;
+      font-size: 15px; padding: 7px 10px;
     }
     .ant-table-tbody > tr:hover > td {
       background: rgba(91,143,249,0.08) !important;
@@ -15137,12 +14603,12 @@ watch(riskType, (val) => {
 .device-footer {
   display: flex; justify-content: space-between; align-items: center;
   padding: 10px 0 2px; border-top: 1px solid rgba(100,160,255,0.1); margin-top: 8px;
-  font-size: 12px; color: rgba(255,255,255,0.5);
+  font-size: 15px; color: rgba(255,255,255,0.5);
   b { color: #5b8ff9; }
 }
 
 .dark-table {
-  width: 100%; border-collapse: collapse; font-size: 12px;
+  width: 100%; border-collapse: collapse; font-size: 15px;
   th {
     padding: 8px 6px; text-align: left; color: rgba(255,255,255,0.6);
     background: rgba(91,143,249,0.08); border-bottom: 1px solid rgba(100,160,255,0.15);
@@ -15156,12 +14622,12 @@ watch(riskType, (val) => {
 }
 
 .status-tag {
-  display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 11px;
+  display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 13px;
   &.normal { background: rgba(90,216,166,0.15); color: #5ad8a6; }
   &.abnormal { background: rgba(232,100,82,0.15); color: #e86452; }
 }
 .online-tag {
-  display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 11px;
+  display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 13px;
   &.online { background: rgba(90,216,166,0.15); color: #5ad8a6; }
   &.offline { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.45); }
 }
@@ -15179,18 +14645,18 @@ watch(riskType, (val) => {
   }
   .bridge-stat-item {
     min-width: 80px;
-    .bridge-stat-label { font-size: 12px; color: rgba(255,255,255,0.65); margin-bottom: 4px; }
-    .bridge-stat-value { font-size: 20px; font-weight: 600; line-height: 1.2;
+    .bridge-stat-label { font-size: 15px; color: rgba(255,255,255,0.65); margin-bottom: 4px; }
+    .bridge-stat-value { font-size: 30px; font-weight: 600; line-height: 1.2;
       &.blue { color: #5b8ff9; }
       &.cyan { color: #5ad8a6; }
       &.green { color: #5ad8a6; }
     }
-    .bridge-stat-unit { font-size: 12px; font-weight: 400; opacity: 0.7; }
+    .bridge-stat-unit { font-size: 15px; font-weight: 400; opacity: 0.7; }
   }
   .bridge-stats-footer {
     text-align: right; margin-top: 8px;
     .bridge-detail-btn {
-      font-size: 12px; color: #5b8ff9; cursor: pointer;
+      font-size: 15px; color: #5b8ff9; cursor: pointer;
       &:hover { color: #7ba7ff; text-decoration: underline; }
     }
   }
@@ -15207,15 +14673,15 @@ watch(riskType, (val) => {
   background: rgba(91,143,249,0.06); border: 1px solid rgba(100,160,255,0.1);
   text-align: center;
 }
-.alarm-label { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+.alarm-label { font-size: 13px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
 .alarm-value {
-  font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums;
   &.blue { color: #5b8ff9; }
   &.cyan { color: #6dc8ec; }
   &.green { color: #5ad8a6; }
 }
 .alarm-chart-legend {
-  display: flex; gap: 16px; font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 6px;
+  display: flex; gap: 16px; font-size: 13px; color: rgba(255,255,255,0.5); margin-bottom: 6px;
   .legend-dot {
     display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle;
     &.red { background: #e86452; }
@@ -15227,7 +14693,7 @@ watch(riskType, (val) => {
 .alarm-trend-chart { height: 140px; }
 .alarm-footer {
   display: flex; justify-content: flex-end; margin-top: 6px;
-  .link-btn { font-size: 12px; }
+  .link-btn { font-size: 15px; }
 }
 
 .overlimit-card { flex-shrink: 0; }
@@ -15235,12 +14701,12 @@ watch(riskType, (val) => {
 .time-flow-chart { height: 130px; }
 .max-overlimit-card { flex-shrink: 0; }
 
-.card-sub-title { font-size: 12px; color: rgba(255,255,255,0.5); margin: 6px 0 4px; }
+.card-sub-title { font-size: 15px; color: rgba(255,255,255,0.5); margin: 6px 0 4px; }
 .map-filter-bar {
   position: absolute; top: 12px; left: 12px; z-index: 10;
   .map-city-select {
     background: rgba(13,31,60,0.9); border: 1px solid rgba(100,160,255,0.3); border-radius: 4px;
-    color: rgba(255,255,255,0.8); padding: 4px 10px; font-size: 13px; outline: none;
+    color: rgba(255,255,255,0.8); padding: 4px 10px; font-size: 17px; outline: none;
     cursor: pointer; min-width: 100px;
     option { background: #0d1f3c; color: #fff; }
     &:focus { border-color: #5b8ff9; }
@@ -15249,7 +14715,7 @@ watch(riskType, (val) => {
 .map-layer-panel {
   display: none; /* replaced by horizontal tabs */
 }
-.link-btn { font-size: 12px; color: #5b8ff9; cursor: pointer; text-decoration: none; &:hover { text-decoration: underline; } }
+.link-btn { font-size: 15px; color: #5b8ff9; cursor: pointer; text-decoration: none; &:hover { text-decoration: underline; } }
 
 .modal-filter-bar {
   :deep(.ant-form-item) {
@@ -15287,7 +14753,7 @@ watch(riskType, (val) => {
   }
   .ant-modal-header {
     background: transparent; border-bottom: 1px solid rgba(100,160,255,0.1);
-    .ant-modal-title { color: rgba(255,255,255,0.9); font-size: 16px; font-weight: 600; }
+    .ant-modal-title { color: rgba(255,255,255,0.9); font-size: 19px; font-weight: 600; }
   }
   .ant-modal-close { color: rgba(255,255,255,0.4); &:hover { color: rgba(255,255,255,0.8); } }
   .ant-modal-body { padding: 16px 20px; }
@@ -15306,7 +14772,7 @@ watch(riskType, (val) => {
       
       .filter-label {
         color: #fff;
-        font-size: 13px;
+        font-size: 17px;
         white-space: nowrap;
         flex-shrink: 0;
       }
@@ -15321,7 +14787,7 @@ watch(riskType, (val) => {
         color: #fff;
         height: 30px;
         padding: 0 10px;
-        font-size: 13px;
+        font-size: 17px;
         outline: none;
         transition: all 0.3s;
         
@@ -15363,7 +14829,7 @@ watch(riskType, (val) => {
         
         .filter-label {
           color: rgba(255,255,255,0.85);
-          font-size: 13px;
+          font-size: 17px;
           white-space: nowrap;
         }
         
@@ -15375,7 +14841,7 @@ watch(riskType, (val) => {
           color: rgba(255,255,255,0.75);
           height: 30px;
           padding: 0 12px;
-          font-size: 13px;
+          font-size: 17px;
           outline: none;
           transition: all 0.3s;
           
@@ -15441,10 +14907,10 @@ watch(riskType, (val) => {
     }
     .ant-table-thead > tr > th {
       background: rgba(91,143,249,0.08) !important; color: rgba(255,255,255,0.6) !important;
-      font-size: 12px; padding: 8px 6px; border-bottom: 1px solid rgba(100,160,255,0.15);
+      font-size: 15px; padding: 8px 6px; border-bottom: 1px solid rgba(100,160,255,0.15);
     }
     .ant-table-tbody > tr > td {
-      color: rgba(255,255,255,0.75) !important; font-size: 12px; padding: 7px 6px;
+      color: rgba(255,255,255,0.75) !important; font-size: 15px; padding: 7px 6px;
       border-bottom: 1px solid rgba(100,160,255,0.08);
       background: transparent !important;
     }
@@ -15481,14 +14947,14 @@ watch(riskType, (val) => {
 .ops-metrics-sub {
   margin-top: 4px; margin-bottom: 4px;
   .ops-metric-item { padding: 4px 0; }
-  .ops-metric-val { font-size: 16px; }
+  .ops-metric-val { font-size: 19px; }
 }
 .ops-metric-item {
   flex: 1; text-align: center; padding: 6px 0;
   background: rgba(91,143,249,0.06); border-radius: 4px;
 }
 .ops-metric-val {
-  font-size: 20px; font-weight: 600; line-height: 1.2;
+  font-size: 30px; font-weight: 600; line-height: 1.2;
   &.blue { color: #5b8ff9; }
   &.green { color: #5ad8a6; }
   &.cyan { color: #5ad8a6; }
@@ -15500,7 +14966,7 @@ watch(riskType, (val) => {
 .rate-mid { color: #f6bd16; font-weight: 600; }
 .rate-low { color: #e86452; font-weight: 600; }
 .ops-metric-label {
-  font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 2px;
+  font-size: 13px; color: rgba(255,255,255,0.5); margin-top: 2px;
 }
 .ops-chart {
   height: 120px; margin-bottom: 8px;
@@ -15517,7 +14983,7 @@ watch(riskType, (val) => {
 .ops-list-header {
   display: flex; gap: 4px; padding: 6px 4px;
   background: rgba(91,143,249,0.08); border-radius: 3px;
-  font-size: 11px; color: rgba(255,255,255,0.5);
+  font-size: 13px; color: rgba(255,255,255,0.5);
   span { flex: 1; text-align: center; }
   .ops-col-area { flex: 0.7; }
   .ops-col-total { flex: 0.8; }
@@ -15541,7 +15007,7 @@ watch(riskType, (val) => {
 .ops-list-row {
   display: flex; gap: 4px; padding: 5px 4px;
   border-bottom: 1px solid rgba(100,160,255,0.06);
-  font-size: 11px; color: rgba(255,255,255,0.7);
+  font-size: 13px; color: rgba(255,255,255,0.7);
   span { flex: 1; text-align: center; }
   .ops-col-area { flex: 0.7; }
   .ops-col-total { flex: 0.8; }
@@ -15628,13 +15094,13 @@ watch(riskType, (val) => {
   
   .header-icon {
     color: #00e5ff;
-    font-size: 16px;
+    font-size: 19px;
     font-weight: bold;
     text-shadow: 0 0 8px rgba(0,229,255,0.6);
   }
   
   .header-title {
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 700;
     color: #fff;
     letter-spacing: 3px;
@@ -15657,7 +15123,7 @@ watch(riskType, (val) => {
 
 .ops2-header {
   padding: 10px 12px;
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 700;
   color: #fff;
   background: linear-gradient(90deg, rgba(91,143,249,0.25) 0%, transparent 100%);
@@ -15722,18 +15188,18 @@ watch(riskType, (val) => {
   
   .section-arrow {
     color: #00e5ff;
-    font-size: 12px;
+    font-size: 15px;
     text-shadow: 0 0 6px rgba(0,229,255,0.5);
   }
   
   .section-diamond {
     color: #f6bd16;
-    font-size: 14px;
+    font-size: 17px;
     text-shadow: 0 0 6px rgba(246,189,22,0.5);
   }
   
   .section-name {
-    font-size: 14px;
+    font-size: 17px;
     font-weight: 700;
     color: #fff;
     letter-spacing: 1px;
@@ -15758,7 +15224,7 @@ watch(riskType, (val) => {
 .ops2-view-tab {
   padding: 4px 16px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
   color: rgba(255,255,255,0.5);
   transition: all 0.2s;
@@ -15802,7 +15268,7 @@ watch(riskType, (val) => {
 .bar-label {
   width: 50px;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 15px;
   color: rgba(255,255,255,0.7);
   text-align: right;
 }
@@ -15836,7 +15302,7 @@ watch(riskType, (val) => {
 .bar-value {
   width: 40px;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 15px;
   color: rgba(255,255,255,0.8);
   font-weight: 600;
   text-align: left;
@@ -15855,7 +15321,7 @@ watch(riskType, (val) => {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 13px;
   color: rgba(255,255,255,0.6);
 }
 
@@ -15882,7 +15348,7 @@ watch(riskType, (val) => {
 }
 
 .section-title {
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 700;
   color: #5b8ff9;
   margin-bottom: 8px;
@@ -15979,7 +15445,7 @@ watch(riskType, (val) => {
 }
 
 .item-label {
-  font-size: 12px;
+  font-size: 15px;
   color: rgba(255,255,255,0.8);
   margin-bottom: 6px;
   font-weight: 500;
@@ -15987,7 +15453,7 @@ watch(riskType, (val) => {
 }
 
 .item-value {
-  font-size: 24px;
+  font-size: 40px;
   font-weight: 700;
   color: #fff;
   font-family: 'Courier New', monospace;
@@ -16011,7 +15477,7 @@ watch(riskType, (val) => {
     display: inline-block;
   }
   .unit {
-    font-size: 13px;
+    font-size: 17px;
     margin-left: 6px;
     opacity: 0.85;
     font-weight: 500;
@@ -16072,7 +15538,7 @@ watch(riskType, (val) => {
     align-items: center;
     justify-content: center;
     text-align: center;
-    font-size: 11px;
+    font-size: 13px;
     color: rgba(255,255,255,0.85);
     line-height: 1.4;
     font-weight: 600;
@@ -16117,7 +15583,7 @@ watch(riskType, (val) => {
   gap: 6px;
   
   .label-item {
-    font-size: 11px;
+    font-size: 13px;
     color: rgba(255,255,255,0.85);
     display: flex;
     align-items: center;
@@ -16149,7 +15615,7 @@ watch(riskType, (val) => {
 }
 
 .legend-item {
-  font-size: 11px;
+  font-size: 13px;
   color: rgba(255,255,255,0.85);
   display: flex;
   align-items: center;
@@ -16185,7 +15651,7 @@ watch(riskType, (val) => {
   background: linear-gradient(90deg, rgba(0,180,255,0.08) 0%, transparent 100%);
   border-radius: 4px;
   border-left: 2px solid rgba(0,180,255,0.3);
-  font-size: 11px;
+  font-size: 13px;
   color: rgba(255,255,255,0.85);
   
   .grade-label {
@@ -16215,7 +15681,7 @@ watch(riskType, (val) => {
   animation: tooltipFadeIn 0.2s ease;
   
   .tooltip-title {
-    font-size: 14px;
+    font-size: 17px;
     font-weight: 700;
     color: #00e5ff;
     margin-bottom: 10px;
@@ -16229,7 +15695,7 @@ watch(riskType, (val) => {
     align-items: center;
     gap: 8px;
     padding: 4px 0;
-    font-size: 12px;
+    font-size: 15px;
     color: rgba(255,255,255,0.9);
     
     .tooltip-dot {
@@ -16262,7 +15728,7 @@ watch(riskType, (val) => {
 .ops2-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 13px;
   table-layout: fixed;
   min-width: 0;
   
@@ -16361,7 +15827,7 @@ watch(riskType, (val) => {
     border-bottom: 1px solid rgba(0,180,255,0.3);
     .ant-modal-title {
       color: #fff;
-      font-size: 16px;
+      font-size: 19px;
       font-weight: 600;
     }
   }
@@ -16385,7 +15851,7 @@ watch(riskType, (val) => {
   
   .hazard-detail-photo-label {
     color: #00e5ff;
-    font-size: 14px;
+    font-size: 17px;
     font-weight: 600;
     white-space: nowrap;
     padding-top: 8px;
@@ -16424,14 +15890,14 @@ watch(riskType, (val) => {
     
     .field-label {
       color: #00e5ff;
-      font-size: 13px;
+      font-size: 17px;
       font-weight: 600;
       white-space: nowrap;
     }
     
     .field-value {
       color: #fff;
-      font-size: 13px;
+      font-size: 17px;
     }
   }
 }
@@ -16443,7 +15909,7 @@ watch(riskType, (val) => {
   .attachments-title {
     text-align: center;
     color: #fff;
-    font-size: 15px;
+    font-size: 18px;
     font-weight: 600;
     margin-bottom: 12px;
     padding: 8px 0;
@@ -16457,7 +15923,7 @@ watch(riskType, (val) => {
     
     .no-data {
       color: rgba(255,255,255,0.4);
-      font-size: 13px;
+      font-size: 17px;
     }
     
     .attachment-list {
@@ -16471,7 +15937,7 @@ watch(riskType, (val) => {
         border: 1px solid rgba(0,180,255,0.3);
         border-radius: 4px;
         color: #fff;
-        font-size: 12px;
+        font-size: 15px;
       }
     }
   }
@@ -16491,7 +15957,7 @@ watch(riskType, (val) => {
   }
   .ant-modal-title {
     color: #fff;
-    font-size: 18px;
+    font-size: 22px;
     font-weight: bold;
   }
   .ant-modal-close {
@@ -16584,7 +16050,7 @@ watch(riskType, (val) => {
   
   :deep(.ant-modal-title) {
     color: #fff !important;
-    font-size: 20px !important;
+    font-size: 24px !important;
     font-weight: bold !important;
     text-shadow: 0 0 10px rgba(64,158,255,0.5) !important;
     letter-spacing: 2px !important;
@@ -16655,7 +16121,7 @@ watch(riskType, (val) => {
   
   :deep(.ant-modal-title) {
     color: #fff !important;
-    font-size: 20px !important;
+    font-size: 24px !important;
     font-weight: bold !important;
     text-shadow: 0 0 10px rgba(64,158,255,0.5) !important;
     letter-spacing: 2px !important;
@@ -16685,7 +16151,7 @@ watch(riskType, (val) => {
     }
     :deep(.ant-tabs-tab) {
       color: rgba(255,255,255,0.6) !important;
-      font-size: 15px;
+      font-size: 18px;
       padding: 12px 24px;
       transition: all 0.3s ease;
       &:hover { 
@@ -16725,7 +16191,7 @@ watch(riskType, (val) => {
   }
   
   .section-title {
-    font-size: 17px;
+    font-size: 20px;
     font-weight: bold;
     color: #fff;
     margin: 24px 0 18px 0;
@@ -16761,7 +16227,7 @@ watch(riskType, (val) => {
     label {
       min-width: 120px;
       color: rgba(255,255,255,0.75);
-      font-size: 14px;
+      font-size: 17px;
       font-weight: 500;
       .required {
         color: #ff4d4f;
@@ -16772,7 +16238,7 @@ watch(riskType, (val) => {
     span, input, select, textarea {
       flex: 1;
       color: #fff;
-      font-size: 14px;
+      font-size: 17px;
     }
     input, select, textarea {
       background: linear-gradient(135deg, rgba(64,158,255,0.1) 0%, rgba(10,22,40,0.8) 100%);
@@ -16797,7 +16263,7 @@ watch(riskType, (val) => {
       min-height: 60px;
     }
     .char-count {
-      font-size: 12px;
+      font-size: 15px;
       color: rgba(255,255,255,0.5);
       margin-top: 4px;
       text-align: right;
@@ -16815,18 +16281,18 @@ watch(riskType, (val) => {
       flex-direction: column;
       gap: 6px;
       label {
-        font-size: 13px;
+        font-size: 17px;
         color: rgba(255,255,255,0.7);
         font-weight: 500;
       }
       span {
-        font-size: 14px;
+        font-size: 17px;
         color: #fff;
         display: flex;
         align-items: center;
         gap: 4px;
         .unit {
-          font-size: 12px;
+          font-size: 15px;
           color: rgba(255,255,255,0.6);
         }
         input, select {
@@ -16836,7 +16302,7 @@ watch(riskType, (val) => {
           border-radius: 4px;
           padding: 6px 10px;
           color: #fff;
-          font-size: 13px;
+          font-size: 17px;
           transition: all 0.3s ease;
           &:focus {
             border-color: #409eff;
@@ -16856,7 +16322,7 @@ watch(riskType, (val) => {
     display: inline-block;
     padding: 3px 10px;
     border-radius: 4px;
-    font-size: 13px;
+    font-size: 17px;
     font-weight: bold;
     box-shadow: 0 0 10px rgba(0,0,0,0.3);
     &.grade-A {
@@ -16913,7 +16379,7 @@ watch(riskType, (val) => {
 
 .city-road-list-modal .ant-modal-title {
   color: #fff !important;
-  font-size: 20px !important;
+  font-size: 24px !important;
   font-weight: bold !important;
   text-shadow: 0 0 10px rgba(64,158,255,0.5) !important;
   letter-spacing: 2px !important;
@@ -16949,7 +16415,7 @@ watch(riskType, (val) => {
 
 .road-detail-modal .ant-modal-title {
   color: #fff !important;
-  font-size: 20px !important;
+  font-size: 24px !important;
   font-weight: bold !important;
   text-shadow: 0 0 10px rgba(64,158,255,0.5) !important;
   letter-spacing: 2px !important;
@@ -17079,7 +16545,7 @@ watch(riskType, (val) => {
 }
 .enterprise-list-modal .ant-modal-title {
   color: #e0e8f0 !important;
-  font-size: 15px !important;
+  font-size: 18px !important;
   font-weight: 700 !important;
 }
 .enterprise-list-modal .ant-modal-close {
@@ -17103,14 +16569,14 @@ watch(riskType, (val) => {
   background: rgba(30, 60, 110, 0.6) !important;
   color: rgba(255, 255, 255, 0.9) !important;
   border-bottom: 1px solid rgba(100, 160, 255, 0.15) !important;
-  font-size: 12px !important;
+  font-size: 15px !important;
   padding: 8px 6px !important;
 }
 .enterprise-list-modal .ant-table-tbody > tr > td {
   background: transparent !important;
   border-bottom: 1px solid rgba(100, 160, 255, 0.08) !important;
   color: rgba(255, 255, 255, 0.85) !important;
-  font-size: 12px !important;
+  font-size: 15px !important;
   padding: 7px 6px !important;
 }
 .enterprise-list-modal .ant-table-tbody > tr:hover > td {
@@ -17184,7 +16650,7 @@ watch(riskType, (val) => {
 }
 .enterprise-detail-modal .ant-modal-title {
   color: #e0e8f0 !important;
-  font-size: 15px !important;
+  font-size: 18px !important;
   font-weight: 700 !important;
 }
 .enterprise-detail-modal .ant-modal-close {
@@ -17240,13 +16706,13 @@ watch(riskType, (val) => {
   grid-column: 1 / -1 !important;
 }
 .enterprise-detail-modal .detail-grid .grid-item label {
-  font-size: 13px !important;
+  font-size: 17px !important;
   color: rgba(255, 255, 255, 0.7) !important;
   font-weight: 500 !important;
   margin-bottom: 0 !important;
 }
 .enterprise-detail-modal .detail-grid .grid-item span {
-  font-size: 14px !important;
+  font-size: 17px !important;
   color: #fff !important;
   display: flex !important;
   align-items: center !important;
@@ -17309,7 +16775,7 @@ watch(riskType, (val) => {
   border-bottom: 1px solid rgba(0, 180, 255, 0.2);
 }
 .module-title {
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 700;
   color: #fff;
   letter-spacing: 1px;
@@ -17319,7 +16785,7 @@ watch(riskType, (val) => {
   gap: 6px;
   .module-sub-tab {
     padding: 2px 10px;
-    font-size: 11px;
+    font-size: 13px;
     border-radius: 3px;
     cursor: pointer;
     color: rgba(255,255,255,0.5);
@@ -17346,7 +16812,7 @@ watch(riskType, (val) => {
   padding: 0 12px;
 }
 .module-stats-title {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   color: rgba(255,255,255,0.85);
   margin-bottom: 6px;
@@ -17364,13 +16830,13 @@ watch(riskType, (val) => {
 }
 
 .module-stats .stat-label {
-  font-size: 11px;
+  font-size: 13px;
   color: rgba(255, 255, 255, 0.7);
   margin-bottom: 4px;
 }
 
 .module-stats .stat-value {
-  font-size: 18px;
+  font-size: 32px;
   font-weight: 700;
   line-height: 1.2;
   
@@ -17379,7 +16845,7 @@ watch(riskType, (val) => {
   &.green { color: #5ad8a6; }
   
   .stat-unit {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 400;
     margin-left: 2px;
     opacity: 0.8;
@@ -17403,7 +16869,7 @@ watch(riskType, (val) => {
 /* 详情按钮样式 */
 .detail-btn {
   color: #00b4ff !important;
-  font-size: 12px;
+  font-size: 15px;
   padding: 0 8px;
   height: 24px;
   line-height: 24px;
@@ -17445,7 +16911,7 @@ watch(riskType, (val) => {
 }
 
 .hazard-sub-title {
-  font-size: 12px;
+  font-size: 15px;
   color: rgba(255, 255, 255, 0.7);
   margin-bottom: 6px;
   font-weight: 500;
@@ -17465,13 +16931,13 @@ watch(riskType, (val) => {
   text-align: center;
   
   .stat-label {
-    font-size: 11px;
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.6);
     margin-bottom: 4px;
   }
   
   .stat-value {
-    font-size: 16px;
+    font-size: 36px;
     font-weight: 700;
     
     &.blue { color: #5b8ff9; }
@@ -17482,7 +16948,7 @@ watch(riskType, (val) => {
     &.red { color: #ff4d4f; }
     
     .stat-unit {
-      font-size: 10px;
+      font-size: 12px;
       font-weight: 400;
       margin-left: 2px;
       opacity: 0.8;
@@ -17529,7 +16995,7 @@ watch(riskType, (val) => {
 
 .layer-tab {
   padding: 4px 12px;
-  font-size: 12px;
+  font-size: 15px;
   color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
   border-radius: 4px;
@@ -17560,7 +17026,7 @@ watch(riskType, (val) => {
 .map-type-toggle {
   display: flex;
   gap: 8px;
-  font-size: 12px;
+  font-size: 15px;
   
   span {
     padding: 4px 8px;
@@ -17594,12 +17060,12 @@ watch(riskType, (val) => {
   min-width: 120px;
   
   .selector-text {
-    font-size: 12px;
+    font-size: 15px;
     color: #fff;
   }
   
   .selector-arrow {
-    font-size: 10px;
+    font-size: 12px;
     color: rgba(255, 255, 255, 0.7);
     transition: transform 0.3s;
     
@@ -17623,7 +17089,7 @@ watch(riskType, (val) => {
     
     .dropdown-item {
       padding: 8px 12px;
-      font-size: 12px;
+      font-size: 15px;
       color: rgba(255, 255, 255, 0.8);
       cursor: pointer;
       transition: all 0.3s;
@@ -17694,7 +17160,7 @@ watch(riskType, (val) => {
   }
   
   .checkbox-label {
-    font-size: 11px;
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.8);
   }
 }
@@ -17713,7 +17179,7 @@ watch(riskType, (val) => {
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  font-size: 11px;
+  font-size: 13px;
   color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
   border-radius: 4px;
@@ -17764,7 +17230,7 @@ watch(riskType, (val) => {
 
 .bridge-list-modal .ant-modal-title {
   color: #fff !important;
-  font-size: 18px !important;
+  font-size: 22px !important;
   font-weight: 600 !important;
   text-shadow: 0 0 10px rgba(0, 180, 255, 0.5) !important;
 }
@@ -17792,7 +17258,7 @@ watch(riskType, (val) => {
   background: linear-gradient(180deg, rgba(0, 180, 255, 0.25) 0%, rgba(0, 180, 255, 0.15) 100%) !important;
   color: #fff !important;
   font-weight: 600 !important;
-  font-size: 14px !important;
+  font-size: 17px !important;
   border-bottom: 2px solid rgba(0, 180, 255, 0.4) !important;
   text-shadow: 0 0 8px rgba(0, 180, 255, 0.3) !important;
   padding: 12px 16px !important;
@@ -17819,7 +17285,7 @@ watch(riskType, (val) => {
 .bridge-list-modal .ant-table-tbody > tr > td {
   border-bottom: 1px solid rgba(0, 180, 255, 0.2) !important;
   color: rgba(255, 255, 255, 0.9) !important;
-  font-size: 13px !important;
+  font-size: 17px !important;
   padding: 12px 16px !important;
   transition: all 0.3s ease;
 }
@@ -17876,7 +17342,7 @@ watch(riskType, (val) => {
 
 .bridge-list-modal .ant-pagination-total-text {
   color: rgba(255, 255, 255, 0.7) !important;
-  font-size: 13px !important;
+  font-size: 17px !important;
 }
 
 .bridge-list-modal .ant-pagination-options .ant-select-selector {
@@ -17905,7 +17371,7 @@ watch(riskType, (val) => {
 
 .project-detail-modal .ant-modal-title {
   color: #fff !important;
-  font-size: 18px !important;
+  font-size: 22px !important;
   font-weight: bold !important;
 }
 
@@ -17937,7 +17403,7 @@ watch(riskType, (val) => {
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: bold;
   color: #fff;
   margin: 0 0 16px 0;
@@ -17965,14 +17431,14 @@ watch(riskType, (val) => {
 
 .field-label {
   color: rgba(255, 255, 255, 0.6);
-  font-size: 13px;
+  font-size: 17px;
   white-space: nowrap;
   min-width: 120px;
 }
 
 .field-value {
   color: #fff;
-  font-size: 13px;
+  font-size: 17px;
   
   &.link {
     color: #5b8ff9;
@@ -18004,7 +17470,7 @@ watch(riskType, (val) => {
       padding: 12px 16px;
       text-align: left;
       color: rgba(255, 255, 255, 0.95);
-      font-size: 13px;
+      font-size: 17px;
       font-weight: bold;
       border-bottom: 2px solid rgba(64,158,255,0.3);
       text-shadow: 0 0 8px rgba(64,158,255,0.3);
@@ -18025,7 +17491,7 @@ watch(riskType, (val) => {
     td {
       padding: 12px 16px;
       color: rgba(255, 255, 255, 0.9);
-      font-size: 13px;
+      font-size: 17px;
       border-bottom: 1px solid rgba(64,158,255,0.15);
     }
   }
@@ -18046,7 +17512,7 @@ watch(riskType, (val) => {
 }
 
 .legend-title {
-  font-size: 13px;
+  font-size: 17px;
   font-weight: bold;
   color: #fff;
   margin-bottom: 8px;
@@ -18063,7 +17529,7 @@ watch(riskType, (val) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 13px;
   color: rgba(255, 255, 255, 0.9);
   white-space: nowrap;
 }
@@ -18101,7 +17567,7 @@ watch(riskType, (val) => {
 
 .case-detail-modal .ant-modal-title {
   color: #fff;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: bold;
   text-shadow: 0 0 10px rgba(91, 143, 249, 0.5);
 }
@@ -18238,7 +17704,7 @@ watch(riskType, (val) => {
 }
 
 .timeline-edit-time {
-  font-size: 13px;
+  font-size: 17px;
   color: #a0b4d0;
   white-space: nowrap;
   width: 160px;
@@ -18246,7 +17712,7 @@ watch(riskType, (val) => {
 }
 
 .timeline-edit-status {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: bold;
   padding: 2px 8px;
   border-radius: 4px;
@@ -18272,7 +17738,7 @@ watch(riskType, (val) => {
 
 .timeline-edit-content {
   flex: 1;
-  font-size: 13px;
+  font-size: 17px;
   color: #e0e0e0;
 }
 
@@ -18336,7 +17802,7 @@ watch(riskType, (val) => {
   padding: 4px 12px;
   margin-left: auto;
   margin-right: 8px;
-  font-size: 12px;
+  font-size: 15px;
   color: #5b8ff9;
   border: 1px solid rgba(91,143,249,0.4);
   border-radius: 4px;
@@ -18344,14 +17810,14 @@ watch(riskType, (val) => {
   transition: all 0.2s;
   white-space: nowrap;
   &:hover { background: rgba(91,143,249,0.12); border-color: #5b8ff9; }
-  .download-icon { font-size: 13px; }
+  .download-icon { font-size: 17px; }
 }
 
 .risk-hint-tab {
   flex: 1;
   padding: 10px 16px;
   text-align: center;
-  font-size: 14px;
+  font-size: 17px;
   color: rgba(255,255,255,0.6);
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -18382,7 +17848,7 @@ watch(riskType, (val) => {
 
 .risk-hint-section-title {
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 600;
   color: #5b8ff9;
   background: rgba(91,143,249,0.08);
@@ -18394,7 +17860,7 @@ watch(riskType, (val) => {
   text-align: left !important;
   p {
     margin: 0;
-    font-size: 13px;
+    font-size: 17px;
     line-height: 1.8;
     color: rgba(255,255,255,0.75);
     text-align: left !important;
@@ -18489,7 +17955,7 @@ watch(riskType, (val) => {
   margin-bottom: 12px;
   .drill-filter-btn {
     padding: 4px 12px;
-    font-size: 12px;
+    font-size: 15px;
     color: #8ab4f8;
     background: rgba(26, 58, 92, 0.3);
     border: 1px solid rgba(91, 143, 249, 0.3);
@@ -18524,7 +17990,7 @@ watch(riskType, (val) => {
     margin-bottom: 8px;
     .city-name {
       width: 70px;
-      font-size: 12px;
+      font-size: 15px;
       color: #a0b4d0;
       text-align: right;
       padding-right: 8px;
@@ -18545,7 +18011,7 @@ watch(riskType, (val) => {
     }
     .bar-value {
       width: 40px;
-      font-size: 14px;
+      font-size: 17px;
       font-weight: bold;
       color: #fff;
       text-align: right;
@@ -18572,7 +18038,7 @@ watch(riskType, (val) => {
     box-shadow: 0 0 15px rgba(91,143,249,0.3);
   }
   .stat-block-header {
-    font-size: 14px;
+    font-size: 17px;
     font-weight: bold;
     color: #8ab4f8;
     margin-bottom: 8px;
@@ -18587,12 +18053,12 @@ watch(riskType, (val) => {
   .stat-item {
     text-align: center;
     .stat-label {
-      font-size: 12px;
+      font-size: 15px;
       color: #a0b4d0;
       margin-bottom: 4px;
     }
     .stat-value {
-      font-size: 18px;
+      font-size: 32px;
       font-weight: bold;
       &.red { color: #e86452; }
       &.orange { color: #f6bd16; }
@@ -18611,7 +18077,7 @@ watch(riskType, (val) => {
     flex: 1;
     padding: 8px 12px;
     text-align: center;
-    font-size: 13px;
+    font-size: 17px;
     color: #8ab4f8;
     background: rgba(26,58,92,0.3);
     border: 1px solid rgba(91,143,249,0.3);
@@ -18710,7 +18176,7 @@ watch(riskType, (val) => {
 }
 
 .map-subtitle-center {
-  font-size: 18px;
+  font-size: 22px;
   font-weight: bold;
   color: #ffffff;
   background: rgba(10, 22, 40, 0.85);
@@ -18738,7 +18204,7 @@ watch(riskType, (val) => {
 
 .emergency-mode-toggle-below .mode-btn {
   padding: 6px 16px;
-  font-size: 12px;
+  font-size: 15px;
   color: #8ab4f8;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -18771,7 +18237,7 @@ watch(riskType, (val) => {
   display: flex;
   align-items: center;
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .info-row .label {
@@ -18788,7 +18254,7 @@ watch(riskType, (val) => {
 .info-row .value.highlight {
   color: #00e5ff;
   font-weight: bold;
-  font-size: 16px;
+  font-size: 19px;
 }
 
 // 时间轴区域
@@ -18797,7 +18263,7 @@ watch(riskType, (val) => {
 }
 
 .timeline-title {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: bold;
   color: #8ab4f8;
   margin-bottom: 16px;
@@ -18856,7 +18322,7 @@ watch(riskType, (val) => {
 }
 
 .timeline-time {
-  font-size: 13px;
+  font-size: 17px;
   color: #a0b4d0;
 }
 
@@ -18869,7 +18335,7 @@ watch(riskType, (val) => {
   display: inline-block;
   padding: 4px 12px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: bold;
   margin-bottom: 8px;
 }
@@ -18891,7 +18357,7 @@ watch(riskType, (val) => {
 }
 
 .timeline-content {
-  font-size: 14px;
+  font-size: 17px;
   color: #e0e0e0;
   line-height: 1.6;
 }
@@ -18907,7 +18373,7 @@ watch(riskType, (val) => {
 }
 
 .analysis-label {
-  font-size: 14px;
+  font-size: 17px;
   font-weight: bold;
   color: #8ab4f8;
   margin-bottom: 8px;
@@ -18915,7 +18381,7 @@ watch(riskType, (val) => {
 }
 
 .analysis-value {
-  font-size: 14px;
+  font-size: 17px;
   color: #a0b4d0;
   line-height: 1.8;
   padding: 12px;
@@ -18941,7 +18407,7 @@ watch(riskType, (val) => {
 
 .emergency-structure-tabs .structure-tab {
   padding: 6px 20px;
-  font-size: 13px;
+  font-size: 17px;
   color: #8ab4f8;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -18982,7 +18448,7 @@ watch(riskType, (val) => {
 
 .emergency-map-controls .toggle-btn {
   padding: 4px 12px;
-  font-size: 12px;
+  font-size: 15px;
   color: #8ab4f8;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -19029,7 +18495,7 @@ watch(riskType, (val) => {
 }
 
 .emergency-map-legend .legend-title {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: bold;
   color: #8ab4f8;
   margin-bottom: 6px;
@@ -19046,7 +18512,7 @@ watch(riskType, (val) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 13px;
   color: #a0b4d0;
 }
 
@@ -19104,7 +18570,7 @@ watch(riskType, (val) => {
   padding: 0;
   min-width: 200px;
   color: #a0b4d0;
-  font-size: 13px;
+  font-size: 17px;
 }
 
 .emergency-point-popup .popup-title {
@@ -19113,7 +18579,7 @@ watch(riskType, (val) => {
   font-weight: bold;
   padding: 8px 12px;
   border-bottom: 1px solid rgba(91, 143, 249, 0.3);
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .emergency-point-popup .popup-body {
@@ -19163,7 +18629,7 @@ watch(riskType, (val) => {
   min-width: 200px;
   box-shadow: 0 4px 20px rgba(0,0,0,0.5);
   .tooltip-title {
-    font-size: 14px;
+    font-size: 17px;
     font-weight: bold;
     color: #fff;
     margin-bottom: 8px;
@@ -19174,7 +18640,7 @@ watch(riskType, (val) => {
     .tooltip-row {
       display: flex;
       justify-content: space-between;
-      font-size: 12px;
+      font-size: 15px;
       color: #a0b4d0;
       margin-bottom: 4px;
       span:last-child {
