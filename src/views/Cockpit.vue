@@ -266,18 +266,18 @@
                 <div class="stat-value blue">{{ summaryData.project.totalProjects }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">道路项目</div>
-                <div class="stat-value cyan">{{ summaryData.project.roadProjects }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">前期数量</div>
+                <div class="stat-value cyan">{{ summaryData.project.preliminaryProjects }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">桥梁项目</div>
-                <div class="stat-value green">{{ summaryData.project.bridgeProjects }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">已开工数量</div>
+                <div class="stat-value green">{{ summaryData.project.ongoingProjects }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">隧道项目</div>
-                <div class="stat-value orange">{{ summaryData.project.tunnelProjects }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">已完工数量</div>
+                <div class="stat-value orange">{{ summaryData.project.completedProjects }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
             <div class="stat-grid">
@@ -881,6 +881,18 @@
             </div>
             <!-- 路网分布/桥梁分布/隧道分布图层：高德地图（始终存在，用v-show控制显隐） -->
             <div v-show="cockpitTab !== 'trend' && !(overviewActive && ((activeLayer === 'road' && roadMapMode === 'stats') || (activeLayer === 'bridge' && bridgeMapMode === 'stats') || (activeLayer === 'tunnel' && tunnelMapMode === 'stats') || activeEnterpriseCard !== null))" ref="overviewMapRef" class="amap-container"></div>
+            <!-- 底部图例控制面板（透明底，放在.map-area内定位在GIS地图下方） -->
+            <div v-show="cockpitTab !== 'industry' && !(overviewActive && ((activeLayer === 'road' && roadMapMode === 'stats') || (activeLayer === 'bridge' && bridgeMapMode === 'stats') || (activeLayer === 'tunnel' && tunnelMapMode === 'stats') || activeEnterpriseCard !== null))" class="map-legend">
+              <div v-if="(activeLayer === 'road' && roadMapMode === 'network') || (activeLayer === 'bridge' && bridgeMapMode === 'network') || (activeLayer === 'tunnel' && tunnelMapMode === 'network')" class="legend-checkbox-panel">
+                <label class="checkbox-item" v-for="rt in currentTypeLegend" :key="rt.key">
+                  <span class="custom-checkbox" :class="{ checked: (currentTypeChecked as any)[rt.key] }" @click="(currentTypeChecked as any)[rt.key] = !(currentTypeChecked as any)[rt.key]">
+                    <svg v-if="(currentTypeChecked as any)[rt.key]" viewBox="0 0 12 12" class="check-icon"><path d="M2,6 L5,9 L10,3" stroke="#5b8ff9" stroke-width="2" fill="none"/></svg>
+                  </span>
+                  <span class="legend-line" :style="{ background: rt.color }"></span>
+                  <span class="checkbox-label">{{ rt.name }}</span>
+                </label>
+              </div>
+            </div>
           </div>
           <!-- 道路统计/路网分布图层切换按钮 -->
           <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'road' && !activeEnterpriseCard" class="road-mode-toggle-below">
@@ -912,19 +924,6 @@
               </div>
               <div class="ring-card-name">{{ c.name }}</div>
               <div class="ring-card-value">{{ c.value }}</div>
-            </div>
-          </div>
-          <!-- 底部图例控制面板 -->
-          <div v-show="cockpitTab !== 'industry' && !(overviewActive && ((activeLayer === 'road' && roadMapMode === 'stats') || (activeLayer === 'bridge' && bridgeMapMode === 'stats') || (activeLayer === 'tunnel' && tunnelMapMode === 'stats') || activeEnterpriseCard !== null))" class="map-legend">
-            <!-- 左侧：图例项（带复选框） - 仅分布图层显示 -->
-            <div v-if="(activeLayer === 'road' && roadMapMode === 'network') || (activeLayer === 'bridge' && bridgeMapMode === 'network') || (activeLayer === 'tunnel' && tunnelMapMode === 'network')" class="legend-checkbox-panel">
-              <label class="checkbox-item" v-for="rt in currentTypeLegend" :key="rt.key">
-                <span class="custom-checkbox" :class="{ checked: (currentTypeChecked as any)[rt.key] }" @click="(currentTypeChecked as any)[rt.key] = !(currentTypeChecked as any)[rt.key]">
-                  <svg v-if="(currentTypeChecked as any)[rt.key]" viewBox="0 0 12 12" class="check-icon"><path d="M2,6 L5,9 L10,3" stroke="#5b8ff9" stroke-width="2" fill="none"/></svg>
-                </span>
-                <span class="legend-line" :style="{ background: rt.color }"></span>
-                <span class="checkbox-label">{{ rt.name }}</span>
-              </label>
             </div>
           </div>
         </div>
@@ -1216,6 +1215,18 @@
         </div>
         </template>
         <template v-else-if="cockpitTab === 'facility'">
+          <!-- 统计年鉴 -->
+          <div class="card dark-card stat-card-compact yearbook-card">
+            <div class="card-title-row">
+              <div class="card-title">统计年鉴</div>
+            </div>
+            <div class="yearbook-indicators">
+              <div class="yearbook-item" v-for="ind in yearbookIndicators" :key="ind.key">
+                <div class="yearbook-label">{{ ind.label }}</div>
+                <div class="yearbook-value">{{ ind.value }}<span class="yearbook-unit"> {{ ind.unit }}</span></div>
+              </div>
+            </div>
+          </div>
           <!-- 地市综合排名 -->
           <div class="card dark-card stat-card-compact city-rank-card">
             <div class="card-title-row">
@@ -8815,9 +8826,9 @@ const summaryData = {
   // 项目管理（总览）
   project: {
     totalProjects: 177,  // 项目总数
-    roadProjects: 89,  // 道路项目
-    bridgeProjects: 56,  // 桥梁项目
-    tunnelProjects: 32,  // 隧道项目
+    preliminaryProjects: 42,  // 前期数量
+    ongoingProjects: 86,  // 已开工数量
+    completedProjects: 49,  // 已完工数量
     totalInvestment: '26300',  // 项目总投资(万元)
     completedInvestment: '12600'  // 累计完成投资(万元)
   }
@@ -10058,6 +10069,17 @@ tunnelFacilities.forEach((t, i) => {
 
 // ===== 设施情况页右侧地市综合排名数据 =====
 // 指标：人均城市道路面积(m²)、建成区路网密度(km/km²)、建成区道路面积率(%)、建成区道路长度(km)、道路面积(万m²)、人行道面积(万m²)、建成区道路面积(万m²)
+
+// ===== 统计年鉴数据（7个指标全省汇总值） =====
+const yearbookIndicators = [
+  { key: 'perCapitaRoadArea', label: '人均城市道路面积', value: '14.2', unit: 'm²' },
+  { key: 'networkDensity', label: '建成区路网密度', value: '5.7', unit: 'km/km²' },
+  { key: 'roadAreaRate', label: '建成区道路面积率', value: '13.8', unit: '%' },
+  { key: 'roadLength', label: '建成区道路长度', value: '1,543.2', unit: 'km' },
+  { key: 'roadArea', label: '道路面积', value: '14,250.6', unit: '万m²' },
+  { key: 'sidewalkArea', label: '人行道面积', value: '2,892.3', unit: '万m²' },
+  { key: 'builtRoadArea', label: '建成区道路面积', value: '9,956.8', unit: '万m²' },
+]
 interface CityRankData {
   city: string
   perCapitaRoadArea: number   // 人均城市道路面积 m²
@@ -11198,7 +11220,7 @@ function switchTunnelMapMode(mode: 'stats' | 'network') {
 const roadTypeChecked = reactive({ main: true, sub: true, branch: true, highway: true })
 const roadEvalChecked = reactive({ A: true, B: true, C: true, D: true })
 // 桥梁图例复选框
-const bridgeTypeChecked = reactive({ extraLarge: true, large: true, overpass: true, viaduct: true, mediumBridge: true, smallBridge: true, other: true })
+const bridgeTypeChecked = reactive({ extraLarge: true, large: true, mediumBridge: true, smallBridge: true, overpass: true, viaduct: true, special: true, other: true })
 const bridgeEvalChecked = reactive({ pass: true, fail: true, A: true, B: true, C: true, D: true, E: true })
 // 隧道图例复选框
 const tunnelTypeChecked = reactive({ extraLong: true, long: true, medium: true, short: true })
@@ -11778,10 +11800,11 @@ const roadEvalLegend = [
 const bridgeTypeLegend = [
   { key: 'extraLarge' as const, name: '特大桥', color: '#e86452' },
   { key: 'large' as const, name: '大桥', color: '#5b8ff9' },
+  { key: 'mediumBridge' as const, name: '中桥', color: '#6dc8ec' },
+  { key: 'smallBridge' as const, name: '小桥', color: '#e86452' },
   { key: 'overpass' as const, name: '立交桥', color: '#5ad8a6' },
   { key: 'viaduct' as const, name: '高架桥', color: '#f6bd16' },
-  { key: 'mediumBridge' as const, name: '中桥', color: '#6dc8ec' },
-    { key: 'smallBridge' as const, name: '小桥', color: '#e86452' },
+  { key: 'special' as const, name: '特殊结构桥梁', color: '#ff9845' },
   { key: 'other' as const, name: '其他', color: '#945fb9' },
 ]
 const bridgeEvalLegend = [
@@ -11833,6 +11856,7 @@ const bridgeCategories = [
     { name: '小桥', value: '936 座', num: 936, color: '#e86452' },
   { name: '立交桥', value: '289 座', num: 289, color: '#5ad8a6' },
   { name: '高架桥', value: '567 座', num: 567, color: '#f6bd16' },
+  { name: '特殊结构桥梁', value: '128 座', num: 128, color: '#ff9845' },
   { name: '其他', value: '495 座', num: 495, color: '#945fb9' },
 ]
 const tunnelCategories = [
@@ -15386,9 +15410,17 @@ watch(riskType, (val) => {
 .map-svg { width: 100%; max-width: 560px; height: auto; position: relative; z-index: 2; }
 
 .map-legend {
-  display: flex; justify-content: space-between; align-items: flex-start;
-  padding: 8px 10px; margin-top: 4px;
-  background: rgba(10,22,40,0.9); border: 1px solid rgba(100,160,255,0.1); border-radius: 6px;
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+  background: transparent; border: none;
+  z-index: 10;
 }
 .legend-checkbox-panel {
   display: flex; flex-direction: column; gap: 4px;
@@ -15624,6 +15656,42 @@ watch(riskType, (val) => {
   color: #e0e8f0;
   padding: 4px 0 2px;
   letter-spacing: 1px;
+}
+
+/* 设施情况页右侧统计年鉴 */
+.yearbook-card {
+  flex-shrink: 0;
+  .yearbook-indicators {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 0;
+  }
+  .yearbook-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.04);
+  }
+  .yearbook-label {
+    font-size: 18px;
+    color: rgba(255,255,255,0.6);
+    white-space: nowrap;
+  }
+  .yearbook-value {
+    font-size: 20px;
+    font-weight: 600;
+    color: #5b8ff9;
+    white-space: nowrap;
+  }
+  .yearbook-unit {
+    font-size: 14px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.45);
+    margin-left: 2px;
+  }
 }
 
 /* 设施情况页右侧地市综合排名 */
