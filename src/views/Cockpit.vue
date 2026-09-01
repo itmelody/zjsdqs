@@ -2024,7 +2024,6 @@
             <a-input v-model:value="newTimelineTime" placeholder="时间，如 2025-08-01 13:56:30" class="timeline-add-time" size="small" />
             <a-select v-model:value="newTimelineStatus" class="timeline-add-status" size="small">
               <a-select-option value="alert">触发报警</a-select-option>
-              <a-select-option value="dispatch">处置</a-select-option>
               <a-select-option value="handling">处置中</a-select-option>
               <a-select-option value="completed">办结</a-select-option>
             </a-select>
