@@ -504,7 +504,129 @@
         </div>
         </template>
 
-        <!-- ===== 行业概况/设施情况：设施概况 ===== -->
+        <!-- ===== 行业概况（备用）：设施概况 + 企业概况 ===== -->
+        <template v-else-if="cockpitTab === 'overview'">
+        <div class="facility-section-title">设施概况</div>
+        <!-- 道路概览卡片 -->
+        <div class="card dark-card stat-card-compact facility-card" :class="{ 'card-active': activeFacilityCard === 'road' }" @click="activeFacilityCard = 'road'">
+          <div class="card-title-row">
+            <div class="card-title">道路概览</div>
+          </div>
+          <div class="road-stats compact">
+            <div class="stat-block">
+              <div class="stat-label">道路里程</div>
+              <div class="stat-value blue">1,256.8<span class="stat-unit"> km</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 桥梁概览卡片 -->
+        <div class="card dark-card stat-card-compact facility-card" :class="{ 'card-active': activeFacilityCard === 'bridge' }" @click="activeFacilityCard = 'bridge'">
+          <div class="card-title-row">
+            <div class="card-title">桥梁概览</div>
+          </div>
+          <div class="road-stats compact">
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">桥梁总数</div>
+                <div class="stat-value blue">3,908<span class="stat-unit"> 座</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">城市道路桥梁</div>
+                <div class="stat-value cyan">3,652<span class="stat-unit"> 座</span></div>
+              </div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">人行天桥</div>
+                <div class="stat-value green">256<span class="stat-unit"> 座</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">30年以上桥梁</div>
+                <div class="stat-value orange">256<span class="stat-unit"> 座</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 隧道概览卡片 -->
+        <div class="card dark-card stat-card-compact facility-card" :class="{ 'card-active': activeFacilityCard === 'tunnel' }" @click="activeFacilityCard = 'tunnel'">
+          <div class="card-title-row">
+            <div class="card-title">隧道概览</div>
+          </div>
+          <div class="road-stats compact">
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">隧道总数</div>
+                <div class="stat-value blue">436<span class="stat-unit"> 座</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">城市道路隧道</div>
+                <div class="stat-value cyan">398<span class="stat-unit"> 座</span></div>
+              </div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">人行地道</div>
+                <div class="stat-value green">38<span class="stat-unit"> 座</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">下穿通道</div>
+                <div class="stat-value orange">52<span class="stat-unit"> 座</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 企业概况 -->
+        <div class="card dark-card enterprise-overview-card">
+          <div class="card-title-row">
+            <div class="card-title">企业概况</div>
+          </div>
+          <div class="enterprise-stats">
+            <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'maintenance' }" @click="toggleEnterpriseCard('maintenance')">
+              <div class="enterprise-label">日常养护单位</div>
+              <div class="enterprise-row">
+                <div class="enterprise-stat">
+                  <div class="enterprise-num blue">{{ enterpriseOverview.maintenanceUnits }}</div>
+                  <div class="enterprise-desc">单位数</div>
+                </div>
+                <div class="enterprise-stat">
+                  <div class="enterprise-num cyan">{{ enterpriseOverview.maintenanceStaff }}</div>
+                  <div class="enterprise-desc">从业人员数</div>
+                </div>
+              </div>
+            </div>
+            <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'testing' }" @click="toggleEnterpriseCard('testing')">
+              <div class="enterprise-label">检测单位</div>
+              <div class="enterprise-row">
+                <div class="enterprise-stat">
+                  <div class="enterprise-num blue">{{ enterpriseOverview.testingUnits }}</div>
+                  <div class="enterprise-desc">单位数</div>
+                </div>
+                <div class="enterprise-stat">
+                  <div class="enterprise-num cyan">{{ enterpriseOverview.testingStaff }}</div>
+                  <div class="enterprise-desc">从业人员数</div>
+                </div>
+              </div>
+            </div>
+            <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'assessment' }" @click="toggleEnterpriseCard('assessment')">
+              <div class="enterprise-label">安全评估单位</div>
+              <div class="enterprise-row">
+                <div class="enterprise-stat">
+                  <div class="enterprise-num blue">{{ enterpriseOverview.assessmentUnits }}</div>
+                  <div class="enterprise-desc">单位数</div>
+                </div>
+                <div class="enterprise-stat">
+                  <div class="enterprise-num cyan">{{ enterpriseOverview.assessmentStaff }}</div>
+                  <div class="enterprise-desc">从业人员数</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </template>
+
+        <!-- ===== 设施情况：仅设施概况 ===== -->
         <template v-else>
         <div class="facility-section-title">设施概况</div>
         <!-- 道路概览卡片 -->
@@ -880,7 +1002,7 @@
               </div>
             </div>
             <!-- 路网分布/桥梁分布/隧道分布图层：高德地图（始终存在，用v-show控制显隐） -->
-            <div v-show="cockpitTab !== 'trend' && !(overviewActive && ((activeLayer === 'road' && roadMapMode === 'stats') || (activeLayer === 'bridge' && bridgeMapMode === 'stats') || (activeLayer === 'tunnel' && tunnelMapMode === 'stats') || activeEnterpriseCard !== null))" ref="overviewMapRef" class="amap-container"></div>
+            <div v-show="cockpitTab !== 'trend' && cockpitTab !== 'industry' && !(overviewActive && ((activeLayer === 'road' && roadMapMode === 'stats') || (activeLayer === 'bridge' && bridgeMapMode === 'stats') || (activeLayer === 'tunnel' && tunnelMapMode === 'stats') || activeEnterpriseCard !== null))" ref="overviewMapRef" class="amap-container"></div>
             <!-- 底部图例控制面板（透明底，放在.map-area内定位在GIS地图下方） -->
             <div v-show="cockpitTab !== 'industry' && !(overviewActive && ((activeLayer === 'road' && roadMapMode === 'stats') || (activeLayer === 'bridge' && bridgeMapMode === 'stats') || (activeLayer === 'tunnel' && tunnelMapMode === 'stats') || activeEnterpriseCard !== null))" class="map-legend">
               <div v-if="(activeLayer === 'road' && roadMapMode === 'network') || (activeLayer === 'bridge' && bridgeMapMode === 'network') || (activeLayer === 'tunnel' && tunnelMapMode === 'network')" class="legend-checkbox-panel">
