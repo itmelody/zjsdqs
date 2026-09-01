@@ -166,10 +166,8 @@
                 <thead>
                   <tr>
                     <th>市区县</th>
-                    <th>设备名称</th>
                     <th>设施名称</th>
                     <th>监测项</th>
-                    <th>点位名称</th>
                     <th>报警值</th>
                     <th>报警等级</th>
                     <th>报警开始时间</th>
@@ -180,10 +178,8 @@
                 <tbody>
                   <tr v-for="(item, idx) in summaryIotAlertList" :key="idx">
                     <td>{{ item.district }}</td>
-                    <td>{{ item.deviceName }}</td>
                     <td>{{ item.facilityName }}</td>
                     <td>{{ item.monitorItem }}</td>
-                    <td>{{ item.pointName }}</td>
                     <td>{{ item.alertValue }}</td>
                     <td><span class="alert-level-tag" :class="'level-' + item.alertLevel">{{ item.alertLevelText }}</span></td>
                     <td>{{ item.alertStartTime }}</td>
@@ -193,19 +189,15 @@
                 </tbody>
               </table>
               <!-- 日常巡检列表 -->
-              <table class="summary-alert-table" v-show="summaryAlertTab === 'inspection'">
+              <table class="summary-alert-table inspection-table" v-show="summaryAlertTab === 'inspection'">
                 <thead>
                   <tr>
                     <th>市区县</th>
-                    <th>问题上报时间</th>
-                    <th>检查任务名称</th>
-                    <th>排查类别</th>
-                    <th>专项类别</th>
                     <th>检查场景</th>
                     <th>检查对象名称</th>
-                    <th>详细地址</th>
                     <th>检查人</th>
                     <th>上报内容</th>
+                    <th>上报时间</th>
                     <th>隐患等级</th>
                     <th>状态</th>
                   </tr>
@@ -213,15 +205,11 @@
                 <tbody>
                   <tr v-for="(item, idx) in summaryInspectionAlertList" :key="idx">
                     <td>{{ item.city }}</td>
-                    <td>{{ item.reportTime }}</td>
-                    <td>{{ item.taskName }}</td>
-                    <td>{{ item.category }}</td>
-                    <td>{{ item.specialCategory || '-' }}</td>
                     <td>{{ item.scene }}</td>
                     <td>{{ item.facilityName }}</td>
-                    <td>{{ item.address }}</td>
                     <td>{{ item.inspector }}</td>
-                    <td>{{ item.reportContent }}</td>
+                    <td class="report-content-cell">{{ item.reportContent }}</td>
+                    <td>{{ item.reportTime }}</td>
                     <td>{{ item.hazardLevel }}</td>
                     <td><span class="status-tag" :class="item.status === '已整改' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
                   </tr>
@@ -431,22 +419,22 @@
           </div>
         </template>
 
-        <!-- ===== 行业情况：主管单位 + 公安交警 + 企业概况（左侧） ===== -->
+        <!-- ===== 行业情况：主管单位 + 公安交警 + 日常养护单位（左侧） ===== -->
         <template v-else-if="cockpitTab === 'industry'">
         <!-- 上半部分：主管单位 + 公安交警 -->
         <div class="industry-top-group">
           <!-- 主管单位 -->
-          <div class="card dark-card stat-card-compact">
+          <div class="card dark-card stat-card-compact industry-module-card">
             <div class="card-title-row">
               <div class="card-title">主管单位</div>
             </div>
             <div class="road-stats compact">
               <div class="stat-grid">
-                <div class="stat-block">
+                <div class="stat-block" :class="{ 'indicator-active': activeIndustryModule === 'supervisor' && industryIndicatorType === 'unitCount' }" @click.stop="toggleIndustryModule('supervisor', 'unitCount')" @dblclick.stop="openSupervisorList(currentCityForMap)">
                   <div class="stat-label">单位总数</div>
                   <div class="stat-value blue">{{ industryData.supervisor.totalUnits }}<span class="stat-unit"> 个</span></div>
                 </div>
-                <div class="stat-block">
+                <div class="stat-block" :class="{ 'indicator-active': activeIndustryModule === 'supervisor' && industryIndicatorType === 'staffCount' }" @click.stop="toggleIndustryModule('supervisor', 'staffCount')" @dblclick.stop="openSupervisorStaffList(currentCityForMap)">
                   <div class="stat-label">单位总人数</div>
                   <div class="stat-value cyan">{{ industryData.supervisor.totalStaff }}<span class="stat-unit"> 人</span></div>
                 </div>
@@ -454,17 +442,17 @@
             </div>
           </div>
           <!-- 公安交警 -->
-          <div class="card dark-card stat-card-compact">
+          <div class="card dark-card stat-card-compact industry-module-card">
             <div class="card-title-row">
               <div class="card-title">公安交警</div>
             </div>
             <div class="road-stats compact">
               <div class="stat-grid">
-                <div class="stat-block">
+                <div class="stat-block" :class="{ 'indicator-active': activeIndustryModule === 'traffic' && industryIndicatorType === 'unitCount' }" @click.stop="toggleIndustryModule('traffic', 'unitCount')" @dblclick.stop="openTrafficList(currentCityForMap)">
                   <div class="stat-label">组织总数</div>
                   <div class="stat-value blue">{{ industryData.traffic.orgCount }}<span class="stat-unit"> 个</span></div>
                 </div>
-                <div class="stat-block">
+                <div class="stat-block" :class="{ 'indicator-active': activeIndustryModule === 'traffic' && industryIndicatorType === 'staffCount' }" @click.stop="toggleIndustryModule('traffic', 'staffCount')">
                   <div class="stat-label">总人数</div>
                   <div class="stat-value cyan">{{ industryData.traffic.totalStaff }}<span class="stat-unit"> 人</span></div>
                 </div>
@@ -472,52 +460,43 @@
             </div>
           </div>
         </div>
-        <!-- 下半部分：企业概况 -->
-        <div class="card dark-card enterprise-overview-card">
+        <!-- 下半部分：日常养护单位 -->
+        <div class="card dark-card stat-card-compact industry-module-card">
           <div class="card-title-row">
-            <div class="card-title">企业概况</div>
+            <div class="card-title">日常养护单位</div>
           </div>
-          <div class="enterprise-stats">
-            <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'maintenance' }" @click="toggleEnterpriseCard('maintenance')">
-              <div class="enterprise-label">日常养护单位</div>
-              <div class="enterprise-row">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num blue">{{ enterpriseOverview.maintenanceUnits }}</div>
-                  <div class="enterprise-desc">单位总数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num cyan">{{ enterpriseOverview.maintenanceStaff }}</div>
-                  <div class="enterprise-desc">从业人员总数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.maintenanceTodayInspectionStaff }}</div>
-                  <div class="enterprise-desc">今日巡检人员数</div>
+          <div class="road-stats compact">
+            <div class="stat-grid">
+              <div class="stat-block" :class="{ 'indicator-active': activeEnterpriseCard === 'maintenance' && enterpriseIndicatorType === 'unitCount' }" @click.stop="toggleEnterpriseCard('maintenance', 'unitCount')" @dblclick.stop="openMaintenanceList(currentCityForMap)">
+                <div class="stat-label">企业总数</div>
+                <div class="stat-value blue">{{ enterpriseOverview.maintenanceUnits }}<span class="stat-unit"> 个</span></div>
+              </div>
+              <div class="stat-block" :class="{ 'indicator-active': activeEnterpriseCard === 'maintenance' && enterpriseIndicatorType === 'staffCount' }" @click.stop="toggleEnterpriseCard('maintenance', 'staffCount')">
+                <div class="stat-label">从业人员总数</div>
+                <div class="stat-value cyan">{{ enterpriseOverview.maintenanceStaff }}<span class="stat-unit"> 人</span></div>
+              </div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">今日巡检人员数</div>
+                <div class="stat-value green">{{ enterpriseOverview.maintenanceTodayInspectionStaff }}<span class="stat-unit"> 人</span></div>
+              </div>
+            </div>
+            <!-- 工种分布 -->
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">工种分布</div>
+                <div class="pie-chart-container">
+                  <div id="maintenance-job-pie" style="width: 100%; height: 120px;"></div>
                 </div>
               </div>
             </div>
-            <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'testing' }" @click="toggleEnterpriseCard('testing')">
-              <div class="enterprise-label">检测单位</div>
-              <div class="enterprise-row">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num blue">{{ enterpriseOverview.testingUnits }}</div>
-                  <div class="enterprise-desc">单位总数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num cyan">{{ enterpriseOverview.testingStaff }}</div>
-                  <div class="enterprise-desc">从业人员总数</div>
-                </div>
-              </div>
-            </div>
-            <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'assessment' }" @click="toggleEnterpriseCard('assessment')">
-              <div class="enterprise-label">安全评估单位</div>
-              <div class="enterprise-row">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num blue">{{ enterpriseOverview.assessmentUnits }}</div>
-                  <div class="enterprise-desc">单位总数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num cyan">{{ enterpriseOverview.assessmentStaff }}</div>
-                  <div class="enterprise-desc">从业人员总数</div>
+            <!-- 学历分布 -->
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">学历分布</div>
+                <div class="pie-chart-container">
+                  <div id="maintenance-education-pie" style="width: 100%; height: 120px;"></div>
                 </div>
               </div>
             </div>
@@ -537,16 +516,6 @@
             <div class="stat-block">
               <div class="stat-label">道路里程</div>
               <div class="stat-value blue">1,256.8<span class="stat-unit"> km</span></div>
-            </div>
-          </div>
-          <div class="road-detail compact">
-            <div ref="statsChartRef" class="chart-small"></div>
-            <div class="road-categories">
-              <div class="cat-item" v-for="c in roadCategories" :key="c.name">
-                <span class="cat-dot" :style="{ background: c.color }"></span>
-                <span class="cat-name">{{ c.name }}</span>
-                <span class="cat-val">{{ c.value }}</span>
-              </div>
             </div>
           </div>
         </div>
@@ -578,16 +547,6 @@
               </div>
             </div>
           </div>
-          <div class="road-detail compact">
-            <div ref="bridgeStatsChartRef" class="chart-small"></div>
-            <div class="road-categories">
-              <div class="cat-item" v-for="c in bridgeCategories" :key="c.name">
-                <span class="cat-dot" :style="{ background: c.color }"></span>
-                <span class="cat-name">{{ c.name }}</span>
-                <span class="cat-val">{{ c.value }}</span>
-              </div>
-            </div>
-          </div>
         </div>
 
         <!-- 隧道概览卡片 -->
@@ -611,16 +570,9 @@
                 <div class="stat-label">人行地道</div>
                 <div class="stat-value green">38<span class="stat-unit"> 座</span></div>
               </div>
-              <div class="stat-block"></div>
-            </div>
-          </div>
-          <div class="road-detail compact">
-            <div ref="tunnelStatsChartRef" class="chart-small"></div>
-            <div class="road-categories">
-              <div class="cat-item" v-for="c in tunnelCategories" :key="c.name">
-                <span class="cat-dot" :style="{ background: c.color }"></span>
-                <span class="cat-name">{{ c.name }}</span>
-                <span class="cat-val">{{ c.value }}</span>
+              <div class="stat-block">
+                <div class="stat-label">下穿通道</div>
+                <div class="stat-value orange">52<span class="stat-unit"> 座</span></div>
               </div>
             </div>
           </div>
@@ -653,12 +605,18 @@
             </div>
           </div>
           <!-- 地图标题 -->
-          <div v-if="overviewActive && activeLayer === 'road' && !activeEnterpriseCard" class="map-title">道路概览</div>
-          <div v-if="overviewActive && activeLayer === 'bridge' && !activeEnterpriseCard" class="map-title">桥梁概览</div>
-          <div v-if="overviewActive && activeLayer === 'tunnel' && !activeEnterpriseCard" class="map-title">隧道概览</div>
-          <div v-if="overviewActive && activeEnterpriseCard === 'maintenance'" class="map-title">日常养护单位</div>
-          <div v-if="overviewActive && activeEnterpriseCard === 'testing'" class="map-title">检测单位</div>
-          <div v-if="overviewActive && activeEnterpriseCard === 'assessment'" class="map-title">安全评估单位</div>
+          <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'road' && !activeEnterpriseCard" class="map-title">道路概览</div>
+          <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'bridge' && !activeEnterpriseCard" class="map-title">桥梁概览</div>
+          <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'tunnel' && !activeEnterpriseCard" class="map-title">隧道概览</div>
+          <div v-if="cockpitTab !== 'industry' && overviewActive && activeEnterpriseCard === 'maintenance'" class="map-title">日常养护单位</div>
+          <div v-if="cockpitTab !== 'industry' && overviewActive && activeEnterpriseCard === 'testing'" class="map-title">检测单位</div>
+          <div v-if="cockpitTab !== 'industry' && overviewActive && activeEnterpriseCard === 'assessment'" class="map-title">安全评估单位</div>
+          <!-- 行业情况页地图标题 -->
+          <div v-if="cockpitTab === 'industry' && activeIndustryModule === 'supervisor' && !activeEnterpriseCard" class="map-title">主管单位</div>
+          <div v-if="cockpitTab === 'industry' && activeIndustryModule === 'traffic' && !activeEnterpriseCard" class="map-title">公安交警</div>
+          <div v-if="cockpitTab === 'industry' && activeEnterpriseCard === 'maintenance'" class="map-title">日常养护单位</div>
+          <div v-if="cockpitTab === 'industry' && activeEnterpriseCard === 'testing'" class="map-title">检测单位</div>
+          <div v-if="cockpitTab === 'industry' && activeEnterpriseCard === 'assessment'" class="map-title">安全评估单位</div>
           <div class="map-toolbar">
             <div class="map-type-toggle" @click="toggleMapType">
               <span :class="{ active: mapStyle === 'standard' }">标准地图</span>
@@ -681,13 +639,13 @@
               <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
             </div>
             <!-- 道路统计图层：静态地图+各市里程标注 -->
-            <div v-show="overviewActive && activeLayer === 'road' && roadMapMode === 'stats' && activeEnterpriseCard === null" class="static-map-container">
+            <div v-show="cockpitTab !== 'industry' && overviewActive && activeLayer === 'road' && roadMapMode === 'stats' && activeEnterpriseCard === null" class="static-map-container">
               <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
               <div class="city-mileage-overlay">
                 <div v-for="(data, cityName) in cityRoadMileage" :key="cityName" 
                      class="city-mileage-item"
                      :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
-                     @click="openCityRoadList(cityName)">
+                     @click="currentCityForMap = cityName; openCityRoadList(cityName)">
                   <div class="mileage-box">
                     <div class="mileage-value">{{ data.mileage }}<span class="mileage-unit">km</span></div>
                   </div>
@@ -696,13 +654,13 @@
               </div>
             </div>
             <!-- 桥梁统计图层：静态地图+各市数量标注 -->
-            <div v-show="overviewActive && activeLayer === 'bridge' && bridgeMapMode === 'stats' && activeEnterpriseCard === null" class="static-map-container">
+            <div v-show="cockpitTab !== 'industry' && overviewActive && activeLayer === 'bridge' && bridgeMapMode === 'stats' && activeEnterpriseCard === null" class="static-map-container">
               <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
               <div class="city-mileage-overlay">
                 <div v-for="(data, cityName) in cityBridgeCount" :key="cityName" 
                      class="city-mileage-item"
                      :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
-                     @click="openCityBridgeList(cityName)">
+                     @click="currentCityForMap = cityName; openCityBridgeList(cityName)">
                   <div class="mileage-box">
                     <div class="mileage-value">{{ data.count }}<span class="mileage-unit">座</span></div>
                   </div>
@@ -711,13 +669,13 @@
               </div>
             </div>
             <!-- 隧道统计图层：静态地图+各市数量标注 -->
-            <div v-show="overviewActive && activeLayer === 'tunnel' && tunnelMapMode === 'stats' && activeEnterpriseCard === null" class="static-map-container">
+            <div v-show="cockpitTab !== 'industry' && overviewActive && activeLayer === 'tunnel' && tunnelMapMode === 'stats' && activeEnterpriseCard === null" class="static-map-container">
               <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
               <div class="city-mileage-overlay">
                 <div v-for="(data, cityName) in cityTunnelCount" :key="cityName" 
                      class="city-mileage-item"
                      :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
-                     @click="openCityTunnelList(cityName)">
+                     @click="currentCityForMap = cityName; openCityTunnelList(cityName)">
                   <div class="mileage-box">
                     <div class="mileage-value">{{ data.count }}<span class="mileage-unit">座</span></div>
                   </div>
@@ -726,13 +684,13 @@
               </div>
             </div>
             <!-- 日常养护单位图层：静态地图+各市数量标注 -->
-            <div v-show="overviewActive && activeEnterpriseCard === 'maintenance'" class="static-map-container">
+            <div v-show="cockpitTab !== 'industry' && overviewActive && activeEnterpriseCard === 'maintenance'" class="static-map-container">
               <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
               <div class="city-mileage-overlay">
                 <div v-for="(data, cityName) in cityMaintenanceCount" :key="cityName" 
                      class="city-mileage-item"
                      :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
-                     @click="openMaintenanceList(cityName)">
+                     @click="currentCityForMap = cityName; openMaintenanceList(cityName)">
                   <div class="mileage-box">
                     <div class="mileage-value">{{ data.count }}<span class="mileage-unit">个</span></div>
                   </div>
@@ -741,13 +699,13 @@
               </div>
             </div>
             <!-- 检测单位图层：静态地图+各市数量标注 -->
-            <div v-show="overviewActive && activeEnterpriseCard === 'testing'" class="static-map-container">
+            <div v-show="cockpitTab !== 'industry' && overviewActive && activeEnterpriseCard === 'testing'" class="static-map-container">
               <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
               <div class="city-mileage-overlay">
                 <div v-for="(data, cityName) in cityTestingCount" :key="cityName" 
                      class="city-mileage-item"
                      :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
-                     @click="openTestingList(cityName)">
+                     @click="currentCityForMap = cityName; openTestingList(cityName)">
                   <div class="mileage-box">
                     <div class="mileage-value">{{ data.count }}<span class="mileage-unit">个</span></div>
                   </div>
@@ -756,13 +714,164 @@
               </div>
             </div>
             <!-- 安全评估单位图层：静态地图+各市数量标注 -->
-            <div v-show="overviewActive && activeEnterpriseCard === 'assessment'" class="static-map-container">
+            <div v-show="cockpitTab !== 'industry' && overviewActive && activeEnterpriseCard === 'assessment'" class="static-map-container">
               <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
               <div class="city-mileage-overlay">
                 <div v-for="(data, cityName) in cityAssessmentCount" :key="cityName" 
                      class="city-mileage-item"
                      :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
-                     @click="openAssessmentList(cityName)">
+                     @click="currentCityForMap = cityName; openAssessmentList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">个</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 主管单位图层：静态地图+各市人数标注 -->
+            <div v-show="cockpitTab === 'industry' && activeIndustryModule === 'supervisor' && industryIndicatorType === 'staffCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in citySupervisorStaff" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openSupervisorStaffList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">人</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 主管单位图层：静态地图+各市单位数量标注 -->
+            <div v-show="cockpitTab === 'industry' && activeIndustryModule === 'supervisor' && industryIndicatorType === 'unitCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in citySupervisorCount" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openSupervisorList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">个</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 公安交警图层：静态地图+各市人数标注 -->
+            <div v-show="cockpitTab === 'industry' && activeIndustryModule === 'traffic' && industryIndicatorType === 'staffCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in cityTrafficStaff" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openTrafficStaffList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">人</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 公安交警图层：静态地图+各市单位数量标注 -->
+            <div v-show="cockpitTab === 'industry' && activeIndustryModule === 'traffic' && industryIndicatorType === 'unitCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in cityTrafficCount" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openTrafficList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">个</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 日常养护单位图层：静态地图+各市人数标注 -->
+            <!-- 行业情况页 - 日常养护单位图层：静态地图+各市人员数量标注 -->
+            <div v-show="cockpitTab === 'industry' && activeEnterpriseCard === 'maintenance' && enterpriseIndicatorType === 'staffCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in cityMaintenanceStaff" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openMaintenanceStaffList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">人</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 日常养护单位图层：静态地图+各市企业数量标注 -->
+            <div v-show="cockpitTab === 'industry' && activeEnterpriseCard === 'maintenance' && enterpriseIndicatorType === 'unitCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in cityMaintenanceCount" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openMaintenanceList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">个</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 检测单位图层：静态地图+各市人员数量标注 -->
+            <div v-show="cockpitTab === 'industry' && activeEnterpriseCard === 'testing' && enterpriseIndicatorType === 'staffCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in cityTestingStaff" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openTestingStaffList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">人</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 检测单位图层：静态地图+各市企业数量标注 -->
+            <div v-show="cockpitTab === 'industry' && activeEnterpriseCard === 'testing' && enterpriseIndicatorType === 'unitCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in cityTestingCount" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openTestingList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">个</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 安全评估单位图层：静态地图+各市人员数量标注 -->
+            <div v-show="cockpitTab === 'industry' && activeEnterpriseCard === 'assessment' && enterpriseIndicatorType === 'staffCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in cityAssessmentStaff" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openAssessmentStaffList(cityName)">
+                  <div class="mileage-box">
+                    <div class="mileage-value">{{ data.count }}<span class="mileage-unit">人</span></div>
+                  </div>
+                  <div class="city-label">{{ cityName.replace('市', '') }}</div>
+                </div>
+              </div>
+            </div>
+            <!-- 行业情况页 - 安全评估单位图层：静态地图+各市企业数量标注 -->
+            <div v-show="cockpitTab === 'industry' && activeEnterpriseCard === 'assessment' && enterpriseIndicatorType === 'unitCount'" class="static-map-container">
+              <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
+              <div class="city-mileage-overlay">
+                <div v-for="(data, cityName) in cityAssessmentCount" :key="cityName" 
+                     class="city-mileage-item"
+                     :style="{ left: getCityPosition(cityName).x + '%', top: getCityPosition(cityName).y + '%' }"
+                     @click="currentCityForMap = cityName; openAssessmentList(cityName)">
                   <div class="mileage-box">
                     <div class="mileage-value">{{ data.count }}<span class="mileage-unit">个</span></div>
                   </div>
@@ -774,22 +883,39 @@
             <div v-show="cockpitTab !== 'trend' && !(overviewActive && ((activeLayer === 'road' && roadMapMode === 'stats') || (activeLayer === 'bridge' && bridgeMapMode === 'stats') || (activeLayer === 'tunnel' && tunnelMapMode === 'stats') || activeEnterpriseCard !== null))" ref="overviewMapRef" class="amap-container"></div>
           </div>
           <!-- 道路统计/路网分布图层切换按钮 -->
-          <div v-if="overviewActive && activeLayer === 'road' && !activeEnterpriseCard" class="road-mode-toggle-below">
+          <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'road' && !activeEnterpriseCard" class="road-mode-toggle-below">
             <span class="mode-btn" :class="{ active: roadMapMode === 'stats' }" @click="switchRoadMapMode('stats')">道路统计</span>
             <span class="mode-btn" :class="{ active: roadMapMode === 'network' }" @click="switchRoadMapMode('network')">路网分布</span>
           </div>
           <!-- 桥梁统计/桥梁分布图层切换按钮 -->
-          <div v-if="overviewActive && activeLayer === 'bridge' && !activeEnterpriseCard" class="road-mode-toggle-below">
+          <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'bridge' && !activeEnterpriseCard" class="road-mode-toggle-below">
             <span class="mode-btn" :class="{ active: bridgeMapMode === 'stats' }" @click="switchBridgeMapMode('stats')">桥梁统计</span>
             <span class="mode-btn" :class="{ active: bridgeMapMode === 'network' }" @click="switchBridgeMapMode('network')">桥梁分布</span>
           </div>
           <!-- 隧道统计/隧道分布图层切换按钮 -->
-          <div v-if="overviewActive && activeLayer === 'tunnel' && !activeEnterpriseCard" class="road-mode-toggle-below">
+          <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'tunnel' && !activeEnterpriseCard" class="road-mode-toggle-below">
             <span class="mode-btn" :class="{ active: tunnelMapMode === 'stats' }" @click="switchTunnelMapMode('stats')">隧道统计</span>
             <span class="mode-btn" :class="{ active: tunnelMapMode === 'network' }" @click="switchTunnelMapMode('network')">隧道分布</span>
           </div>
+          <!-- 类型圆环图卡片条 -->
+          <div v-if="cockpitTab !== 'industry' && overviewActive && !activeEnterpriseCard" class="ring-card-strip">
+            <div class="ring-card-item" v-for="c in currentCategories" :key="c.name">
+              <div class="ring-card-ring">
+                <svg viewBox="0 0 80 80" width="60" height="60">
+                  <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
+                  <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
+                    :stroke-dasharray="getRingDasharray(c, currentCategories)"
+                    transform="rotate(-90 40 40)"
+                    stroke-linecap="round"/>
+                </svg>
+                <div class="ring-card-percent">{{ getRingPercent(c, currentCategories) }}%</div>
+              </div>
+              <div class="ring-card-name">{{ c.name }}</div>
+              <div class="ring-card-value">{{ c.value }}</div>
+            </div>
+          </div>
           <!-- 底部图例控制面板 -->
-          <div v-show="!(overviewActive && ((activeLayer === 'road' && roadMapMode === 'stats') || (activeLayer === 'bridge' && bridgeMapMode === 'stats') || (activeLayer === 'tunnel' && tunnelMapMode === 'stats') || activeEnterpriseCard !== null))" class="map-legend">
+          <div v-show="cockpitTab !== 'industry' && !(overviewActive && ((activeLayer === 'road' && roadMapMode === 'stats') || (activeLayer === 'bridge' && bridgeMapMode === 'stats') || (activeLayer === 'tunnel' && tunnelMapMode === 'stats') || activeEnterpriseCard !== null))" class="map-legend">
             <!-- 左侧：图例项（带复选框） - 仅分布图层显示 -->
             <div v-if="(activeLayer === 'road' && roadMapMode === 'network') || (activeLayer === 'bridge' && bridgeMapMode === 'network') || (activeLayer === 'tunnel' && tunnelMapMode === 'network')" class="legend-checkbox-panel">
               <label class="checkbox-item" v-for="rt in currentTypeLegend" :key="rt.key">
@@ -979,97 +1105,142 @@
           </div>
         </template>
 
-        <!-- ===== 行业概况：主管单位 + 公安交警 + 企业概况（仅行业概况页右侧显示） ===== -->
-        <template v-else-if="cockpitTab === 'overview'">
-        <!-- 主管单位 -->
-        <div class="card dark-card stat-card-compact">
+        <!-- ===== 行业情况：检测单位 + 安全评估单位（仅行业情况页右侧显示） ===== -->
+        <template v-else-if="cockpitTab === 'industry'">
+        <!-- 检测单位 -->
+        <div class="card dark-card stat-card-compact industry-module-card">
           <div class="card-title-row">
-            <div class="card-title">主管单位</div>
+            <div class="card-title">检测单位</div>
           </div>
           <div class="road-stats compact">
+            <!-- 第一行：企业总数 + 建设工程质量检验检测资质企业数 -->
             <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">单位总数</div>
-                <div class="stat-value blue">{{ industryData.supervisor.totalUnits }}<span class="stat-unit"> 个</span></div>
+              <div class="stat-block" :class="{ 'indicator-active': activeEnterpriseCard === 'testing' && enterpriseIndicatorType === 'unitCount' }" @click.stop="toggleEnterpriseCard('testing', 'unitCount')" @dblclick.stop="openTestingList(currentCityForMap)">
+                <div class="stat-label">企业总数</div>
+                <div class="stat-value blue">{{ enterpriseOverview.testingUnits }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">单位总人数</div>
-                <div class="stat-value cyan">{{ industryData.supervisor.totalStaff }}<span class="stat-unit"> 人</span></div>
+                <div class="stat-label">建设工程质量检验检测资质企业数</div>
+                <div class="stat-value yellow">{{ enterpriseOverview.testingQualificationCount }}<span class="stat-unit"> 个</span></div>
+              </div>
+            </div>
+            <!-- 从业人员总数（单独一行） -->
+            <div class="stat-grid">
+              <div class="stat-block" :class="{ 'indicator-active': activeEnterpriseCard === 'testing' && enterpriseIndicatorType === 'staffCount' }" @click.stop="toggleEnterpriseCard('testing', 'staffCount')">
+                <div class="stat-label">从业人员总数</div>
+                <div class="stat-value cyan">{{ enterpriseOverview.testingStaff }}<span class="stat-unit"> 人</span></div>
+              </div>
+            </div>
+            <!-- 高级职称、中级职称 -->
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">高级职称人员数</div>
+                <div class="stat-value green">{{ enterpriseOverview.testingSeniorTitleCount }}<span class="stat-unit"> 人</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">中级职称人员数</div>
+                <div class="stat-value yellow">{{ enterpriseOverview.testingIntermediateTitleCount }}<span class="stat-unit"> 人</span></div>
               </div>
             </div>
           </div>
         </div>
-        <!-- 公安交警 -->
-        <div class="card dark-card stat-card-compact">
+        <!-- 安全评估单位 -->
+        <div class="card dark-card stat-card-compact industry-module-card">
           <div class="card-title-row">
-            <div class="card-title">公安交警</div>
+            <div class="card-title">安全评估单位</div>
           </div>
           <div class="road-stats compact">
+            <!-- 第一行：企业总数（单独一行） -->
+            <div class="stat-grid">
+              <div class="stat-block" :class="{ 'indicator-active': activeEnterpriseCard === 'assessment' && enterpriseIndicatorType === 'unitCount' }" @click.stop="toggleEnterpriseCard('assessment', 'unitCount')" @dblclick.stop="openAssessmentList(currentCityForMap)">
+                <div class="stat-label">企业总数</div>
+                <div class="stat-value blue">{{ enterpriseOverview.assessmentUnits }}<span class="stat-unit"> 个</span></div>
+              </div>
+            </div>
+            <!-- 第二行：资质类指标（第一排） -->
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">组织总数</div>
-                <div class="stat-value blue">{{ industryData.traffic.orgCount }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">市政行业（道路工程）专业设计资质企业数</div>
+                <div class="stat-value yellow">{{ enterpriseOverview.roadEngineeringDesignQualification }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">总人数</div>
-                <div class="stat-value cyan">{{ industryData.traffic.totalStaff }}<span class="stat-unit"> 人</span></div>
+                <div class="stat-label">市政行业（桥梁工程）专业设计资质企业数</div>
+                <div class="stat-value orange">{{ enterpriseOverview.bridgeEngineeringDesignQualification }}<span class="stat-unit"> 个</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">市政行业（城市隧道工程）专业设计资质企业数</div>
+                <div class="stat-value green">{{ enterpriseOverview.tunnelEngineeringDesignQualification }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
-          </div>
-        </div>
-        <!-- 企业概况 -->
-        <div class="card dark-card enterprise-overview-card">
-          <div class="card-title-row">
-            <div class="card-title">企业概况</div>
-          </div>
-          <div class="enterprise-stats">
-            <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'maintenance' }" @click="toggleEnterpriseCard('maintenance')">
-              <div class="enterprise-label">日常养护单位</div>
-              <div class="enterprise-row">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num blue">{{ enterpriseOverview.maintenanceUnits }}</div>
-                  <div class="enterprise-desc">单位总数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num cyan">{{ enterpriseOverview.maintenanceStaff }}</div>
-                  <div class="enterprise-desc">从业人员总数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num green">{{ enterpriseOverview.maintenanceTodayInspectionStaff }}</div>
-                  <div class="enterprise-desc">今日巡检人员数</div>
-                </div>
+            <!-- 第三行：资质类指标（第二排） -->
+            <div class="stat-grid stat-grid-centered">
+              <div class="stat-block">
+                <div class="stat-label">市政行业设计资质企业数</div>
+                <div class="stat-value blue">{{ enterpriseOverview.municipalDesignQualification }}<span class="stat-unit"> 个</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">工程设计综合资质企业数</div>
+                <div class="stat-value purple">{{ enterpriseOverview.comprehensiveEngineeringDesignQualification }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
-            <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'testing' }" @click="toggleEnterpriseCard('testing')">
-              <div class="enterprise-label">检测单位</div>
-              <div class="enterprise-row">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num blue">{{ enterpriseOverview.testingUnits }}</div>
-                  <div class="enterprise-desc">单位总数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num cyan">{{ enterpriseOverview.testingStaff }}</div>
-                  <div class="enterprise-desc">从业人员总数</div>
-                </div>
+            <!-- 第三行：从业人员总数（单独一行） -->
+            <div class="stat-grid">
+              <div class="stat-block" :class="{ 'indicator-active': activeEnterpriseCard === 'assessment' && enterpriseIndicatorType === 'staffCount' }" @click.stop="toggleEnterpriseCard('assessment', 'staffCount')">
+                <div class="stat-label">从业人员总数</div>
+                <div class="stat-value cyan">{{ enterpriseOverview.assessmentStaff }}<span class="stat-unit"> 人</span></div>
               </div>
             </div>
-            <div class="enterprise-item" :class="{ 'enterprise-active': activeEnterpriseCard === 'assessment' }" @click="toggleEnterpriseCard('assessment')">
-              <div class="enterprise-label">安全评估单位</div>
-              <div class="enterprise-row">
-                <div class="enterprise-stat">
-                  <div class="enterprise-num blue">{{ enterpriseOverview.assessmentUnits }}</div>
-                  <div class="enterprise-desc">单位总数</div>
-                </div>
-                <div class="enterprise-stat">
-                  <div class="enterprise-num cyan">{{ enterpriseOverview.assessmentStaff }}</div>
-                  <div class="enterprise-desc">从业人员总数</div>
-                </div>
+            <!-- 第四行：人员资质类指标 -->
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">注册土木工程师（道路工程或岩土工程）职业资格证书人员数</div>
+                <div class="stat-value blue">{{ enterpriseOverview.civilEngineerCount }}<span class="stat-unit"> 人</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">注册结构工程师职业资格证书人员数</div>
+                <div class="stat-value cyan">{{ enterpriseOverview.structuralEngineerCount }}<span class="stat-unit"> 人</span></div>
+              </div>
+            </div>
+            <!-- 第五行：职称类指标 -->
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">道桥隧类专业高级职称人员数</div>
+                <div class="stat-value green">{{ enterpriseOverview.seniorTitleCount }}<span class="stat-unit"> 人</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">桥隧类专业中级职称人员数</div>
+                <div class="stat-value yellow">{{ enterpriseOverview.intermediateTitleCount }}<span class="stat-unit"> 人</span></div>
               </div>
             </div>
           </div>
         </div>
         </template>
         <template v-else-if="cockpitTab === 'facility'">
+          <!-- 地市综合排名 -->
+          <div class="card dark-card stat-card-compact city-rank-card">
+            <div class="card-title-row">
+              <div class="card-title">地市综合排名</div>
+            </div>
+            <div class="city-rank-tabs">
+              <span class="rank-tab" :class="{ active: cityRankIndicator === 'perCapitaRoadArea' }" @click="cityRankIndicator = 'perCapitaRoadArea'">人均城市道路面积</span>
+              <span class="rank-tab" :class="{ active: cityRankIndicator === 'networkDensity' }" @click="cityRankIndicator = 'networkDensity'">建成区路网密度</span>
+              <span class="rank-tab" :class="{ active: cityRankIndicator === 'roadAreaRate' }" @click="cityRankIndicator = 'roadAreaRate'">建成区道路面积率</span>
+              <span class="rank-tab" :class="{ active: cityRankIndicator === 'roadLength' }" @click="cityRankIndicator = 'roadLength'">建成区道路长度</span>
+              <span class="rank-tab" :class="{ active: cityRankIndicator === 'roadArea' }" @click="cityRankIndicator = 'roadArea'">道路面积</span>
+              <span class="rank-tab" :class="{ active: cityRankIndicator === 'sidewalkArea' }" @click="cityRankIndicator = 'sidewalkArea'">人行道面积</span>
+              <span class="rank-tab" :class="{ active: cityRankIndicator === 'builtRoadArea' }" @click="cityRankIndicator = 'builtRoadArea'">建成区道路面积</span>
+            </div>
+            <div class="city-rank-chart">
+              <div v-for="(item, idx) in filteredCityRankData" :key="idx" class="rank-bar-item">
+                <span class="rank-index" :class="{ top3: idx < 3 }">{{ idx + 1 }}</span>
+                <span class="city-name">{{ item.city }}</span>
+                <div class="bar-container">
+                  <div class="bar-fill" :style="{ width: getCityRankBarWidth(item.value) + '%' }"></div>
+                </div>
+                <span class="bar-value">{{ item.display }}</span>
+              </div>
+            </div>
+          </div>
         </template>
       </div>
     </div>
@@ -1470,24 +1641,25 @@
     <div class="cockpit-body emergency-body" v-show="cockpitTab === 'emergency'">
       <!-- 左侧面板：应急基地 + 应急演练统计 -->
       <div class="panel panel-left">
-        <!-- 应急基地 -->
+        <!-- 应急情况 -->
         <div class="card dark-card stat-card-compact">
           <div class="card-title-row">
-            <div class="card-title">应急基地</div>
+            <div class="card-title">应急情况</div>
+            <a-button type="link" size="small" class="detail-link-btn" @click="emergencyDetailVisible = true">查看详情</a-button>
           </div>
-          <div class="emergency-base-search">
-            <a-input v-model:value="emergencyBaseSearch" placeholder="请输入查询内容..." size="small" allow-clear>
-              <template #prefix><SearchOutlined /></template>
-            </a-input>
-          </div>
-          <div class="emergency-base-table">
-            <a-table :columns="emergencyBaseColumns" :data-source="filteredEmergencyBases" :pagination="false" size="small" bordered>
-              <template #bodyCell="{ column, record, index }">
-                <template v-if="column.key === 'index'">
-                  {{ index + 1 }}
-                </template>
-              </template>
-            </a-table>
+          <div class="emergency-indicator-grid">
+            <div class="emergency-indicator-item">
+              <div class="ei-value blue">{{ emergencyBases.length }}</div>
+              <div class="ei-label">基地数</div>
+            </div>
+            <div class="emergency-indicator-item">
+              <div class="ei-value cyan">{{ emergencyPersonnelTotal }}</div>
+              <div class="ei-label">应急人员数</div>
+            </div>
+            <div class="emergency-indicator-item">
+              <div class="ei-value green">{{ emergencyEquipmentTotal }}</div>
+              <div class="ei-label">应急设备数</div>
+            </div>
           </div>
         </div>
 
@@ -1753,6 +1925,33 @@
           <a-button @click="caseAddVisible = false">取消</a-button>
           <a-button type="primary" @click="handleSaveCase">保存</a-button>
         </div>
+      </div>
+    </a-modal>
+
+    <!-- 应急情况详情弹窗 -->
+    <a-modal v-model:open="emergencyDetailVisible" title="应急情况详情" :footer="null" width="900px" centered wrap-class-name="case-detail-modal">
+      <div class="emergency-detail-filters">
+        <a-form layout="inline" :model="emergencyDetailFilters" style="margin-bottom: 12px;">
+          <a-form-item label="归属地区">
+            <a-select v-model:value="emergencyDetailFilters.region" placeholder="请选择" allow-clear style="width: 180px">
+              <a-select-option value="">全部</a-select-option>
+              <a-select-option value="杭州市-拱墅区">杭州市-拱墅区</a-select-option>
+              <a-select-option value="杭州市-市本级">杭州市-市本级</a-select-option>
+            </a-select>
+          </a-form-item>
+          <a-form-item label="基地名称">
+            <a-input v-model:value="emergencyDetailFilters.name" placeholder="请输入基地名称" allow-clear style="width: 200px" />
+          </a-form-item>
+        </a-form>
+      </div>
+      <div class="emergency-detail-table">
+        <a-table :columns="emergencyDetailColumns" :data-source="filteredEmergencyBases" :pagination="false" size="small" bordered>
+          <template #bodyCell="{ column, record, index }">
+            <template v-if="column.key === 'index'">
+              {{ index + 1 }}
+            </template>
+          </template>
+        </a-table>
       </div>
     </a-modal>
 
@@ -5567,6 +5766,62 @@
       </div>
     </a-modal>
 
+    <!-- ===== 主管单位人员列表弹窗 ===== -->
+    <a-modal v-model:open="showSupervisorStaffModal" :title="`${currentCityForSupervisorStaff}主管单位人员列表`" width="1400px" :footer="null" class="dark-modal supervisor-staff-modal">
+      <div class="supervisor-staff-table-wrapper">
+        <a-table 
+          :columns="supervisorStaffColumns" 
+          :data-source="supervisorStaffList" 
+          :pagination="{ pageSize: 10, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }"
+          row-key="index"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'phone'">
+              <span>{{ record.phone || '-' }}</span>
+            </template>
+          </template>
+        </a-table>
+      </div>
+    </a-modal>
+
+    <!-- ===== 公安交警人员列表弹窗 ===== -->
+    <a-modal v-model:open="showTrafficStaffModal" :title="`${currentCityForTrafficStaff}公安交警人员列表`" width="1400px" :footer="null" class="dark-modal supervisor-staff-modal">
+      <div class="supervisor-staff-table-wrapper">
+        <a-table 
+          :columns="trafficStaffColumns" 
+          :data-source="trafficStaffList" 
+          :pagination="{ pageSize: 10, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }"
+          row-key="index"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'phone'">
+              <span>{{ record.phone || '-' }}</span>
+            </template>
+          </template>
+        </a-table>
+      </div>
+    </a-modal>
+
+    <!-- ===== 主管单位列表弹窗 ===== -->
+    <a-modal v-model:open="showSupervisorListModal" :title="`${currentCityForSupervisor}主管单位列表`" width="1200px" :footer="null" class="dark-modal enterprise-list-modal">
+      <a-table 
+        :columns="supervisorColumns" 
+        :data-source="supervisorList" 
+        :pagination="{ pageSize: 10, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }"
+        row-key="index"
+      />
+    </a-modal>
+
+    <!-- ===== 公安交警列表弹窗 ===== -->
+    <a-modal v-model:open="showTrafficListModal" :title="`${currentCityForTraffic}公安交警组织列表`" width="1200px" :footer="null" class="dark-modal enterprise-list-modal">
+      <a-table 
+        :columns="trafficColumns" 
+        :data-source="trafficList" 
+        :pagination="{ pageSize: 10, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }"
+        row-key="index"
+      />
+    </a-modal>
+
     <!-- ===== 日常养护单位列表弹窗 ===== -->
     <a-modal v-model:open="showMaintenanceListModal" :title="`${currentCityForEnterprise.replace('市','')}日常养护单位列表`" width="1400px" :footer="null" class="dark-modal enterprise-list-modal">
       <a-table :columns="maintenanceColumns" :data-source="filteredMaintenanceList" :pagination="false" row-key="creditCode" :scroll="{ x: 1315 }">
@@ -5610,6 +5865,84 @@
           </template>
         </template>
       </a-table>
+    </a-modal>
+
+    <!-- ===== 日常养护单位从业人员列表弹窗 ===== -->
+    <a-modal v-model:open="showMaintenanceStaffModal" :title="`${currentCityForMaintenanceStaff}日常养护单位从业人员列表`" width="1400px" :footer="null" class="dark-modal enterprise-staff-modal">
+      <div class="enterprise-staff-table-wrapper">
+        <a-table 
+          :columns="maintenanceStaffColumns" 
+          :data-source="maintenanceStaffList" 
+          :pagination="{ pageSize: 10, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }"
+          row-key="index"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'phone'">
+              <span>{{ record.phone || '-' }}</span>
+            </template>
+          </template>
+        </a-table>
+      </div>
+    </a-modal>
+
+    <!-- ===== 检测单位从业人员列表弹窗 ===== -->
+    <a-modal v-model:open="showTestingStaffModal" :title="`${currentCityForTestingStaff}检测单位从业人员列表`" width="100%" :footer="null" class="dark-modal enterprise-staff-modal">
+      <div class="enterprise-staff-table-wrapper">
+        <a-table 
+          :columns="testingStaffColumns" 
+          :data-source="testingStaffList" 
+          :pagination="{ pageSize: 10, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }"
+          row-key="index"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'phone'">
+              <span>{{ record.phone || '-' }}</span>
+            </template>
+            <template v-else-if="column.key === 'titleAction'">
+              <a class="action-link">查看</a>
+            </template>
+            <template v-else-if="column.key === 'certAction'">
+              <a class="action-link">查看</a>
+            </template>
+            <template v-else-if="column.key === 'titleStatus'">
+              <span :class="record.titleStatus === '未过期' ? 'status-valid' : 'status-expired'">{{ record.titleStatus || '-' }}</span>
+            </template>
+            <template v-else-if="column.key === 'certStatus'">
+              <span :class="record.certStatus === '未过期' ? 'status-valid' : 'status-expired'">{{ record.certStatus }}</span>
+            </template>
+          </template>
+        </a-table>
+      </div>
+    </a-modal>
+
+    <!-- ===== 安全评估单位从业人员列表弹窗 ===== -->
+    <a-modal v-model:open="showAssessmentStaffModal" :title="`${currentCityForAssessmentStaff}安全评估单位从业人员列表`" width="100%" :footer="null" class="dark-modal enterprise-staff-modal">
+      <div class="enterprise-staff-table-wrapper">
+        <a-table 
+          :columns="assessmentStaffColumns" 
+          :data-source="assessmentStaffList" 
+          :pagination="{ pageSize: 10, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }"
+          row-key="index"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'phone'">
+              <span>{{ record.phone || '-' }}</span>
+            </template>
+            <template v-else-if="column.key === 'titleAction'">
+              <a class="action-link">查看</a>
+            </template>
+            <template v-else-if="column.key === 'certAction'">
+              <a class="action-link">查看</a>
+            </template>
+            <template v-else-if="column.key === 'titleStatus'">
+              <span :class="record.titleStatus === '未过期' ? 'status-valid' : 'status-expired'">{{ record.titleStatus || '-' }}</span>
+            </template>
+            <template v-else-if="column.key === 'certStatus'">
+              <span :class="record.certStatus === '未过期' ? 'status-valid' : 'status-expired'">{{ record.certStatus }}</span>
+            </template>
+          </template>
+        </a-table>
+      </div>
     </a-modal>
 
     <!-- ===== 日常养护单位查看详情弹窗 ===== -->
@@ -6279,10 +6612,24 @@ const enterpriseOverview = {
   testingStaff: 860,
   testingVerifiedUnits: 38,  // 四库一平台已校验单位数
   testingVerifiedStaff: 720,  // 四库一平台已校验人数
+  testingQualificationCount: 35,  // 建设工程质量检验检测资质企业数
+  testingSeniorTitleCount: 120,  // 高级职称人员数
+  testingIntermediateTitleCount: 280,  // 中级职称人员数
   assessmentUnits: 32,
   assessmentStaff: 520,
   assessmentVerifiedUnits: 28,  // 四库一平台已校验单位数
   assessmentVerifiedStaff: 456,  // 四库一平台已校验人员数
+  assessmentTodayAssessmentStaff: 15,  // 今日评估人员数
+  roadBridgeTunnelDesignQualification: 18,  // 拥有市政行业（道路工程/桥梁工程/城市隧道工程）专业设计资质企业数
+  roadEngineeringDesignQualification: 6,  // 拥有市政行业（道路工程）专业设计资质企业数
+  bridgeEngineeringDesignQualification: 7,  // 拥有市政行业（桥梁工程）专业设计资质企业数
+  tunnelEngineeringDesignQualification: 5,  // 拥有市政行业（城市隧道工程）专业设计资质企业数
+  municipalDesignQualification: 25,  // 拥有市政行业设计资质企业数
+  comprehensiveEngineeringDesignQualification: 8,  // 拥有工程设计综合资质企业数
+  civilEngineerCount: 156,  // 注册土木工程师（道路工程或岩土工程）人员数
+  structuralEngineerCount: 89,  // 注册结构工程师执业资格证书人员数
+  seniorTitleCount: 234,  // 桥隧类专业高级职称人员数
+  intermediateTitleCount: 412,  // 桥隧类专业中级职称人员数
 }
 
 // 行业情况页 - 主管单位 & 公安交警数据
@@ -6297,14 +6644,114 @@ const industryData = {
   },
 }
 
+// 行业情况页当前选中的模块（默认主管单位）
+const activeIndustryModule = ref<'supervisor' | 'traffic'>('supervisor')
+
+// 行业情况页当前显示的指标类型（unitCount: 单位数量, staffCount: 人员数量）
+const industryIndicatorType = ref<'unitCount' | 'staffCount'>('staffCount')
+
+// 当前地图选中的城市（用于双击打开列表弹窗）
+const currentCityForMap = ref('')
+
+// 切换行业情况模块选中状态（同时清除企业模块高亮）
+// module: 'supervisor' | 'traffic'
+// indicatorType: 'unitCount' | 'staffCount' - 控制地图显示单位数量还是人员数量
+function toggleIndustryModule(module: 'supervisor' | 'traffic', indicatorType?: 'unitCount' | 'staffCount') {
+  activeEnterpriseCard.value = null  // 清除企业模块高亮
+  
+  // 如果传入了indicatorType，更新指标类型
+  if (indicatorType) {
+    industryIndicatorType.value = indicatorType
+  }
+  
+  // 再次点击同一个模块则取消选中
+  if (activeIndustryModule.value === module) {
+    activeIndustryModule.value = null as any
+  } else {
+    activeIndustryModule.value = module
+  }
+}
+
+// 主管单位人员列表弹窗状态
+const showSupervisorStaffModal = ref(false)
+const currentCityForSupervisorStaff = ref('')
+const supervisorStaffList = ref<any[]>([])
+
+// 主管单位列表弹窗状态
+const showSupervisorListModal = ref(false)
+const currentCityForSupervisor = ref('')
+const supervisorList = ref<any[]>([])
+
+// 公安交警列表弹窗状态
+const showTrafficListModal = ref(false)
+const currentCityForTraffic = ref('')
+const trafficList = ref<any[]>([])
+
+// 公安交警人员列表弹窗状态
+const showTrafficStaffModal = ref(false)
+const currentCityForTrafficStaff = ref('')
+const trafficStaffList = ref<any[]>([])
+
 // 当前选中的企业模块
 const activeEnterpriseCard = ref<'maintenance' | 'testing' | 'assessment' | null>(null)
 
-// 切换企业模块选中状态（同时清除设施卡片高亮）
-function toggleEnterpriseCard(card: 'maintenance' | 'testing' | 'assessment') {
-  // 直接设置选中的企业模块，不清除设施卡片高亮
+// 企业模块当前显示的指标类型（unitCount: 单位数量, staffCount: 人员数量）
+const enterpriseIndicatorType = ref<'unitCount' | 'staffCount'>('staffCount')
+
+// 切换企业模块选中状态（同时清除行业模块高亮和设施卡片）
+// card: 'maintenance' | 'testing' | 'assessment'
+// indicatorType: 'unitCount' | 'staffCount' - 控制地图显示单位数量还是人员数量
+function toggleEnterpriseCard(card: 'maintenance' | 'testing' | 'assessment', indicatorType?: 'unitCount' | 'staffCount') {
   activeFacilityCard.value = null  // 先清除设施卡片
-  activeEnterpriseCard.value = card  // 再设置企业模块
+  activeIndustryModule.value = null as any  // 清除行业模块高亮
+  
+  // 如果传入了indicatorType，更新指标类型
+  if (indicatorType) {
+    enterpriseIndicatorType.value = indicatorType
+  }
+  
+  // 再次点击同一个模块则取消选中
+  if (activeEnterpriseCard.value === card) {
+    activeEnterpriseCard.value = null
+  } else {
+    activeEnterpriseCard.value = card  // 设置企业模块
+  }
+}
+
+// 打开主管单位人员列表弹窗
+function openSupervisorStaffList(cityName: string) {
+  currentCityForSupervisorStaff.value = cityName
+  // 根据城市筛选人员数据
+  const cityKey = cityName.replace('市', '')
+  supervisorStaffList.value = generateMockSupervisorStaff(cityKey)
+  showSupervisorStaffModal.value = true
+}
+
+// 打开主管单位列表弹窗
+function openSupervisorList(cityName: string) {
+  currentCityForSupervisor.value = cityName
+  // 根据城市筛选主管单位数据
+  const cityKey = cityName.replace('市', '')
+  supervisorList.value = generateMockSupervisorUnits(cityKey)
+  showSupervisorListModal.value = true
+}
+
+// 打开公安交警列表弹窗
+function openTrafficList(cityName: string) {
+  currentCityForTraffic.value = cityName
+  // 根据城市筛选公安交警数据
+  const cityKey = cityName.replace('市', '')
+  trafficList.value = generateMockTrafficOrgs(cityKey)
+  showTrafficListModal.value = true
+}
+
+// 打开公安交警人员列表弹窗
+function openTrafficStaffList(cityName: string) {
+  currentCityForTrafficStaff.value = cityName
+  // 根据城市筛选公安交警人员数据
+  const cityKey = cityName.replace('市', '')
+  trafficStaffList.value = generateMockTrafficStaff(cityKey)
+  showTrafficStaffModal.value = true
 }
 
 // 打开企业单位列表弹窗
@@ -6326,6 +6773,34 @@ function openAssessmentList(cityName: string) {
   showAssessmentListModal.value = true
 }
 
+// 打开企业模块从业人员列表弹窗
+function openMaintenanceStaffList(cityName: string) {
+  currentCityForMaintenanceStaff.value = cityName
+  const cityKey = cityName.replace('市', '')
+  maintenanceStaffList.value = generateMockMaintenanceStaff(cityKey)
+  showMaintenanceStaffModal.value = true
+}
+
+function openTestingStaffList(cityName: string) {
+  currentCityForTestingStaff.value = cityName
+  const cityKey = cityName.replace('市', '')
+  testingStaffList.value = generateMockTestingStaff(cityKey).map((item, index) => ({
+    ...item,
+    titleStatus: index % 3 === 1 ? '已过期' : '未过期',
+  }))
+  showTestingStaffModal.value = true
+}
+
+function openAssessmentStaffList(cityName: string) {
+  currentCityForAssessmentStaff.value = cityName
+  const cityKey = cityName.replace('市', '')
+  assessmentStaffList.value = generateMockAssessmentStaff(cityKey).map((item, index) => ({
+    ...item,
+    titleStatus: index % 3 === 1 ? '已过期' : '未过期',
+  }))
+  showAssessmentStaffModal.value = true
+}
+
 // 查看企业详情
 function viewMaintenanceDetail(unit: any) {
   currentMaintenanceUnit.value = unit
@@ -6343,6 +6818,316 @@ function viewAssessmentDetail(unit: any) {
   currentAssessmentUnit.value = unit
   showAssessmentListModal.value = false
   showAssessmentDetailModal.value = true
+}
+
+// 生成主管单位人员mock数据
+function generateMockSupervisorStaff(cityKey: string): any[] {
+  const staffData: Record<string, any[]> = {
+    '杭州': [
+      { region: '杭州市', organization: '浙江省-地（市）-杭州市-县（市、区）-萧山区-政府机构-萧山区综合行政执法局-杭州市萧山区市政绿化养护保障中心-中心领导', department: '住房城乡建设部门', name: '倪宏伟', phone: '13800138001' },
+      { region: '杭州市', organization: '浙江省-地（市）-杭州市-县（市、区）-萧山区-政府机构-萧山区综合行政执法局-杭州市萧山区市政绿化养护保障中心-中心领导', department: '住房城乡建设部门', name: '屠雯婷', phone: '13800138002' },
+      { region: '杭州市', organization: '浙江省-地（市）-杭州市-县（市、区）-萧山区-政府机构-萧山区综合行政执法局-杭州市萧山区市政绿化养护保障中心-市政科', department: '住房城乡建设部门', name: '张朝暾', phone: '13800138003' },
+      { region: '杭州市', organization: '浙江省-省政府机构-省建设厅-下属单位-浙江省城乡规划设计研究院-城建规划设计分院', department: '住房城乡建设部门', name: '张敏婕', phone: '' },
+      { region: '杭州市', organization: '浙江省-地（市）-杭州市-政府机构-杭州市综合行政执法局（杭州市城市管理局）-下属单位-杭州市市政设施管理中心-中心领导', department: '住房城乡建设部门', name: '万罗为', phone: '' },
+    ],
+    '宁波': [
+      { region: '宁波市', organization: '浙江省-地（市）-宁波市-政府机构-宁波市住建局-下属单位-宁波市市政设施中心（宁波市公用事业指导中心）-信息管理科', department: '住房城乡建设部门', name: '郑吉', phone: '' },
+      { region: '宁波市', organization: '浙江省-地（市）-宁波市-政府机构-宁波市住建局-下属单位-宁波市市政设施中心（宁波市公用事业指导中心）-道隧管理科', department: '住房城乡建设部门', name: '俞斯达', phone: '13506885451' },
+    ],
+    '嘉兴': [
+      { region: '嘉兴市海盐县', organization: '浙江省-地（市）-嘉兴市-县（市、区）-海盐县-乡镇（街道）-海盐县武原街道-武原环卫所', department: '住房城乡建设部门', name: '邹会初', phone: '' },
+      { region: '嘉兴市', organization: '浙江省-地（市）-嘉兴市-企业单位-嘉兴市嘉通集团-浙江长三角城建有限公司-长三工', department: '住房城乡建设部门', name: '吴晓芳', phone: '' },
+    ],
+    '绍兴': [
+      { region: '绍兴市诸暨市', organization: '浙江省-地（市）-绍兴市-县（市、区）-诸暨市-政府机构-诸暨市建设局-诸暨市市政管理中心', department: '住房城乡建设部门', name: '方迪斌', phone: '' },
+    ],
+    '温州': [
+      { region: '温州市', organization: '浙江省-地（市）-温州市-政府机构-温州市住建局-下属单位-温州市市政管理中心-工程管理科', department: '住房城乡建设部门', name: '陈建国', phone: '13900139001' },
+      { region: '温州市', organization: '浙江省-地（市）-温州市-政府机构-温州市住建局-下属单位-温州市市政管理中心-安全管理科', department: '住房城乡建设部门', name: '李伟明', phone: '13900139002' },
+    ],
+    '湖州': [
+      { region: '湖州市', organization: '浙江省-地（市）-湖州市-政府机构-湖州市住建局-下属单位-湖州市市政设施管理中心-综合科', department: '住房城乡建设部门', name: '王建华', phone: '13700137001' },
+    ],
+    '金华': [
+      { region: '金华市', organization: '浙江省-地（市）-金华市-政府机构-金华市住建局-下属单位-金华市市政设施管理中心-工程科', department: '住房城乡建设部门', name: '赵志强', phone: '13600136001' },
+    ],
+    '衢州': [
+      { region: '衢州市', organization: '浙江省-地（市）-衢州市-政府机构-衢州市住建局-下属单位-衢州市市政设施管理中心-技术科', department: '住房城乡建设部门', name: '孙立军', phone: '13500135001' },
+    ],
+    '台州': [
+      { region: '台州市', organization: '浙江省-地（市）-台州市-政府机构-台州市住建局-下属单位-台州市市政设施管理中心-管理科', department: '住房城乡建设部门', name: '周文杰', phone: '13400134001' },
+    ],
+    '丽水': [
+      { region: '丽水市', organization: '浙江省-地（市）-丽水市-政府机构-丽水市住建局-下属单位-丽水市市政设施管理中心-综合科', department: '住房城乡建设部门', name: '吴晓东', phone: '13300133001' },
+    ],
+    '舟山': [
+      { region: '舟山市', organization: '浙江省-地（市）-舟山市-政府机构-舟山市住建局-下属单位-舟山市市政设施管理中心-技术科', department: '住房城乡建设部门', name: '郑海洋', phone: '13200132001' },
+    ],
+  }
+  return staffData[cityKey] || []
+}
+
+// 生成主管单位列表mock数据
+function generateMockSupervisorUnits(cityKey: string): any[] {
+  const unitData: Record<string, any[]> = {
+    '杭州': [
+      { region: '杭州市', name: '杭州市市政设施管理中心', address: '杭州市拱墅区XX路XX号', legalPerson: '张三', contact: '13800138001', status: '启用' },
+      { region: '杭州市', name: '杭州市萧山区市政绿化养护保障中心', address: '杭州市萧山区XX路XX号', legalPerson: '李四', contact: '13800138002', status: '启用' },
+      { region: '杭州市', name: '浙江省城乡规划设计研究院', address: '杭州市西湖区XX路XX号', legalPerson: '王五', contact: '13800138003', status: '启用' },
+    ],
+    '宁波': [
+      { region: '宁波市', name: '宁波市市政设施中心', address: '宁波市鄞州区XX路XX号', legalPerson: '赵六', contact: '13800138004', status: '启用' },
+    ],
+    '温州': [
+      { region: '温州市', name: '温州市市政管理中心', address: '温州市鹿城区XX路XX号', legalPerson: '钱七', contact: '13800138005', status: '启用' },
+    ],
+    '嘉兴': [
+      { region: '嘉兴市', name: '嘉兴市市政设施管理中心', address: '嘉兴市南湖区XX路XX号', legalPerson: '孙八', contact: '13800138006', status: '启用' },
+    ],
+    '湖州': [
+      { region: '湖州市', name: '湖州市市政设施管理中心', address: '湖州市吴兴区XX路XX号', legalPerson: '周九', contact: '13800138007', status: '启用' },
+    ],
+    '绍兴': [
+      { region: '绍兴市', name: '绍兴市市政管理中心', address: '绍兴市越城区XX路XX号', legalPerson: '吴十', contact: '13800138008', status: '启用' },
+    ],
+    '金华': [
+      { region: '金华市', name: '金华市市政设施管理中心', address: '金华市婺城区XX路XX号', legalPerson: '郑十一', contact: '13800138009', status: '启用' },
+    ],
+    '衢州': [
+      { region: '衢州市', name: '衢州市市政设施管理中心', address: '衢州市柯城区XX路XX号', legalPerson: '冯十二', contact: '13800138010', status: '启用' },
+    ],
+    '台州': [
+      { region: '台州市', name: '台州市市政设施管理中心', address: '台州市椒江区XX路XX号', legalPerson: '陈十三', contact: '13800138011', status: '启用' },
+    ],
+    '丽水': [
+      { region: '丽水市', name: '丽水市市政设施管理中心', address: '丽水市莲都区XX路XX号', legalPerson: '褚十四', contact: '13800138012', status: '启用' },
+    ],
+    '舟山': [
+      { region: '舟山市', name: '舟山市市政设施管理中心', address: '舟山市定海区XX路XX号', legalPerson: '卫十五', contact: '13800138013', status: '启用' },
+    ],
+  }
+  return unitData[cityKey] || []
+}
+
+// 生成公安交警组织列表mock数据
+function generateMockTrafficOrgs(cityKey: string): any[] {
+  const orgData: Record<string, any[]> = {
+    '杭州': [
+      { region: '杭州市', name: '杭州市公安局交通警察支队', address: '杭州市上城区XX路XX号', leader: '张警官', contact: '13900139001', status: '启用' },
+      { region: '杭州市', name: '杭州市公安局交通警察支队拱墅大队', address: '杭州市拱墅区XX路XX号', leader: '李警官', contact: '13900139002', status: '启用' },
+    ],
+    '宁波': [
+      { region: '宁波市', name: '宁波市公安局交通警察局', address: '宁波市鄞州区XX路XX号', leader: '王警官', contact: '13900139003', status: '启用' },
+    ],
+    '温州': [
+      { region: '温州市', name: '温州市公安局交通警察支队', address: '温州市鹿城区XX路XX号', leader: '赵警官', contact: '13900139004', status: '启用' },
+    ],
+    '嘉兴': [
+      { region: '嘉兴市', name: '嘉兴市公安局交通警察支队', address: '嘉兴市南湖区XX路XX号', leader: '钱警官', contact: '13900139005', status: '启用' },
+    ],
+    '湖州': [
+      { region: '湖州市', name: '湖州市公安局交通警察支队', address: '湖州市吴兴区XX路XX号', leader: '孙警官', contact: '13900139006', status: '启用' },
+    ],
+    '绍兴': [
+      { region: '绍兴市', name: '绍兴市公安局交通警察支队', address: '绍兴市越城区XX路XX号', leader: '周警官', contact: '13900139007', status: '启用' },
+    ],
+    '金华': [
+      { region: '金华市', name: '金华市公安局交通警察支队', address: '金华市婺城区XX路XX号', leader: '吴警官', contact: '13900139008', status: '启用' },
+    ],
+    '衢州': [
+      { region: '衢州市', name: '衢州市公安局交通警察支队', address: '衢州市柯城区XX路XX号', leader: '郑警官', contact: '13900139009', status: '启用' },
+    ],
+    '台州': [
+      { region: '台州市', name: '台州市公安局交通警察支队', address: '台州市椒江区XX路XX号', leader: '冯警官', contact: '13900139010', status: '启用' },
+    ],
+    '丽水': [
+      { region: '丽水市', name: '丽水市公安局交通警察支队', address: '丽水市莲都区XX路XX号', leader: '陈警官', contact: '13900139011', status: '启用' },
+    ],
+    '舟山': [
+      { region: '舟山市', name: '舟山市公安局交通警察支队', address: '舟山市定海区XX路XX号', leader: '褚警官', contact: '13900139012', status: '启用' },
+    ],
+  }
+  return orgData[cityKey] || []
+}
+
+// 生成公安交警人员列表mock数据
+function generateMockTrafficStaff(cityKey: string): any[] {
+  const staffData: Record<string, any[]> = {
+    '杭州': [
+      { region: '杭州市', organization: '浙江省-地（市）-杭州市-政府机构-杭州市公安局交通警察支队-秩序大队', department: '浙江省-地（市）-杭州市-政府机构-杭州市公安局交通警察支队-秩序大队', name: '郑朴幸', phone: '13957734139' },
+      { region: '杭州市', organization: '浙江省-地（市）-杭州市-政府机构-杭州市公安局交通警察支队-直属一大队', department: '浙江省-地（市）-杭州市-政府机构-杭州市公安局交通警察支队-直属一大队', name: '林新杨', phone: '15990768535' },
+      { region: '杭州市', organization: '浙江省-地（市）-杭州市-政府机构-杭州市公安局交通警察支队-直属二大队', department: '浙江省-地（市）-杭州市-政府机构-杭州市公安局交通警察支队-直属二大队', name: '郭安达', phone: '13587651281' },
+    ],
+    '宁波': [
+      { region: '宁波市', organization: '浙江省-地（市）-宁波市-政府机构-宁波市公安局交通警察局-直属一大队', department: '浙江省-地（市）-宁波市-政府机构-宁波市公安局交通警察局-直属一大队', name: '陈宏伟', phone: '13968888956' },
+      { region: '宁波市', organization: '浙江省-地（市）-宁波市-政府机构-宁波市公安局交通警察局-直属二大队', department: '浙江省-地（市）-宁波市-政府机构-宁波市公安局交通警察局-直属二大队', name: '林彬', phone: '13857713892' },
+    ],
+    '温州': [
+      { region: '温州市', organization: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局秩序大队', department: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局秩序大队', name: '郑朴幸', phone: '13957734139' },
+      { region: '温州市', organization: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属一大队', department: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属一大队', name: '郭安达', phone: '13587651281' },
+      { region: '温州市', organization: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属二大队', department: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属二大队', name: '陈宏伟', phone: '13968888956' },
+      { region: '温州市', organization: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属三大队', department: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属三大队', name: '林彬', phone: '13857713892' },
+      { region: '温州市', organization: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属四大队', department: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属四大队', name: '李杨杨', phone: '15825611615' },
+      { region: '温州市', organization: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属五大队', department: '浙江省-地（市）-温州市-政府机构-温州市公安局交通管理局直属五大队', name: '马豪杰', phone: '15958701177' },
+      { region: '温州市', organization: '浙江省-地（市）-温州市-县（市、区）-瓯海区-洞头区公安分局交警大队', department: '浙江省-地（市）-温州市-县（市、区）-瓯海区-洞头区公安分局交警大队', name: '易杰', phone: '15858833175' },
+      { region: '温州市', organization: '浙江省-地（市）-温州市-县（市、区）-洞头区-洞头区公安分局交警大队', department: '浙江省-地（市）-温州市-县（市、区）-洞头区-洞头区公安分局交警大队', name: '蔡文忠', phone: '13868339057' },
+      { region: '温州市', organization: '浙江省-地（市）-温州市-县（市、区）-洞头区-洞头区公安分局交警大队', department: '浙江省-地（市）-温州市-县（市、区）-洞头区-洞头区公安分局交警大队', name: '张翔', phone: '18757730200' },
+    ],
+    '嘉兴': [
+      { region: '嘉兴市', organization: '浙江省-地（市）-嘉兴市-政府机构-嘉兴市公安局交通警察支队-直属大队', department: '浙江省-地（市）-嘉兴市-政府机构-嘉兴市公安局交通警察支队-直属大队', name: '王建国', phone: '13700137001' },
+    ],
+    '湖州': [
+      { region: '湖州市', organization: '浙江省-地（市）-湖州市-政府机构-湖州市公安局交通警察支队-直属大队', department: '浙江省-地（市）-湖州市-政府机构-湖州市公安局交通警察支队-直属大队', name: '赵志强', phone: '13600136001' },
+    ],
+    '绍兴': [
+      { region: '绍兴市', organization: '浙江省-地（市）-绍兴市-政府机构-绍兴市公安局交通警察支队-直属大队', department: '浙江省-地（市）-绍兴市-政府机构-绍兴市公安局交通警察支队-直属大队', name: '孙立军', phone: '13500135001' },
+    ],
+    '金华': [
+      { region: '金华市', organization: '浙江省-地（市）-金华市-政府机构-金华市公安局交通警察支队-直属大队', department: '浙江省-地（市）-金华市-政府机构-金华市公安局交通警察支队-直属大队', name: '吴晓东', phone: '13300133001' },
+    ],
+    '衢州': [
+      { region: '衢州市', organization: '浙江省-地（市）-衢州市-政府机构-衢州市公安局交通警察支队-直属大队', department: '浙江省-地（市）-衢州市-政府机构-衢州市公安局交通警察支队-直属大队', name: '郑海洋', phone: '13200132001' },
+    ],
+    '台州': [
+      { region: '台州市', organization: '浙江省-地（市）-台州市-政府机构-台州市公安局交通警察支队-直属大队', department: '浙江省-地（市）-台州市-政府机构-台州市公安局交通警察支队-直属大队', name: '周文杰', phone: '13400134001' },
+    ],
+    '丽水': [
+      { region: '丽水市', organization: '浙江省-地（市）-丽水市-政府机构-丽水市公安局交通警察支队-直属大队', department: '浙江省-地（市）-丽水市-政府机构-丽水市公安局交通警察支队-直属大队', name: '吴晓东', phone: '13300133001' },
+    ],
+    '舟山': [
+      { region: '舟山市', organization: '浙江省-地（市）-舟山市-政府机构-舟山市公安局交通警察支队-直属大队', department: '浙江省-地（市）-舟山市-政府机构-舟山市公安局交通警察支队-直属大队', name: '郑海洋', phone: '13200132001' },
+    ],
+  }
+  return staffData[cityKey] || []
+}
+
+// 生成日常养护单位从业人员mock数据
+function generateMockMaintenanceStaff(cityKey: string): any[] {
+  const staffData: Record<string, any[]> = {
+    '杭州': [
+      { region: '杭州市', unit: '杭州市路桥集团有限公司', name: '张三', idCard: '330124198802040622', phone: '18419970005', gender: '女', education: '本科', jobType: '项目经理（技术负责人）' },
+      { region: '杭州市', unit: '杭州市路桥集团有限公司', name: '李四', idCard: '330124198802040623', phone: '18419970006', gender: '男', education: '大专', jobType: '巡查人员' },
+      { region: '杭州市', unit: '杭州市路桥集团有限公司', name: '王五', idCard: '330124198802040624', phone: '18419970007', gender: '女', education: '本科', jobType: '安全员' },
+    ],
+    '宁波': [
+      { region: '宁波市', unit: '宁波市市政设施养护中心', name: '赵六', idCard: '330212198903050711', phone: '13957441234', gender: '男', education: '大专', jobType: '项目经理（技术负责人）' },
+      { region: '宁波市', unit: '宁波市市政设施养护中心', name: '钱七', idCard: '330212198903050712', phone: '13957441235', gender: '女', education: '本科', jobType: '巡查人员' },
+    ],
+    '温州': [
+      { region: '温州市', unit: '温州市市政工程管理处', name: '孙八', idCard: '330302199004060821', phone: '13857712345', gender: '男', education: '中专', jobType: '操作人员' },
+      { region: '温州市', unit: '温州市市政工程管理处', name: '周九', idCard: '330302199004060822', phone: '13857712346', gender: '女', education: '大专', jobType: '巡查人员' },
+      { region: '温州市', unit: '温州市市政工程管理处', name: '吴十', idCard: '330302199004060823', phone: '13857712347', gender: '男', education: '本科', jobType: '安全员' },
+    ],
+    '嘉兴': [
+      { region: '嘉兴市', unit: '嘉兴市市政工程有限公司', name: '郑十一', idCard: '330402199105070931', phone: '13705731234', gender: '女', education: '大专', jobType: '项目经理（技术负责人）' },
+    ],
+    '湖州': [
+      { region: '湖州市', unit: '湖州市道路桥梁养护公司', name: '冯十二', idCard: '330502199206081041', phone: '13605721234', gender: '男', education: '本科', jobType: '操作人员' },
+    ],
+    '绍兴': [
+      { region: '绍兴市', unit: '绍兴市市政养护有限公司', name: '陈十三', idCard: '330602199307091151', phone: '13505751234', gender: '女', education: '大专', jobType: '巡查人员' },
+    ],
+    '金华': [
+      { region: '金华市', unit: '金华市路桥养护中心', name: '褚十四', idCard: '330702199408101261', phone: '13405791234', gender: '男', education: '中专', jobType: '操作人员' },
+    ],
+    '衢州': [
+      { region: '衢州市', unit: '衢州市市政工程养护处', name: '卫十五', idCard: '330802199509111371', phone: '13305701234', gender: '女', education: '大专', jobType: '安全员' },
+    ],
+    '台州': [
+      { region: '台州市', unit: '台州市路桥养护有限公司', name: '蒋十六', idCard: '331002199610121481', phone: '13205761234', gender: '男', education: '本科', jobType: '项目经理（技术负责人）' },
+    ],
+    '丽水': [
+      { region: '丽水市', unit: '丽水市市政设施管理中心', name: '沈十七', idCard: '331102199711131591', phone: '13105781234', gender: '女', education: '大专', jobType: '巡查人员' },
+    ],
+    '舟山': [
+      { region: '舟山市', unit: '舟山市道路养护中心', name: '韩十八', idCard: '330902199812141601', phone: '13005801234', gender: '男', education: '中专', jobType: '操作人员' },
+    ],
+  }
+  return staffData[cityKey] || []
+}
+
+// 生成检测单位从业人员mock数据
+function generateMockTestingStaff(cityKey: string): any[] {
+  const staffData: Record<string, any[]> = {
+    '杭州': [
+      { region: '杭州市', unit: '杭州市工程质量检测中心', name: '杨十九', idCard: '330124198802040722', phone: '18419970015', gender: '男', education: '硕士', jobType: '检查人', titleMajor: '桥梁工程', titleLevel: '高级及以上', certName: '检测工程师证', certNo: 'JC2024001', certStatus: '未过期' },
+      { region: '杭州市', unit: '杭州市工程质量检测中心', name: '朱二十', idCard: '330124198802040723', phone: '18419970016', gender: '女', education: '本科', jobType: '负责人', titleMajor: '道路工程', titleLevel: '中级', certName: '检测员证', certNo: 'JC2024002', certStatus: '已过期' },
+    ],
+    '宁波': [
+      { region: '宁波市', unit: '宁波市建设工程质量检测站', name: '秦二一', idCard: '330212198903050811', phone: '13957441244', gender: '男', education: '硕士', jobType: '检查人', titleMajor: '隧道工程', titleLevel: '高级及以上', certName: '检测工程师证', certNo: 'JC2024003', certStatus: '未过期' },
+    ],
+    '温州': [
+      { region: '温州市', unit: '温州市建筑工程检测中心', name: '尤二二', idCard: '330302199004060921', phone: '13857712355', gender: '女', education: '本科', jobType: '负责人', titleMajor: '结构工程', titleLevel: '中级', certName: '检测员证', certNo: 'JC2024004', certStatus: '未过期' },
+      { region: '温州市', unit: '温州市建筑工程检测中心', name: '许二三', idCard: '330302199004060922', phone: '13857712356', gender: '男', education: '大专', jobType: '检查人', titleMajor: '材料工程', titleLevel: '中级', certName: '技术员证', certNo: 'JC2024005', certStatus: '已过期' },
+    ],
+    '嘉兴': [
+      { region: '嘉兴市', unit: '嘉兴市工程检测有限公司', name: '何二四', idCard: '330402199105071031', phone: '13705731244', gender: '女', education: '本科', jobType: '负责人', titleMajor: '岩土工程', titleLevel: '高级及以上', certName: '检测工程师证', certNo: 'JC2024006', certStatus: '未过期' },
+    ],
+    '湖州': [
+      { region: '湖州市', unit: '湖州市建设工程质量检测站', name: '吕二五', idCard: '330502199206081141', phone: '13605721244', gender: '男', education: '硕士', jobType: '检查人', titleMajor: '桥梁工程', titleLevel: '高级及以上', certName: '检测工程师证', certNo: 'JC2024007', certStatus: '未过期' },
+    ],
+    '绍兴': [
+      { region: '绍兴市', unit: '绍兴市工程质量检测中心', name: '施二六', idCard: '330602199307091251', phone: '13505751244', gender: '女', education: '本科', jobType: '负责人', titleMajor: '道路工程', titleLevel: '中级', certName: '检测员证', certNo: 'JC2024008', certStatus: '未过期' },
+    ],
+    '金华': [
+      { region: '金华市', unit: '金华市建设工程质量检测站', name: '张二七', idCard: '330702199408101361', phone: '13405791244', gender: '男', education: '大专', jobType: '检查人', titleMajor: '市政工程', titleLevel: '中级', certName: '技术员证', certNo: 'JC2024009', certStatus: '已过期' },
+    ],
+    '衢州': [
+      { region: '衢州市', unit: '衢州市工程检测有限公司', name: '孔二八', idCard: '330802199509111471', phone: '13305701244', gender: '女', education: '本科', jobType: '负责人', titleMajor: '结构工程', titleLevel: '高级及以上', certName: '检测工程师证', certNo: 'JC2024010', certStatus: '未过期' },
+    ],
+    '台州': [
+      { region: '台州市', unit: '台州市建设工程质量检测站', name: '曹二九', idCard: '331002199610121581', phone: '13205761244', gender: '男', education: '硕士', jobType: '检查人', titleMajor: '隧道工程', titleLevel: '高级及以上', certName: '检测工程师证', certNo: 'JC2024011', certStatus: '未过期' },
+    ],
+    '丽水': [
+      { region: '丽水市', unit: '丽水市工程检测中心', name: '严三十', idCard: '331102199711131691', phone: '13105781244', gender: '女', education: '本科', jobType: '负责人', titleMajor: '桥梁工程', titleLevel: '中级', certName: '检测员证', certNo: 'JC2024012', certStatus: '未过期' },
+    ],
+    '舟山': [
+      { region: '舟山市', unit: '舟山市建设工程质量检测站', name: '华三一', idCard: '330902199812141701', phone: '13005801244', gender: '男', education: '大专', jobType: '检查人', titleMajor: '道路工程', titleLevel: '中级', certName: '技术员证', certNo: 'JC2024013', certStatus: '已过期' },
+    ],
+  }
+  return staffData[cityKey] || []
+}
+
+// 生成安全评估单位从业人员mock数据
+function generateMockAssessmentStaff(cityKey: string): any[] {
+  const staffData: Record<string, any[]> = {
+    '杭州': [
+      { region: '杭州市', unit: '杭州市桥梁安全评估中心', name: '金三二', idCard: '330124198802040822', phone: '18419970025', gender: '男', education: '博士', jobType: '评估专家', titleMajor: '道桥隧类专业', titleLevel: '高级及以上', certName: '注册土木工程师（道路工程或岩土工程）资格证书', certNo: 'AP2024001', certStatus: '未过期' },
+      { region: '杭州市', unit: '杭州市桥梁安全评估中心', name: '魏三三', idCard: '330124198802040823', phone: '18419970026', gender: '女', education: '硕士', jobType: '评估工程师', titleMajor: '道桥隧类专业', titleLevel: '中级', certName: '注册结构工程师执业资格证书', certNo: 'AP2024002', certStatus: '已过期' },
+    ],
+    '宁波': [
+      { region: '宁波市', unit: '宁波市结构安全评估研究院', name: '陶三四', idCard: '330212198903050911', phone: '13957441254', gender: '男', education: '博士', jobType: '评估专家', titleMajor: '道桥隧类专业', titleLevel: '高级及以上', certName: '注册土木工程师（道路工程或岩土工程）资格证书', certNo: 'AP2024003', certStatus: '未过期' },
+    ],
+    '温州': [
+      { region: '温州市', unit: '温州市工程安全评估中心', name: '姜三五', idCard: '330302199004061021', phone: '13857712365', gender: '女', education: '硕士', jobType: '评估工程师', titleMajor: '道桥隧类专业', titleLevel: '高级及以上', certName: '注册结构工程师执业资格证书', certNo: 'AP2024004', certStatus: '未过期' },
+      { region: '温州市', unit: '温州市工程安全评估中心', name: '戚三六', idCard: '330302199004061022', phone: '13857712366', gender: '男', education: '本科', jobType: '技术员', titleMajor: '道桥隧类专业', titleLevel: '中级', certName: '注册土木工程师（道路工程或岩土工程）资格证书', certNo: 'AP2024005', certStatus: '已过期' },
+    ],
+    '嘉兴': [
+      { region: '嘉兴市', unit: '嘉兴市安全评估有限公司', name: '谢三七', idCard: '330402199105071131', phone: '13705731254', gender: '女', education: '硕士', jobType: '评估工程师', titleMajor: '道桥隧类专业', titleLevel: '高级及以上', certName: '注册结构工程师执业资格证书', certNo: 'AP2024006', certStatus: '未过期' },
+    ],
+    '湖州': [
+      { region: '湖州市', unit: '湖州市结构安全评估中心', name: '邹三八', idCard: '330502199206081241', phone: '13605721254', gender: '男', education: '博士', jobType: '评估专家', titleMajor: '道桥隧类专业', titleLevel: '高级及以上', certName: '注册土木工程师（道路工程或岩土工程）资格证书', certNo: 'AP2024007', certStatus: '未过期' },
+    ],
+    '绍兴': [
+      { region: '绍兴市', unit: '绍兴市工程安全评估研究院', name: '喻三九', idCard: '330602199307091351', phone: '13505751254', gender: '女', education: '硕士', jobType: '评估工程师', titleMajor: '道桥隧类专业', titleLevel: '中级', certName: '注册结构工程师执业资格证书', certNo: 'AP2024008', certStatus: '未过期' },
+    ],
+    '金华': [
+      { region: '金华市', unit: '金华市结构安全评估中心', name: '柏四十', idCard: '330702199408101461', phone: '13405791254', gender: '男', education: '本科', jobType: '技术员', titleMajor: '道桥隧类专业', titleLevel: '中级', certName: '注册土木工程师（道路工程或岩土工程）资格证书', certNo: 'AP2024009', certStatus: '已过期' },
+    ],
+    '衢州': [
+      { region: '衢州市', unit: '衢州市安全评估有限公司', name: '水四一', idCard: '330802199509111571', phone: '13305701254', gender: '女', education: '硕士', jobType: '评估工程师', titleMajor: '道桥隧类专业', titleLevel: '高级及以上', certName: '注册结构工程师执业资格证书', certNo: 'AP2024010', certStatus: '未过期' },
+    ],
+    '台州': [
+      { region: '台州市', unit: '台州市工程安全评估中心', name: '窦四二', idCard: '331002199610121681', phone: '13205761254', gender: '男', education: '博士', jobType: '评估专家', titleMajor: '道桥隧类专业', titleLevel: '高级及以上', certName: '注册土木工程师（道路工程或岩土工程）资格证书', certNo: 'AP2024011', certStatus: '未过期' },
+    ],
+    '丽水': [
+      { region: '丽水市', unit: '丽水市结构安全评估研究院', name: '章四三', idCard: '331102199711131791', phone: '13105781254', gender: '女', education: '硕士', jobType: '评估工程师', titleMajor: '道桥隧类专业', titleLevel: '中级', certName: '注册结构工程师执业资格证书', certNo: 'AP2024012', certStatus: '未过期' },
+    ],
+    '舟山': [
+      { region: '舟山市', unit: '舟山市安全评估中心', name: '云四四', idCard: '330902199812141801', phone: '13005801254', gender: '男', education: '本科', jobType: '技术员', titleMajor: '道桥隧类专业', titleLevel: '中级', certName: '注册土木工程师（道路工程或岩土工程）资格证书', certNo: 'AP2024013', certStatus: '已过期' },
+    ],
+  }
+  return staffData[cityKey] || []
 }
 
 // 各市日常养护单位数量
@@ -6388,6 +7173,111 @@ const cityAssessmentCount: Record<string, { count: number; color: string }> = {
   '台州市': { count: 1, color: '#f6bd16' },
   '丽水市': { count: 1, color: '#e86452' },
   '舟山市': { count: 0, color: '#6dc8ec' },
+}
+
+// 各市主管单位数量（行业情况页）
+const citySupervisorCount: Record<string, { count: number; color: string }> = {
+  '杭州市': { count: 28, color: '#5b8ff9' },
+  '宁波市': { count: 18, color: '#5ad8a6' },
+  '温州市': { count: 15, color: '#f6bd16' },
+  '绍兴市': { count: 12, color: '#e86452' },
+  '湖州市': { count: 10, color: '#6dc8ec' },
+  '嘉兴市': { count: 11, color: '#945fb9' },
+  '金华市': { count: 13, color: '#5b8ff9' },
+  '衢州市': { count: 6, color: '#5ad8a6' },
+  '台州市': { count: 8, color: '#f6bd16' },
+  '丽水市': { count: 4, color: '#e86452' },
+  '舟山市': { count: 3, color: '#6dc8ec' },
+}
+
+// 各市公安交警数量（行业情况页）
+const cityTrafficCount: Record<string, { count: number; color: string }> = {
+  '杭州市': { count: 15, color: '#5b8ff9' },
+  '宁波市': { count: 12, color: '#5ad8a6' },
+  '温州市': { count: 10, color: '#f6bd16' },
+  '绍兴市': { count: 8, color: '#e86452' },
+  '湖州市': { count: 6, color: '#6dc8ec' },
+  '嘉兴市': { count: 7, color: '#945fb9' },
+  '金华市': { count: 9, color: '#5b8ff9' },
+  '衢州市': { count: 4, color: '#5ad8a6' },
+  '台州市': { count: 5, color: '#f6bd16' },
+  '丽水市': { count: 3, color: '#e86452' },
+  '舟山市': { count: 2, color: '#6dc8ec' },
+}
+
+// 各市主管单位人员数量（行业情况页）
+const citySupervisorStaff: Record<string, { count: number; color: string }> = {
+  '杭州市': { count: 280, color: '#5b8ff9' },
+  '宁波市': { count: 180, color: '#5ad8a6' },
+  '温州市': { count: 150, color: '#f6bd16' },
+  '绍兴市': { count: 120, color: '#e86452' },
+  '湖州市': { count: 100, color: '#6dc8ec' },
+  '嘉兴市': { count: 110, color: '#945fb9' },
+  '金华市': { count: 130, color: '#5b8ff9' },
+  '衢州市': { count: 60, color: '#5ad8a6' },
+  '台州市': { count: 80, color: '#f6bd16' },
+  '丽水市': { count: 40, color: '#e86452' },
+  '舟山市': { count: 30, color: '#6dc8ec' },
+}
+
+// 各市公安交警人数（行业情况页）
+const cityTrafficStaff: Record<string, { count: number; color: string }> = {
+  '杭州市': { count: 65, color: '#5b8ff9' },
+  '宁波市': { count: 48, color: '#5ad8a6' },
+  '温州市': { count: 42, color: '#f6bd16' },
+  '绍兴市': { count: 35, color: '#e86452' },
+  '湖州市': { count: 28, color: '#6dc8ec' },
+  '嘉兴市': { count: 32, color: '#945fb9' },
+  '金华市': { count: 38, color: '#5b8ff9' },
+  '衢州市': { count: 20, color: '#5ad8a6' },
+  '台州市': { count: 25, color: '#f6bd16' },
+  '丽水市': { count: 15, color: '#e86452' },
+  '舟山市': { count: 12, color: '#6dc8ec' },
+}
+
+// 各市日常养护单位从业人员数（行业情况页）
+const cityMaintenanceStaff: Record<string, { count: number; color: string }> = {
+  '杭州市': { count: 850, color: '#5b8ff9' },
+  '宁波市': { count: 580, color: '#5ad8a6' },
+  '温州市': { count: 460, color: '#f6bd16' },
+  '绍兴市': { count: 350, color: '#e86452' },
+  '湖州市': { count: 280, color: '#6dc8ec' },
+  '嘉兴市': { count: 310, color: '#945fb9' },
+  '金华市': { count: 380, color: '#5b8ff9' },
+  '衢州市': { count: 160, color: '#5ad8a6' },
+  '台州市': { count: 220, color: '#f6bd16' },
+  '丽水市': { count: 100, color: '#e86452' },
+  '舟山市': { count: 60, color: '#6dc8ec' },
+}
+
+// 各市检测单位从业人员数（行业情况页）
+const cityTestingStaff: Record<string, { count: number; color: string }> = {
+  '杭州市': { count: 210, color: '#5b8ff9' },
+  '宁波市': { count: 145, color: '#5ad8a6' },
+  '温州市': { count: 110, color: '#f6bd16' },
+  '绍兴市': { count: 85, color: '#e86452' },
+  '湖州市': { count: 68, color: '#6dc8ec' },
+  '嘉兴市': { count: 55, color: '#945fb9' },
+  '金华市': { count: 58, color: '#5b8ff9' },
+  '衢州市': { count: 35, color: '#5ad8a6' },
+  '台州市': { count: 28, color: '#f6bd16' },
+  '丽水市': { count: 22, color: '#e86452' },
+  '舟山市': { count: 10, color: '#6dc8ec' },
+}
+
+// 各市安全评估单位从业人员数（行业情况页）
+const cityAssessmentStaff: Record<string, { count: number; color: string }> = {
+  '杭州市': { count: 120, color: '#5b8ff9' },
+  '宁波市': { count: 88, color: '#5ad8a6' },
+  '温州市': { count: 72, color: '#f6bd16' },
+  '绍兴市': { count: 50, color: '#e86452' },
+  '湖州市': { count: 45, color: '#6dc8ec' },
+  '嘉兴市': { count: 35, color: '#945fb9' },
+  '金华市': { count: 38, color: '#5b8ff9' },
+  '衢州市': { count: 20, color: '#5ad8a6' },
+  '台州市': { count: 18, color: '#f6bd16' },
+  '丽水市': { count: 12, color: '#e86452' },
+  '舟山市': { count: 8, color: '#6dc8ec' },
 }
 
 // 应急处置模式：各市问题数数据（整数，单位：个）
@@ -6441,52 +7331,64 @@ const emergencyRoadStats = {
   assessment: { total: 132, general: 95, major: 28, critical: 9 }
 }
 
-// ==================== 应急基地数据 ====================
-const emergencyBaseSearch = ref('')
+// ==================== 应急情况数据 ====================
+const emergencyDetailVisible = ref(false)
 
 interface EmergencyBase {
   name: string
   region: string
+  personnelCount: number
+  equipmentCount: number
 }
 
 const emergencyBases: EmergencyBase[] = [
-  { name: '杭州桥隧养护基地', region: '杭州市-拱墅区' },
-  { name: '半山基地', region: '杭州市-拱墅区' },
-  { name: '北星桥基地', region: '杭州市-拱墅区' },
-  { name: '康桥基地', region: '杭州市-拱墅区' },
-  { name: '北星桥基地', region: '杭州市-拱墅区' },
-  { name: '康桥基地', region: '杭州市-拱墅区' },
-  { name: '新塘路隧道中控室', region: '杭州市-市本级' },
-  { name: '天城路隧道中控室', region: '杭州市-市本级' },
-  { name: '庆春隧道中控室', region: '杭州市-市本级' },
-  { name: '环城北路隧道中控室', region: '杭州市-市本级' },
+  { name: '杭州桥隧养护基地', region: '杭州市-拱墅区', personnelCount: 45, equipmentCount: 12 },
+  { name: '半山基地', region: '杭州市-拱墅区', personnelCount: 30, equipmentCount: 8 },
+  { name: '北星桥基地', region: '杭州市-拱墅区', personnelCount: 25, equipmentCount: 6 },
+  { name: '康桥基地', region: '杭州市-拱墅区', personnelCount: 35, equipmentCount: 10 },
+  { name: '北星桥基地', region: '杭州市-拱墅区', personnelCount: 20, equipmentCount: 5 },
+  { name: '康桥基地', region: '杭州市-拱墅区', personnelCount: 28, equipmentCount: 7 },
+  { name: '新塘路隧道中控室', region: '杭州市-市本级', personnelCount: 15, equipmentCount: 4 },
+  { name: '天城路隧道中控室', region: '杭州市-市本级', personnelCount: 18, equipmentCount: 5 },
+  { name: '庆春隧道中控室', region: '杭州市-市本级', personnelCount: 22, equipmentCount: 6 },
+  { name: '环城北路隧道中控室', region: '杭州市-市本级', personnelCount: 16, equipmentCount: 4 },
 ]
 
-const emergencyBaseColumns = [
-  { title: '序号', key: 'index', width: 60, align: 'center' as const },
-  { title: '基地名称', dataIndex: 'name', key: 'name' },
-  { title: '归属地区', dataIndex: 'region', key: 'region' },
-]
+const emergencyPersonnelTotal = computed(() => emergencyBases.reduce((sum, b) => sum + b.personnelCount, 0))
+const emergencyEquipmentTotal = computed(() => emergencyBases.reduce((sum, b) => sum + b.equipmentCount, 0))
 
-const emergencyBasePagination = reactive({
-  current: 1,
-  pageSize: 10,
-  total: emergencyBases.length,
+// 应急情况详情筛选条件
+interface EmergencyDetailFilters {
+  region: string
+  name: string
+}
+const emergencyDetailFilters = reactive<EmergencyDetailFilters>({
+  region: '',
+  name: ''
 })
 
+// 筛选后的应急基地列表
 const filteredEmergencyBases = computed(() => {
-  if (!emergencyBaseSearch.value) return emergencyBases
-  const keyword = emergencyBaseSearch.value.toLowerCase()
-  return emergencyBases.filter(base => 
-    base.name.toLowerCase().includes(keyword) || 
-    base.region.toLowerCase().includes(keyword)
-  )
+  let result = [...emergencyBases]
+  // 归属地区筛选
+  if (emergencyDetailFilters.region) {
+    result = result.filter(b => b.region === emergencyDetailFilters.region)
+  }
+  // 基地名称模糊搜索
+  if (emergencyDetailFilters.name) {
+    const keyword = emergencyDetailFilters.name.toLowerCase()
+    result = result.filter(b => b.name.toLowerCase().includes(keyword))
+  }
+  return result
 })
 
-watch(filteredEmergencyBases, (newVal) => {
-  emergencyBasePagination.total = newVal.length
-  emergencyBasePagination.current = 1
-})
+const emergencyDetailColumns = [
+  { title: '序号', key: 'index', width: 60, align: 'center' as const },
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 160 },
+  { title: '基地名称', dataIndex: 'name', key: 'name', width: 200 },
+  { title: '应急人员数', dataIndex: 'personnelCount', key: 'personnelCount', width: 120 },
+  { title: '应急设备数', dataIndex: 'equipmentCount', key: 'equipmentCount', width: 120 },
+]
 
 // ==================== 设区市年度应急演练统计 ====================
 const emergencyDrillFilter = ref<'all' | 'antiFreeze' | 'flood' | 'roadCollapse' | 'trafficAccident' | 'powerFailure' | 'shipCollision' | 'fire' | 'other'>('all')
@@ -7476,6 +8378,17 @@ const filteredMaintenanceList = ref<any[]>([])
 const filteredTestingList = ref<any[]>([])
 const filteredAssessmentList = ref<any[]>([])
 
+// 企业模块从业人员列表弹窗状态
+const showMaintenanceStaffModal = ref(false)
+const showTestingStaffModal = ref(false)
+const showAssessmentStaffModal = ref(false)
+const currentCityForMaintenanceStaff = ref('')
+const currentCityForTestingStaff = ref('')
+const currentCityForAssessmentStaff = ref('')
+const maintenanceStaffList = ref<any[]>([])
+const testingStaffList = ref<any[]>([])
+const assessmentStaffList = ref<any[]>([])
+
 // 查看详情弹窗状态
 const showMaintenanceDetailModal = ref(false)
 const showTestingDetailModal = ref(false)
@@ -7500,6 +8413,44 @@ const maintenanceColumns = [
   { title: '操作', key: 'action', width: 65 },
 ]
 
+// 主管单位人员列表表头
+const supervisorStaffColumns = [
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '组织架构', dataIndex: 'organization', key: 'organization', width: 400 },
+  { title: '所在部门', dataIndex: 'department', key: 'department', width: 180 },
+  { title: '真实姓名', dataIndex: 'name', key: 'name', width: 100 },
+  { title: '手机号码', dataIndex: 'phone', key: 'phone', width: 120 },
+]
+
+// 公安交警人员列表表头（与主管单位人员列表相同）
+const trafficStaffColumns = [
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '组织架构', dataIndex: 'organization', key: 'organization', width: 400 },
+  { title: '所在部门', dataIndex: 'department', key: 'department', width: 180 },
+  { title: '真实姓名', dataIndex: 'name', key: 'name', width: 100 },
+  { title: '手机号码', dataIndex: 'phone', key: 'phone', width: 120 },
+]
+
+// 主管单位列表表头
+const supervisorColumns = [
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '单位名称', dataIndex: 'name', key: 'name', width: 200 },
+  { title: '单位详细地址', dataIndex: 'address', key: 'address', width: 250 },
+  { title: '法定代表人', dataIndex: 'legalPerson', key: 'legalPerson', width: 100 },
+  { title: '联系方式', dataIndex: 'contact', key: 'contact', width: 120 },
+  { title: '当前状态', dataIndex: 'status', key: 'status', width: 80 },
+]
+
+// 公安交警列表表头
+const trafficColumns = [
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '组织名称', dataIndex: 'name', key: 'name', width: 200 },
+  { title: '单位详细地址', dataIndex: 'address', key: 'address', width: 250 },
+  { title: '负责人', dataIndex: 'leader', key: 'leader', width: 100 },
+  { title: '联系方式', dataIndex: 'contact', key: 'contact', width: 120 },
+  { title: '当前状态', dataIndex: 'status', key: 'status', width: 80 },
+]
+
 // 安全评估单位列表表头（多一个校验状态）
 const assessmentColumns = [
   { title: '归属地区', dataIndex: 'region', key: 'region', width: 90 },
@@ -7515,6 +8466,70 @@ const assessmentColumns = [
   { title: '校验状态', dataIndex: 'verifyStatus', key: 'verifyStatus', width: 85 },
   { title: '当前状态', dataIndex: 'status', key: 'status', width: 75 },
   { title: '操作', key: 'action', width: 65 },
+]
+
+// 日常养护单位从业人员列表表头
+const maintenanceStaffColumns = [
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '所属单位', dataIndex: 'unit', key: 'unit', width: 200 },
+  { title: '姓名', dataIndex: 'name', key: 'name', width: 100 },
+  { title: '身份证号码', dataIndex: 'idCard', key: 'idCard', width: 180 },
+  { title: '联系电话', dataIndex: 'phone', key: 'phone', width: 120 },
+  { title: '性别', dataIndex: 'gender', key: 'gender', width: 80 },
+  { title: '学历', dataIndex: 'education', key: 'education', width: 100 },
+  { title: '工种', dataIndex: 'jobType', key: 'jobType', width: 150 },
+]
+
+// 检测单位从业人员列表表头
+const testingStaffColumns = [
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '所属单位', dataIndex: 'unit', key: 'unit', width: 200 },
+  { title: '姓名', dataIndex: 'name', key: 'name', width: 100 },
+  { title: '身份证号码', dataIndex: 'idCard', key: 'idCard', width: 180 },
+  { title: '联系电话', dataIndex: 'phone', key: 'phone', width: 120 },
+  { title: '性别', dataIndex: 'gender', key: 'gender', width: 80 },
+  { title: '学历', dataIndex: 'education', key: 'education', width: 100 },
+  { title: '工种', dataIndex: 'jobType', key: 'jobType', width: 100 },
+  {
+    title: '资质证信息',
+    key: 'qualification',
+    children: [
+      { title: '职称专业', dataIndex: 'titleMajor', key: 'titleMajor', width: 120 },
+      { title: '职称等级', dataIndex: 'titleLevel', key: 'titleLevel', width: 120 },
+      { title: '操作', key: 'titleAction', width: 80, scopedSlots: { customRender: 'titleAction' } },
+      { title: '状态', dataIndex: 'titleStatus', key: 'titleStatus', width: 100 },
+      { title: '证书名称', dataIndex: 'certName', key: 'certName', width: 130 },
+      { title: '证书编号', dataIndex: 'certNo', key: 'certNo', width: 130 },
+      { title: '操作', key: 'certAction', width: 80, scopedSlots: { customRender: 'certAction' } },
+      { title: '状态', dataIndex: 'certStatus', key: 'certStatus', width: 100 },
+    ],
+  },
+]
+
+// 安全评估单位从业人员列表表头
+const assessmentStaffColumns = [
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '所属单位', dataIndex: 'unit', key: 'unit', width: 200 },
+  { title: '姓名', dataIndex: 'name', key: 'name', width: 100 },
+  { title: '身份证号码', dataIndex: 'idCard', key: 'idCard', width: 180 },
+  { title: '联系电话', dataIndex: 'phone', key: 'phone', width: 120 },
+  { title: '性别', dataIndex: 'gender', key: 'gender', width: 80 },
+  { title: '学历', dataIndex: 'education', key: 'education', width: 100 },
+  { title: '工种', dataIndex: 'jobType', key: 'jobType', width: 100 },
+  {
+    title: '资质证信息',
+    key: 'qualification',
+    children: [
+      { title: '职称专业', dataIndex: 'titleMajor', key: 'titleMajor', width: 120 },
+      { title: '职称等级', dataIndex: 'titleLevel', key: 'titleLevel', width: 120 },
+      { title: '操作', key: 'titleAction', width: 80, scopedSlots: { customRender: 'titleAction' } },
+      { title: '状态', dataIndex: 'titleStatus', key: 'titleStatus', width: 100 },
+      { title: '证书名称', dataIndex: 'certName', key: 'certName', width: 130 },
+      { title: '证书编号', dataIndex: 'certNo', key: 'certNo', width: 130 },
+      { title: '操作', key: 'certAction', width: 80, scopedSlots: { customRender: 'certAction' } },
+      { title: '状态', dataIndex: 'certStatus', key: 'certStatus', width: 100 },
+    ],
+  },
 ]
 
 // 辅助函数：生成企业单位列表数据
@@ -7824,12 +8839,16 @@ const summaryIotAlertList = [
 
 // 总览页面 - 地图下方日常巡检隐患列表
 const summaryInspectionAlertList = [
-  { city: '杭州市西湖区', reportTime: '2026-05-20 09:30', taskName: '2026年杭州市日常隐患排查', category: '日常隐患排查', specialCategory: '', scene: '道路检查', facilityName: '杭州市西湖区文三路路段', address: '浙江省杭州市西湖区文三路268号', inspector: '张三', reportContent: '路面出现多处裂缝，长度约15米，宽度约2cm，存在安全隐患', hazardLevel: '较大隐患', fixDeadline: '2026-06-05', fixCompleteTime: '2026-06-03', fixSubmitter: '李四', fixContent: '已完成裂缝灌缝处理，共修复15米裂缝', status: '已整改', overdue: '否', supervised: '否' },
-  { city: '宁波市鄞州区', reportTime: '2026-05-27 14:15', taskName: '2026年宁波市专项隐患排查', category: '专项隐患排查', specialCategory: '季节性隐患排查', scene: '桥梁检查', facilityName: '宁波市鄞州区甬江大桥', address: '浙江省宁波市鄞州区甬江大道188号', inspector: '王五', reportContent: '桥梁伸缩缝处出现渗水现象，下部结构有水渍', hazardLevel: '重大隐患', fixDeadline: '2026-06-01', fixCompleteTime: '', fixSubmitter: '', fixContent: '', status: '待整改', overdue: '是', supervised: '是' },
-  { city: '温州市鹿城区', reportTime: '2026-06-01 10:45', taskName: '2026年温州市综合性安全隐患排查', category: '综合性安全隐患排查', specialCategory: '', scene: '隧道检查', facilityName: '温州市鹿城区大罗山隧道', address: '浙江省温州市鹿城区大罗山隧道入口', inspector: '赵六', reportContent: '隧道内照明灯具损坏3处，能见度不足', hazardLevel: '一般隐患', fixDeadline: '2026-06-15', fixCompleteTime: '', fixSubmitter: '', fixContent: '', status: '待整改', overdue: '否', supervised: '否' },
-  { city: '绍兴市越城区', reportTime: '2026-06-02 08:20', taskName: '2026年绍兴市专项隐患排查', category: '专项隐患排查', specialCategory: '重大活动/重大节日保障隐患排查', scene: '道路检查', facilityName: '绍兴市越城区解放路主干道', address: '浙江省绍兴市越城区解放路100号', inspector: '钱七', reportContent: '道路标线磨损严重，部分路段已无法辨识', hazardLevel: '较大隐患', fixDeadline: '2026-06-20', fixCompleteTime: '2026-06-18', fixSubmitter: '孙八', fixContent: '已重新施划道路标线，共修复200米', status: '已整改', overdue: '否', supervised: '否' },
-  { city: '湖州市吴兴区', reportTime: '2026-06-03 16:30', taskName: '2026年湖州市日常隐患排查', category: '日常隐患排查', specialCategory: '', scene: '桥梁检查', facilityName: '湖州市吴兴区苕溪桥', address: '浙江省湖州市吴兴区苕溪路55号', inspector: '周九', reportContent: '桥面护栏有2处松动，存在行人安全风险', hazardLevel: '一般隐患', fixDeadline: '2026-06-10', fixCompleteTime: '', fixSubmitter: '', fixContent: '', status: '待整改', overdue: '否', supervised: '否' },
-  { city: '嘉兴市南湖区', reportTime: '2026-04-15 11:00', taskName: '2026年嘉兴市专项隐患排查', category: '专项隐患排查', specialCategory: '专业隐患排查', scene: '隧道检查', facilityName: '嘉兴市南湖区南湖隧道', address: '浙江省嘉兴市南湖区南湖大道隧道段', inspector: '吴十', reportContent: '隧道内壁出现渗水裂缝，长约3米', hazardLevel: '重大隐患', fixDeadline: '2026-05-15', fixCompleteTime: '', fixSubmitter: '', fixContent: '', status: '待整改', overdue: '是', supervised: '是' },
+  { city: '杭州市西湖区', reportTime: '2026-05-20 09:30', scene: '道路检查', facilityName: '杭州市西湖区文三路路段', inspector: '张三', reportContent: '路面出现多处裂缝，长度约15米，宽度约2cm，存在安全隐患', hazardLevel: '较大隐患', status: '已整改' },
+  { city: '宁波市鄞州区', reportTime: '2026-05-27 14:15', scene: '桥梁检查', facilityName: '宁波市鄞州区甬江大桥', inspector: '王五', reportContent: '桥梁伸缩缝处出现渗水现象，下部结构有水渍', hazardLevel: '重大隐患', status: '待整改' },
+  { city: '温州市鹿城区', reportTime: '2026-06-01 10:45', scene: '隧道检查', facilityName: '温州市鹿城区大罗山隧道', inspector: '赵六', reportContent: '隧道内照明灯具损坏3处，能见度不足', hazardLevel: '一般隐患', status: '待整改' },
+  { city: '绍兴市越城区', reportTime: '2026-06-02 08:20', scene: '道路检查', facilityName: '绍兴市越城区解放路主干道', inspector: '钱七', reportContent: '道路标线磨损严重，部分路段已无法辨识', hazardLevel: '较大隐患', status: '已整改' },
+  { city: '湖州市吴兴区', reportTime: '2026-06-03 16:30', scene: '桥梁检查', facilityName: '湖州市吴兴区苕溪桥', inspector: '周九', reportContent: '桥面护栏有2处松动，存在行人安全风险', hazardLevel: '一般隐患', status: '待整改' },
+  { city: '嘉兴市南湖区', reportTime: '2026-04-15 11:00', scene: '隧道检查', facilityName: '嘉兴市南湖区南湖隧道', inspector: '吴十', reportContent: '隧道内壁出现渗水裂缝，长约3米', hazardLevel: '重大隐患', status: '待整改' },
+  { city: '金华市婺城区', reportTime: '2026-06-05 09:00', scene: '桥梁检查', facilityName: '金华市婺城区婺江大桥', inspector: '郑十一', reportContent: '桥墩表面存在混凝土剥落，面积约0.5平方米', hazardLevel: '较大隐患', status: '已整改' },
+  { city: '衢州市柯城区', reportTime: '2026-06-06 14:30', scene: '道路检查', facilityName: '衢州市柯城区衢江路', inspector: '王十二', reportContent: '道路井盖下沉4处，车辆经过有明显颠簸', hazardLevel: '一般隐患', status: '待整改' },
+  { city: '舟山市定海区', reportTime: '2026-06-07 10:15', scene: '桥梁检查', facilityName: '舟山市定海区跨海大桥', inspector: '李十三', reportContent: '桥梁支座老化开裂，需更换处理', hazardLevel: '重大隐患', status: '待整改' },
+  { city: '台州市椒江区', reportTime: '2026-06-08 15:45', scene: '隧道检查', facilityName: '台州市椒江区白云隧道', inspector: '陈十四', reportContent: '隧道排水沟堵塞，雨天存在积水隐患', hazardLevel: '一般隐患', status: '已整改' },
 ]
 
 // 项目管理页面 - 地图上方指标数据
@@ -9036,6 +10055,66 @@ tunnelFacilities.forEach((t, i) => {
   t.tunnelType = tunnelTypeAssign[i] || '城市道路隧道'
   t.tunnelClass = tunnelClassAssign[i] || '短隧道'
 })
+
+// ===== 设施情况页右侧地市综合排名数据 =====
+// 指标：人均城市道路面积(m²)、建成区路网密度(km/km²)、建成区道路面积率(%)、建成区道路长度(km)、道路面积(万m²)、人行道面积(万m²)、建成区道路面积(万m²)
+interface CityRankData {
+  city: string
+  perCapitaRoadArea: number   // 人均城市道路面积 m²
+  networkDensity: number      // 建成区路网密度 km/km²
+  roadAreaRate: number        // 建成区道路面积率 %
+  roadLength: number          // 建成区道路长度 km
+  roadArea: number            // 道路面积 万m²
+  sidewalkArea: number        // 人行道面积 万m²
+  builtRoadArea: number       // 建成区道路面积 万m²
+}
+
+const cityRankData: CityRankData[] = [
+  { city: '杭州市', perCapitaRoadArea: 18.6, networkDensity: 7.8, roadAreaRate: 18.5, roadLength: 286.5, roadArea: 3186.5, sidewalkArea: 638.2, builtRoadArea: 2150.3 },
+  { city: '宁波市', perCapitaRoadArea: 17.2, networkDensity: 7.2, roadAreaRate: 17.1, roadLength: 198.3, roadArea: 2283.6, sidewalkArea: 462.1, builtRoadArea: 1586.4 },
+  { city: '温州市', perCapitaRoadArea: 15.8, networkDensity: 6.5, roadAreaRate: 15.6, roadLength: 156.8, roadArea: 1568.9, sidewalkArea: 318.5, builtRoadArea: 1098.2 },
+  { city: '绍兴市', perCapitaRoadArea: 14.6, networkDensity: 6.1, roadAreaRate: 14.8, roadLength: 142.6, roadArea: 1287.4, sidewalkArea: 269.8, builtRoadArea: 918.6 },
+  { city: '湖州市', perCapitaRoadArea: 13.9, networkDensity: 5.8, roadAreaRate: 14.2, roadLength: 96.2, roadArea: 892.5, sidewalkArea: 185.6, builtRoadArea: 638.4 },
+  { city: '嘉兴市', perCapitaRoadArea: 13.2, networkDensity: 5.6, roadAreaRate: 13.8, roadLength: 108.4, roadArea: 968.3, sidewalkArea: 198.2, builtRoadArea: 685.7 },
+  { city: '金华市', perCapitaRoadArea: 12.8, networkDensity: 5.3, roadAreaRate: 13.2, roadLength: 112.7, roadArea: 1024.6, sidewalkArea: 205.4, builtRoadArea: 726.8 },
+  { city: '台州市', perCapitaRoadArea: 12.4, networkDensity: 5.1, roadAreaRate: 12.6, roadLength: 134.9, roadArea: 1158.2, sidewalkArea: 236.5, builtRoadArea: 812.5 },
+  { city: '丽水市', perCapitaRoadArea: 11.8, networkDensity: 4.8, roadAreaRate: 12.1, roadLength: 89.3, roadArea: 726.4, sidewalkArea: 148.6, builtRoadArea: 528.9 },
+  { city: '衢州市', perCapitaRoadArea: 11.2, networkDensity: 4.5, roadAreaRate: 11.5, roadLength: 78.5, roadArea: 658.9, sidewalkArea: 132.4, builtRoadArea: 468.2 },
+  { city: '舟山市', perCapitaRoadArea: 10.6, networkDensity: 4.2, roadAreaRate: 10.8, roadLength: 52.6, roadArea: 486.7, sidewalkArea: 98.5, builtRoadArea: 356.3 },
+]
+
+// 当前选中的排名指标
+const cityRankIndicator = ref<keyof CityRankData>('perCapitaRoadArea')
+
+// 指标显示单位
+const cityRankUnitMap: Record<string, string> = {
+  perCapitaRoadArea: 'm²',
+  networkDensity: 'km/km²',
+  roadAreaRate: '%',
+  roadLength: 'km',
+  roadArea: '万m²',
+  sidewalkArea: '万m²',
+  builtRoadArea: '万m²',
+}
+
+// 筛选后的地市排名数据（按指标值降序排列）
+const filteredCityRankData = computed(() => {
+  const key = cityRankIndicator.value
+  const unit = cityRankUnitMap[key] || ''
+  return [...cityRankData]
+    .sort((a, b) => b[key] - a[key])
+    .map(item => ({
+      city: item.city,
+      value: item[key] as number,
+      display: `${item[key]} ${unit}`,
+    }))
+})
+
+// 地市综合排名条形宽度计算
+function getCityRankBarWidth(value: number): number {
+  const maxValue = filteredCityRankData.value.length > 0 ? filteredCityRankData.value[0].value : 0
+  return maxValue > 0 ? (value / maxValue) * 100 : 0
+}
 
 // 设施情况页筛选状态
 const facilityRoadFilter = reactive({ roadType: '', name: '' })
@@ -10764,6 +11843,23 @@ const tunnelCategories = [
 ]
 const currentCategories = computed(() => activeLayer.value === 'bridge' ? bridgeCategories : activeLayer.value === 'tunnel' ? tunnelCategories : roadCategories)
 
+// 圆环图卡片条辅助函数
+function getRingTotal(cats: typeof roadCategories) {
+  return cats.reduce((sum: number, c: any) => sum + c.num, 0)
+}
+function getRingPercent(c: any, cats: typeof roadCategories) {
+  const total = getRingTotal(cats)
+  if (total === 0) return '0'
+  return (c.num / total * 100).toFixed(1)
+}
+function getRingDasharray(c: any, cats: typeof roadCategories) {
+  const total = getRingTotal(cats)
+  if (total === 0) return '0 201.06'
+  const circumference = 2 * Math.PI * 32 // r=32
+  const len = (c.num / total) * circumference
+  return `${len.toFixed(2)} ${(circumference - len).toFixed(2)}`
+}
+
 const riskCategories = [
   { name: '一级预警', color: '#945fb9' },
   { name: '二级预警', color: '#5b8ff9' },
@@ -11835,6 +12931,59 @@ const openMonitorDetail = () => {
   }
 }
 
+// 日常养护单位饼图
+let maintenanceJobPieChart: echarts.ECharts | null = null
+let maintenanceAgePieChart: echarts.ECharts | null = null
+
+function initMaintenancePieCharts() {
+  // 工种饼状图
+  const jobEl = document.getElementById('maintenance-job-pie')
+  if (jobEl) {
+    if (maintenanceJobPieChart) maintenanceJobPieChart.dispose()
+    maintenanceJobPieChart = echarts.init(jobEl)
+    maintenanceJobPieChart.setOption({
+      tooltip: { trigger: 'item', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 12 } },
+      legend: { orient: 'vertical', right: 0, top: 'center', textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 10 }, itemWidth: 10, itemHeight: 10, itemGap: 4 },
+      color: ['#5b8ff9', '#5ad8a6', '#f6a816', '#e86452', '#6dc8ec', '#945fb9'],
+      series: [{
+        type: 'pie', radius: ['35%', '60%'], center: ['35%', '50%'],
+        label: { show: false },
+        data: [
+          { value: 320, name: '巡查人员' },
+          { value: 180, name: '安全员' },
+          { value: 150, name: '项目经理（技术负责人）' },
+          { value: 260, name: '施工负责人' },
+          { value: 120, name: '安全负责人' },
+          { value: 200, name: '项目负责人' },
+        ],
+      }],
+    })
+  }
+  // 学历饼状图
+  const educationEl = document.getElementById('maintenance-education-pie')
+  if (educationEl) {
+    if (maintenanceAgePieChart) maintenanceAgePieChart.dispose()
+    maintenanceAgePieChart = echarts.init(educationEl)
+    maintenanceAgePieChart.setOption({
+      tooltip: { trigger: 'item', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 12 } },
+      legend: { orient: 'vertical', right: 0, top: 'center', textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 10 }, itemWidth: 10, itemHeight: 10, itemGap: 4 },
+      color: ['#5b8ff9', '#5ad8a6', '#f6a816', '#e86452', '#6dc8ec', '#945fb9'],
+      series: [{
+        type: 'pie', radius: ['35%', '60%'], center: ['35%', '50%'],
+        label: { show: false },
+        data: [
+          { value: 200, name: '高中以下' },
+          { value: 400, name: '高中' },
+          { value: 800, name: '大专' },
+          { value: 1200, name: '本科' },
+          { value: 600, name: '硕士' },
+          { value: 200, name: '博士' },
+        ],
+      }],
+    })
+  }
+}
+
 // 在线监测图表
 const alarmTrendChartRef = ref<HTMLElement | null>(null)
 const timeFlowChartRef = ref<HTMLElement | null>(null)
@@ -11887,6 +13036,16 @@ watch(cockpitTab, (val) => {
     nextTick(() => {
       setTimeout(initOverviewMap, 200)
     })
+  }
+  if (val === 'industry') {
+    nextTick(() => {
+      setTimeout(initMaintenancePieCharts, 100)
+    })
+  }
+  if (val === 'facility') {
+    // 进入设施情况页签时，默认选中道路概览
+    activeFacilityCard.value = 'road'
+    activeLayer.value = 'road'
   }
   if (val === 'monitor') {
     nextTick(() => {
@@ -12990,6 +14149,16 @@ watch(riskType, (val) => {
 .stat-grid.stat-grid-centered {
   justify-content: center;
 }
+.stat-grid.stat-grid-left .stat-block {
+  text-align: left;
+}
+.stat-grid .stat-grid-left-block {
+  text-align: left;
+}
+.pie-chart-container {
+  width: 100%;
+  margin-top: 4px;
+}
 .stat-block { flex: 1; }
 .stat-block.sub { margin-top: 4px; }
 .stat-label { font-size: 15px; color: rgba(255,255,255,0.55); margin-bottom: 4px; }
@@ -13483,7 +14652,31 @@ watch(riskType, (val) => {
         white-space: nowrap;
         border-bottom: 1px solid rgba(100,160,255,0.06);
       }
+      td.report-content-cell {
+        white-space: normal;
+        word-break: break-all;
+        max-width: 220px;
+        min-width: 160px;
+      }
     }
+  }
+  &.inspection-table {
+    table-layout: fixed;
+    width: 100%;
+    th, td {
+      white-space: normal;
+      word-break: break-all;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    th:nth-child(1), td:nth-child(1) { width: 15%; }
+    th:nth-child(2), td:nth-child(2) { width: 10%; }
+    th:nth-child(3), td:nth-child(3) { width: 18%; }
+    th:nth-child(4), td:nth-child(4) { width: 8%; }
+    th:nth-child(5), td:nth-child(5) { width: 24%; }
+    th:nth-child(6), td:nth-child(6) { width: 13%; }
+    th:nth-child(7), td:nth-child(7) { width: 8%; }
+    th:nth-child(8), td:nth-child(8) { width: 8%; }
   }
 }
 .alert-level-tag {
@@ -14146,6 +15339,28 @@ watch(riskType, (val) => {
     &.active { background: rgba(91,143,249,0.25); color: #5b8ff9; }
   }
 }
+/* 类型圆环图卡片条 */
+.ring-card-strip {
+  display: flex; gap: 8px; margin-top: 8px; flex-shrink: 0;
+  .ring-card-item {
+    flex: 1; min-width: 0;
+    background: linear-gradient(180deg, rgba(13,31,60,0.95), rgba(10,22,40,0.98));
+    border: 1px solid rgba(100,160,255,0.12); border-radius: 8px;
+    padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    transition: all 0.3s ease;
+    &:hover { border-color: rgba(91,143,249,0.5); box-shadow: 0 0 12px rgba(91,143,249,0.2); }
+  }
+  .ring-card-ring { position: relative; width: 60px; height: 60px; }
+  .ring-card-percent {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.9); white-space: nowrap;
+  }
+  .ring-card-name { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+  .ring-card-value {
+    font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.9);
+    font-variant-numeric: tabular-nums;
+  }
+}
 .city-mileage-marker {
   display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
   .mileage-dot { width: 12px; height: 12px; border-radius: 50%; }
@@ -14411,6 +15626,103 @@ watch(riskType, (val) => {
   letter-spacing: 1px;
 }
 
+/* 设施情况页右侧地市综合排名 */
+.city-rank-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  .card-title-row {
+    flex-shrink: 0;
+  }
+  .city-rank-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+    .rank-tab {
+      padding: 3px 10px;
+      font-size: 13px;
+      color: #8ab4f8;
+      background: rgba(26, 58, 92, 0.3);
+      border: 1px solid rgba(91, 143, 249, 0.3);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+      &:hover {
+        background: rgba(91, 143, 249, 0.2);
+        border-color: rgba(91, 143, 249, 0.6);
+      }
+      &.active {
+        background: rgba(91, 143, 249, 0.3);
+        border-color: #5b8ff9;
+        color: #fff;
+      }
+    }
+  }
+  .city-rank-chart {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    &::-webkit-scrollbar {
+      width: 0 !important;
+      display: none !important;
+    }
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    .rank-bar-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      .rank-index {
+        width: 20px;
+        font-size: 14px;
+        font-weight: bold;
+        color: #8ab4f8;
+        text-align: center;
+        margin-right: 6px;
+        flex-shrink: 0;
+        &.top3 {
+          color: #ffd666;
+        }
+      }
+      .city-name {
+        width: 66px;
+        font-size: 14px;
+        color: #a0b4d0;
+        text-align: right;
+        padding-right: 8px;
+        flex-shrink: 0;
+      }
+      .bar-container {
+        flex: 1;
+        height: 16px;
+        background: rgba(26, 58, 92, 0.3);
+        border-radius: 3px;
+        overflow: hidden;
+        margin: 0 8px;
+        .bar-fill {
+          height: 100%;
+          background: linear-gradient(90deg, #5ad8a6 0%, #5b8ff9 100%);
+          border-radius: 3px;
+          transition: width 0.3s ease;
+        }
+      }
+      .bar-value {
+        width: 90px;
+        font-size: 14px;
+        font-weight: bold;
+        color: #fff;
+        text-align: right;
+        flex-shrink: 0;
+      }
+    }
+  }
+}
+
 /* 行业情况页左侧上半部分容器：主管单位 + 公安交警 */
 .industry-top-group {
   display: flex;
@@ -14423,6 +15735,23 @@ watch(riskType, (val) => {
     flex: 1;
     min-height: 0;
   }
+}
+
+// 行业情况模块卡片样式（支持点击高亮）
+.industry-module-card {
+  cursor: pointer;
+  transition: all 0.3s ease;
+  &:hover {
+    border-color: rgba(91, 143, 249, 0.3);
+  }
+}
+
+.stat-block.indicator-active {
+  background: rgba(91, 143, 249, 0.15);
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(91, 143, 249, 0.3);
+  cursor: pointer;
+  transition: all 0.3s ease;
 }
 
 .enterprise-overview-card {
@@ -16637,6 +17966,247 @@ watch(riskType, (val) => {
   background: transparent;
 }
 
+/* ===== 主管单位人员列表弹窗样式 - 全局 ===== */
+.supervisor-staff-modal .ant-modal-content {
+  background: linear-gradient(180deg, #0a1628 0%, #0d1f3c 100%) !important;
+  border: 1px solid rgba(100, 160, 255, 0.2) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 0 30px rgba(0,100,255,0.3) !important;
+}
+.supervisor-staff-modal .ant-modal-header {
+  background: linear-gradient(90deg, rgba(30, 60, 110, 0.6) 0%, rgba(20, 40, 80, 0.4) 100%) !important;
+  border-bottom: 2px solid rgba(100, 160, 255, 0.3) !important;
+  border-radius: 8px 8px 0 0 !important;
+  padding: 16px 24px !important;
+}
+.supervisor-staff-modal .ant-modal-title {
+  color: #e0e8f0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  text-shadow: 0 0 10px rgba(100, 160, 255, 0.5);
+}
+.supervisor-staff-modal .ant-modal-close {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+.supervisor-staff-modal .ant-modal-close:hover {
+  color: #fff !important;
+}
+.supervisor-staff-modal .ant-modal-body {
+  background: transparent !important;
+  padding: 16px !important;
+}
+.supervisor-staff-modal .supervisor-staff-table-wrapper {
+  background: rgba(13, 27, 51, 0.6);
+  border-radius: 4px;
+  padding: 12px;
+}
+.supervisor-staff-modal .ant-table {
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+.supervisor-staff-modal .ant-table-container {
+  background: transparent !important;
+}
+.supervisor-staff-modal .ant-table-thead > tr > th {
+  background: linear-gradient(180deg, rgba(30, 60, 110, 0.8) 0%, rgba(20, 40, 80, 0.6) 100%) !important;
+  color: #fff !important;
+  border-bottom: 2px solid rgba(100, 160, 255, 0.3) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  padding: 12px 8px !important;
+  text-align: center !important;
+}
+.supervisor-staff-modal .ant-table-tbody > tr > td {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(100, 160, 255, 0.1) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  font-size: 14px !important;
+  padding: 10px 8px !important;
+}
+.supervisor-staff-modal .ant-table-tbody > tr:hover > td {
+  background: rgba(91, 143, 249, 0.15) !important;
+}
+.supervisor-staff-modal .ant-table-cell-fix-right,
+.supervisor-staff-modal .ant-table-cell-fix-left {
+  background: rgba(13, 27, 51, 0.6) !important;
+}
+.supervisor-staff-modal .ant-table-thead > tr > th.ant-table-cell-fix-right,
+.supervisor-staff-modal .ant-table-thead > tr > th.ant-table-cell-fix-left {
+  background: linear-gradient(180deg, rgba(30, 60, 110, 0.8) 0%, rgba(20, 40, 80, 0.6) 100%) !important;
+}
+.supervisor-staff-modal .ant-table-placeholder {
+  background: transparent !important;
+}
+.supervisor-staff-modal .ant-empty-description {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+/* 分页器样式 */
+.supervisor-staff-modal .ant-pagination {
+  margin-top: 16px !important;
+}
+.supervisor-staff-modal .ant-pagination-item {
+  background: rgba(30, 60, 110, 0.4) !important;
+  border-color: rgba(100, 160, 255, 0.3) !important;
+}
+.supervisor-staff-modal .ant-pagination-item a {
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+.supervisor-staff-modal .ant-pagination-item-active {
+  background: rgba(91, 143, 249, 0.3) !important;
+  border-color: #5b8ff9 !important;
+}
+.supervisor-staff-modal .ant-pagination-item-active a {
+  color: #fff !important;
+}
+.supervisor-staff-modal .ant-pagination-prev button,
+.supervisor-staff-modal .ant-pagination-next button {
+  background: rgba(30, 60, 110, 0.4) !important;
+  border-color: rgba(100, 160, 255, 0.3) !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+/* 滚动条样式 */
+.supervisor-staff-modal .ant-table-body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.supervisor-staff-modal .ant-table-body::-webkit-scrollbar-thumb {
+  background: rgba(100, 160, 255, 0.4);
+  border-radius: 3px;
+}
+.supervisor-staff-modal .ant-table-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ===== 企业模块从业人员列表弹窗样式 - 与公安交警人员列表相同 ===== */
+.enterprise-staff-modal .ant-modal-content {
+  background: linear-gradient(180deg, #0a1628 0%, #0d1f3c 100%) !important;
+  border: 1px solid rgba(100, 160, 255, 0.2) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 0 30px rgba(0,100,255,0.3) !important;
+}
+.enterprise-staff-modal .ant-modal-header {
+  background: linear-gradient(90deg, rgba(30, 60, 110, 0.6) 0%, rgba(20, 40, 80, 0.4) 100%) !important;
+  border-bottom: 2px solid rgba(100, 160, 255, 0.3) !important;
+  border-radius: 8px 8px 0 0 !important;
+  padding: 16px 24px !important;
+}
+.enterprise-staff-modal .ant-modal-title {
+  color: #e0e8f0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  text-shadow: 0 0 10px rgba(100, 160, 255, 0.5);
+}
+.enterprise-staff-modal .ant-modal-close {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+.enterprise-staff-modal .ant-modal-close:hover {
+  color: #fff !important;
+}
+.enterprise-staff-modal .ant-modal-body {
+  background: transparent !important;
+  padding: 16px !important;
+}
+.enterprise-staff-modal .enterprise-staff-table-wrapper {
+  background: rgba(13, 27, 51, 0.6);
+  border-radius: 4px;
+  padding: 12px;
+}
+.enterprise-staff-modal .ant-table {
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+.enterprise-staff-modal .ant-table-container {
+  background: transparent !important;
+}
+.enterprise-staff-modal .ant-table-thead > tr > th {
+  background: linear-gradient(180deg, rgba(30, 60, 110, 0.8) 0%, rgba(20, 40, 80, 0.6) 100%) !important;
+  color: #fff !important;
+  border-bottom: 2px solid rgba(100, 160, 255, 0.3) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  padding: 12px 8px !important;
+  text-align: center !important;
+}
+.enterprise-staff-modal .ant-table-tbody > tr > td {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(100, 160, 255, 0.1) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  font-size: 14px !important;
+  padding: 10px 8px !important;
+}
+.enterprise-staff-modal .ant-table-tbody > tr:hover > td {
+  background: rgba(91, 143, 249, 0.15) !important;
+}
+.enterprise-staff-modal .ant-table-cell-fix-right,
+.enterprise-staff-modal .ant-table-cell-fix-left {
+  background: rgba(13, 27, 51, 0.6) !important;
+}
+.enterprise-staff-modal .ant-table-thead > tr > th.ant-table-cell-fix-right,
+.enterprise-staff-modal .ant-table-thead > tr > th.ant-table-cell-fix-left {
+  background: linear-gradient(180deg, rgba(30, 60, 110, 0.8) 0%, rgba(20, 40, 80, 0.6) 100%) !important;
+}
+.enterprise-staff-modal .ant-table-placeholder {
+  background: transparent !important;
+}
+.enterprise-staff-modal .ant-empty-description {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+/* 分页器样式 */
+.enterprise-staff-modal .ant-pagination {
+  margin-top: 16px !important;
+}
+.enterprise-staff-modal .ant-pagination-item {
+  background: rgba(30, 60, 110, 0.4) !important;
+  border-color: rgba(100, 160, 255, 0.3) !important;
+}
+.enterprise-staff-modal .ant-pagination-item a {
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+.enterprise-staff-modal .ant-pagination-item-active {
+  background: rgba(91, 143, 249, 0.3) !important;
+  border-color: #5b8ff9 !important;
+}
+.enterprise-staff-modal .ant-pagination-item-active a {
+  color: #fff !important;
+}
+.enterprise-staff-modal .ant-pagination-prev button,
+.enterprise-staff-modal .ant-pagination-next button {
+  background: rgba(30, 60, 110, 0.4) !important;
+  border-color: rgba(100, 160, 255, 0.3) !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+/* 滚动条样式 */
+.enterprise-staff-modal .ant-table-body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.enterprise-staff-modal .ant-table-body::-webkit-scrollbar-thumb {
+  background: rgba(100, 160, 255, 0.4);
+  border-radius: 3px;
+}
+.enterprise-staff-modal .ant-table-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+/* 操作链接样式 */
+.enterprise-staff-modal .action-link {
+  color: #5b8ff9 !important;
+  cursor: pointer;
+  text-decoration: none;
+}
+.enterprise-staff-modal .action-link:hover {
+  color: #7ba7ff !important;
+  text-decoration: underline;
+}
+/* 状态标签样式 */
+.enterprise-staff-modal .status-valid {
+  color: #52c41a;
+  font-weight: 500;
+}
+.enterprise-staff-modal .status-expired {
+  color: #ff4d4f;
+  font-weight: 500;
+}
+
 /* ===== 企业单位查看详情弹窗样式 - 全局 ===== */
 .enterprise-detail-modal .ant-modal-content {
   background: #0d1b33 !important;
@@ -17878,12 +19448,127 @@ watch(riskType, (val) => {
 
 // 应急处置页面：三栏布局
 .emergency-body {
-  grid-template-columns: 360px 1fr 420px !important;
+  grid-template-columns: 420px 1fr 480px !important;
   padding: 8px !important;
   gap: 8px !important;
   // 应急地图容器填满整个map-area
   #emergency-amap-container {
     top: 0 !important;
+  }
+}
+
+// 应急情况指标卡片
+.emergency-indicator-grid {
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 0;
+}
+.emergency-indicator-item {
+  text-align: center;
+}
+.ei-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  &.blue { color: #5b8ff9; }
+  &.cyan { color: #5ad8a6; }
+  &.green { color: #5ad8a6; }
+}
+.ei-label {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.65);
+  margin-top: 4px;
+}
+.detail-link-btn {
+  color: #5b8ff9 !important;
+  font-size: 12px;
+  padding: 0;
+}
+.emergency-detail-table {
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+// 应急情况详情表格深色主题（全局样式，直接嵌套选择器）
+.emergency-detail-table {
+  // 表格容器背景
+  .ant-table {
+    background: transparent !important;
+  }
+  
+  // 表头样式
+  .ant-table-thead > tr > th {
+    background: rgba(26, 58, 92, 0.5) !important;
+    color: #fff !important;
+    border-color: rgba(91, 143, 249, 0.3) !important;
+    font-weight: bold;
+  }
+  
+  // 表格内容样式
+  .ant-table-tbody > tr > td {
+    background: transparent !important;
+    color: #fff !important;
+    border-color: rgba(91, 143, 249, 0.2) !important;
+  }
+  
+  // 鼠标悬停效果
+  .ant-table-tbody > tr:hover > td {
+    background: rgba(91, 143, 249, 0.15) !important;
+  }
+  
+  // 边框颜色
+  .ant-table-bordered .ant-table-container {
+    border-color: rgba(91, 143, 249, 0.3) !important;
+  }
+  
+  .ant-table-bordered .ant-table-cell {
+    border-color: rgba(91, 143, 249, 0.2) !important;
+  }
+  
+  // 空数据提示
+  .ant-table-empty .ant-table-placeholder {
+    background: transparent !important;
+    color: rgba(255, 255, 255, 0.65) !important;
+  }
+}
+
+// 应急情况详情筛选区
+.emergency-detail-filters {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  .ant-form-item-label > label {
+    color: rgba(255, 255, 255, 0.85) !important;
+  }
+  .ant-input,
+  .ant-input-affix-wrapper,
+  .ant-select-selector {
+    background: rgba(26, 58, 92, 0.4) !important;
+    border-color: rgba(91, 143, 249, 0.3) !important;
+    color: #fff !important;
+    &::placeholder {
+      color: rgba(255, 255, 255, 0.45) !important;
+    }
+  }
+  .ant-input:hover,
+  .ant-input:focus,
+  .ant-input-affix-wrapper:hover,
+  .ant-input-affix-wrapper:focus,
+  .ant-input-affix-wrapper-focused {
+    background: rgba(26, 58, 92, 0.6) !important;
+    border-color: rgba(91, 143, 249, 0.5) !important;
+  }
+  .ant-select-arrow {
+    color: rgba(255, 255, 255, 0.65) !important;
+  }
+  .ant-select-dropdown {
+    background: #0d1f3c !important;
+  }
+  .ant-select-item {
+    color: #fff !important;
+  }
+  .ant-select-item-option-selected {
+    background: rgba(91, 143, 249, 0.2) !important;
   }
 }
 

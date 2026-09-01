@@ -143,7 +143,7 @@ const routes = [
         path: 'weigh-monitor',
         name: 'WeighMonitor',
         component: () => import('@/views/WeighMonitor.vue'),
-        meta: { title: '桥梁超限监测' },
+        meta: { title: '桥梁称重监测' },
       },
       {
         path: 'tunnel-monitor-data',

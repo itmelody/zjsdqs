@@ -382,7 +382,7 @@ const iotMenuItems = ref<MenuProps['items']>([
     children: [
       { key: 'road-monitor-data', label: '道路边坡监测' },
       { key: 'monitor-data', label: '桥梁结构监测' },
-      { key: 'weigh-monitor', label: '桥梁超限监测' },
+      { key: 'weigh-monitor', label: '桥梁称重监测' },
       { key: 'tunnel-monitor-data', label: '隧道结构监测' }
     ],
   },
@@ -492,7 +492,8 @@ const handleMenuClick: MenuProps['onClick'] = (info) => {
   } else if (info.key === '2') {
     router.push('/bridge-inspection-eval')
   } else if (info.key === '3') {
-    router.push('/monitor-device')
+    // 物联监管：跳转到道路监测设备页面
+    router.push('/road-monitor-device')
   } else if (info.key === '4') {
     router.push('/org-personnel')
   }

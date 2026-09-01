@@ -46,14 +46,14 @@
             <a-tag :color="(record as DataRow).status === '超重' ? 'red' : 'green'">{{ (record as DataRow).status }}</a-tag>
           </template>
           <template v-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="viewDetail(record as DataRow)">查看详情</a-button>
+            <a-button type="link" size="small" @click="viewDetail(record as DataRow)">查看</a-button>
           </template>
         </template>
       </a-table>
     </div>
 
     <!-- 查看详情弹窗 -->
-    <a-modal v-model:open="viewVisible" title="查看超限监测详情" width="700px" :footer="null">
+    <a-modal v-model:open="viewVisible" title="查看称重监测详情" width="700px" :footer="null">
       <a-descriptions :column="2" bordered size="small" style="margin-top: 12px">
         <a-descriptions-item label="车牌号">{{ viewRecord.plateNo }}</a-descriptions-item>
         <a-descriptions-item label="车辆颜色">{{ viewRecord.vehicleColor }}</a-descriptions-item>
