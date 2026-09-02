@@ -36,7 +36,7 @@
             <div class="card-title">设施概况</div>
           </div>
           <div class="road-stats compact">
-            <div class="stat-grid">
+            <div class="stat-grid-vertical">
               <div class="stat-block">
                 <div class="stat-label">道路总长</div>
                 <div class="stat-value blue">{{ summaryData.facility.roadLength }}<span class="stat-unit"> km</span></div>
@@ -230,8 +230,18 @@
           <div class="road-stats compact">
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">评估完成率</div>
-                <div class="stat-value green">{{ summaryData.assessment.completionRate }}<span class="stat-unit"> %</span></div>
+                <div class="stat-item-large">
+                  <div class="stat-label">应评数</div>
+                  <div class="stat-value-large blue">{{ summaryData.assessment.shouldAssess }}<span class="stat-unit"> 座</span></div>
+                </div>
+                <div class="stat-item-large">
+                  <div class="stat-label">已评数</div>
+                  <div class="stat-value-large green">{{ summaryData.assessment.assessed }}<span class="stat-unit"> 座</span></div>
+                </div>
+                <div class="stat-item-large">
+                  <div class="stat-label">评估完成率</div>
+                  <div class="stat-value-large green">{{ summaryData.assessment.completionRate }}<span class="stat-unit"> %</span></div>
+                </div>
               </div>
             </div>
           </div>
@@ -243,12 +253,24 @@
           <div class="road-stats compact">
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">检测完成率</div>
-                <div class="stat-value green">{{ summaryData.detection.completionRate }}<span class="stat-unit"> %</span></div>
+                <div class="stat-item-large">
+                  <div class="stat-label">应检数</div>
+                  <div class="stat-value-large blue">{{ summaryData.detection.shouldDetect }}<span class="stat-unit"> 座</span></div>
+                </div>
+                <div class="stat-item-large">
+                  <div class="stat-label">已检数</div>
+                  <div class="stat-value-large green">{{ summaryData.detection.detected }}<span class="stat-unit"> 座</span></div>
+                </div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">D、E级/不合格桥梁</div>
-                <div class="stat-value red">{{ summaryData.detection.deRisks }}<span class="stat-unit"> 座</span></div>
+                <div class="stat-item-large">
+                  <div class="stat-label">检测完成率</div>
+                  <div class="stat-value-large green">{{ summaryData.detection.completionRate }}<span class="stat-unit"> %</span></div>
+                </div>
+                <div class="stat-item-large">
+                  <div class="stat-label">D、E级/不合格桥梁</div>
+                  <div class="stat-value-large red">{{ summaryData.detection.deRisks }}<span class="stat-unit"> 座</span></div>
+                </div>
               </div>
             </div>
           </div>
@@ -710,7 +732,7 @@
             <div class="indicator-module indicator-side-by-side" :class="{ 'indicator-active': trendActiveModule === 'industry' }" @click="cockpitTab = 'overview'">
               <div class="module-stats-group">
                 <div class="module-stats-title">设施概况</div>
-                <div class="module-stats">
+                <div class="module-stats module-stats-vertical">
                   <div class="stat-item"><div class="stat-label">道路总长</div><div class="stat-value blue">{{ totalRoadMileage }}<span class="stat-unit"> km</span></div></div>
                   <div class="stat-item"><div class="stat-label">城市桥梁总数</div><div class="stat-value cyan">{{ totalBridgeCount }}<span class="stat-unit"> 座</span></div></div>
                   <div class="stat-item"><div class="stat-label">城市隧道总数</div><div class="stat-value green">{{ totalTunnelCount }}<span class="stat-unit"> 座</span></div></div>
@@ -8937,10 +8959,14 @@ const summaryData = {
   },
   // 安全评估（总览）
   assessment: {
+    shouldAssess: 480,  // 应评数
+    assessed: 444,  // 已评数
     completionRate: '92.5'  // 评估完成率
   },
   // 设施检测（总览）
   detection: {
+    shouldDetect: 3908,  // 应检数
+    detected: 3462,  // 已检数
     completionRate: '88.6',  // 检测完成率
     deRisks: 312  // D、E级/不合格桥梁(座)
   },
@@ -14306,6 +14332,69 @@ watch(riskType, (val) => {
 }
 .stat-block { flex: 1; }
 .stat-block.sub { margin-top: 4px; }
+
+/* 设施概况竖向排列 */
+.stat-grid-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stat-grid-vertical .stat-block {
+  width: 100%;
+}
+
+/* 大字体指标项（安全评估、设施检测） */
+.stat-item-large {
+  margin-bottom: 8px;
+}
+
+.stat-item-large:last-child {
+  margin-bottom: 0;
+}
+
+.stat-value-large {
+  font-size: 36px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  &.blue { color: #5b8ff9; }
+  &.cyan { color: #6dc8ec; }
+  &.orange { color: #f6a816; }
+  &.green { color: #5ad8a6; }
+  &.yellow { color: #f6bd16; }
+  &.red { color: #e86452; }
+  .stat-unit {
+    font-size: 15px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.45);
+  }
+}
+
+/* 安全评估和设施检测中的行布局 */
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.stat-row .stat-label {
+  font-size: 15px;
+  color: rgba(255,255,255,0.55);
+  margin-bottom: 0;
+}
+
+.stat-row .stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-row .stat-value .stat-unit {
+  font-size: 15px;
+  font-weight: 400;
+  color: rgba(255,255,255,0.45);
+}
 .stat-label { font-size: 15px; color: rgba(255,255,255,0.55); margin-bottom: 4px; }
 .stat-value {
   font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums;
@@ -18559,6 +18648,18 @@ watch(riskType, (val) => {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+/* 设施概况竖向排列 */
+.module-stats-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.module-stats-vertical .stat-item {
+  width: 100%;
+  min-width: auto;
 }
 
 .indicator-side-by-side {
