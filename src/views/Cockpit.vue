@@ -1365,34 +1365,28 @@
               <div class="card-title">统计年鉴</div>
             </div>
             <div class="yearbook-indicators">
-              <div class="yearbook-item" v-for="ind in yearbookIndicators" :key="ind.key">
+              <div 
+                class="yearbook-item" 
+                :class="{ active: selectedYearbookIndicator === ind.key }"
+                v-for="ind in yearbookIndicators" 
+                :key="ind.key"
+                @click="handleYearbookClick(ind.key)">
                 <div class="yearbook-label">{{ ind.label }}</div>
                 <div class="yearbook-value">{{ ind.value }}<span class="yearbook-unit"> {{ ind.unit }}</span></div>
               </div>
             </div>
-          </div>
-          <!-- 地市综合排名 -->
-          <div class="card dark-card stat-card-compact city-rank-card">
-            <div class="card-title-row">
-              <div class="card-title">地市综合排名</div>
-            </div>
-            <div class="city-rank-tabs">
-              <span class="rank-tab" :class="{ active: cityRankIndicator === 'perCapitaRoadArea' }" @click="cityRankIndicator = 'perCapitaRoadArea'">人均城市道路面积</span>
-              <span class="rank-tab" :class="{ active: cityRankIndicator === 'networkDensity' }" @click="cityRankIndicator = 'networkDensity'">建成区路网密度</span>
-              <span class="rank-tab" :class="{ active: cityRankIndicator === 'roadAreaRate' }" @click="cityRankIndicator = 'roadAreaRate'">建成区道路面积率</span>
-              <span class="rank-tab" :class="{ active: cityRankIndicator === 'roadLength' }" @click="cityRankIndicator = 'roadLength'">建成区道路长度</span>
-              <span class="rank-tab" :class="{ active: cityRankIndicator === 'roadArea' }" @click="cityRankIndicator = 'roadArea'">道路面积</span>
-              <span class="rank-tab" :class="{ active: cityRankIndicator === 'sidewalkArea' }" @click="cityRankIndicator = 'sidewalkArea'">人行道面积</span>
-              <span class="rank-tab" :class="{ active: cityRankIndicator === 'builtRoadArea' }" @click="cityRankIndicator = 'builtRoadArea'">建成区道路面积</span>
-            </div>
-            <div class="city-rank-chart">
-              <div v-for="(item, idx) in filteredCityRankData" :key="idx" class="rank-bar-item">
-                <span class="rank-index" :class="{ top3: idx < 3 }">{{ idx + 1 }}</span>
-                <span class="city-name">{{ item.city }}</span>
-                <div class="bar-container">
-                  <div class="bar-fill" :style="{ width: getCityRankBarWidth(item.value) + '%' }"></div>
+            <!-- 地市综合排名图表（联动显示） -->
+            <div class="city-rank-chart-section" v-show="showCityRankChart">
+              <div class="chart-title">{{ currentChartTitle }}</div>
+              <div class="city-rank-chart">
+                <div v-for="(item, idx) in filteredCityRankData" :key="idx" class="rank-bar-item">
+                  <span class="rank-index" :class="{ top3: idx < 3 }">{{ idx + 1 }}</span>
+                  <span class="city-name">{{ item.city }}</span>
+                  <div class="bar-container">
+                    <div class="bar-fill" :style="{ width: getCityRankBarWidth(item.value) + '%' }"></div>
+                  </div>
+                  <span class="bar-value">{{ item.display }}</span>
                 </div>
-                <span class="bar-value">{{ item.display }}</span>
               </div>
             </div>
           </div>
@@ -10255,6 +10249,18 @@ const cityRankData: CityRankData[] = [
 // 当前选中的排名指标
 const cityRankIndicator = ref<keyof CityRankData>('perCapitaRoadArea')
 
+// 统计年鉴中选中的指标（用于联动）
+const selectedYearbookIndicator = ref<string>('')
+
+// 是否显示地市排名图表
+const showCityRankChart = computed(() => !!selectedYearbookIndicator.value)
+
+// 当前图表标题
+const currentChartTitle = computed(() => {
+  const indicator = yearbookIndicators.find(ind => ind.key === selectedYearbookIndicator.value)
+  return indicator ? `${indicator.label} - 地市排名` : '地市排名'
+})
+
 // 指标显示单位
 const cityRankUnitMap: Record<string, string> = {
   perCapitaRoadArea: 'm²',
@@ -10283,6 +10289,15 @@ const filteredCityRankData = computed(() => {
 function getCityRankBarWidth(value: number): number {
   const maxValue = filteredCityRankData.value.length > 0 ? filteredCityRankData.value[0].value : 0
   return maxValue > 0 ? (value / maxValue) * 100 : 0
+}
+
+// 统计年鉴指标点击处理（联动地市排名图表）
+function handleYearbookClick(key: string) {
+  selectedYearbookIndicator.value = key
+  // 同步更新 cityRankIndicator 以刷新图表数据
+  if (key in cityRankUnitMap) {
+    cityRankIndicator.value = key as keyof CityRankData
+  }
 }
 
 // 设施情况页筛选状态
@@ -13217,6 +13232,9 @@ watch(cockpitTab, (val) => {
     // 进入设施情况页签时，默认选中道路概览
     activeFacilityCard.value = 'road'
     activeLayer.value = 'road'
+    // 默认选中统计年鉴的人均城市道路面积指标
+    selectedYearbookIndicator.value = 'perCapitaRoadArea'
+    cityRankIndicator.value = 'perCapitaRoadArea'
   }
   if (val === 'monitor') {
     nextTick(() => {
@@ -15884,6 +15902,22 @@ watch(riskType, (val) => {
     padding: 5px 8px;
     border-radius: 4px;
     background: rgba(255,255,255,0.04);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    &:hover {
+      background: rgba(91, 143, 249, 0.15);
+      border-color: rgba(91, 143, 249, 0.4);
+    }
+    &.active {
+      background: rgba(91, 143, 249, 0.25);
+      border: 1px solid rgba(91, 143, 249, 0.6);
+      .yearbook-label {
+        color: #fff;
+      }
+      .yearbook-value {
+        color: #ffd666;
+      }
+    }
   }
   .yearbook-label {
     font-size: 18px;
@@ -15944,6 +15978,77 @@ watch(riskType, (val) => {
   .city-rank-chart {
     flex: 1;
     min-height: 0;
+    overflow-y: auto;
+    &::-webkit-scrollbar {
+      width: 0 !important;
+      display: none !important;
+    }
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    .rank-bar-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      .rank-index {
+        width: 20px;
+        font-size: 14px;
+        font-weight: bold;
+        color: #8ab4f8;
+        text-align: center;
+        margin-right: 6px;
+        flex-shrink: 0;
+        &.top3 {
+          color: #ffd666;
+        }
+      }
+      .city-name {
+        width: 66px;
+        font-size: 14px;
+        color: #a0b4d0;
+        text-align: right;
+        padding-right: 8px;
+        flex-shrink: 0;
+      }
+      .bar-container {
+        flex: 1;
+        height: 16px;
+        background: rgba(26, 58, 92, 0.3);
+        border-radius: 3px;
+        overflow: hidden;
+        margin: 0 8px;
+        .bar-fill {
+          height: 100%;
+          background: linear-gradient(90deg, #5ad8a6 0%, #5b8ff9 100%);
+          border-radius: 3px;
+          transition: width 0.3s ease;
+        }
+      }
+      .bar-value {
+        width: 90px;
+        font-size: 14px;
+        font-weight: bold;
+        color: #fff;
+        text-align: right;
+        flex-shrink: 0;
+      }
+    }
+  }
+}
+
+/* 设施情况页统计年鉴内嵌地市排名图表区域 */
+.city-rank-chart-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(91, 143, 249, 0.2);
+  .chart-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #8ab4f8;
+    margin-bottom: 10px;
+    padding-left: 4px;
+  }
+  .city-rank-chart {
+    max-height: 280px;
     overflow-y: auto;
     &::-webkit-scrollbar {
       width: 0 !important;
