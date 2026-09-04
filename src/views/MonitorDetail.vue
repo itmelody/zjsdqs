@@ -80,6 +80,12 @@
       <div class="panel monitor-center">
         <div class="dark-card monitor-map-card">
           <div class="monitor-map-toolbar">
+            <!-- 道路/桥梁/隧道 切换页签 -->
+            <div class="structure-type-tabs">
+              <span class="structure-tab disabled">道路</span>
+              <span class="structure-tab active">桥梁</span>
+              <span class="structure-tab disabled">隧道</span>
+            </div>
             <!-- 标准地图/卫星地图切换 + 浙江省选择器 -->
             <div class="map-controls-row">
               <div class="map-type-toggle" @click="toggleMapType">
@@ -325,15 +331,18 @@ const layerNameMap: Record<string, string> = {
 const monitorTypeLegend = [
   { key: 'special', name: '特大桥', color: '#e86452' },
   { key: 'large', name: '大桥', color: '#f6a816' },
-  { key: 'interchange', name: '立交桥', color: '#5ad8a6' },
-  { key: 'elevated', name: '高架桥', color: '#5b8ff9' },
   { key: 'medium', name: '中桥', color: '#c477eb' },
   { key: 'small', name: '小桥', color: '#ff8c42' },
+  { key: 'elevated', name: '高架桥', color: '#5b8ff9' },
+  { key: 'interchange', name: '立交桥', color: '#5ad8a6' },
+  { key: 'specialStructure', name: '特殊结构', color: '#ff9845' },
   { key: 'other', name: '其他', color: '#96a6ca' },
 ]
 
 // 桥梁/道路/隧道评价图例
 const monitorEvalLegend = [
+  { key: 'pass', name: '合格', color: '#5ad8a6' },
+  { key: 'fail', name: '不合格', color: '#e86452' },
   { key: 'A', name: 'A类', color: '#5ad8a6' },
   { key: 'B', name: 'B类', color: '#5b8ff9' },
   { key: 'C', name: 'C类', color: '#f6a816' },
@@ -342,8 +351,8 @@ const monitorEvalLegend = [
 ]
 
 // 复选框状态
-const monitorTypeChecked = ref({ special: true, large: true, interchange: true, elevated: true, medium: true, small: true, other: true })
-const monitorEvalChecked = ref({ A: true, B: true, C: true, D: true, E: true })
+const monitorTypeChecked = ref({ special: true, large: true, medium: true, small: true, elevated: true, interchange: true, specialStructure: true, other: true })
+const monitorEvalChecked = ref({ pass: true, fail: true, A: true, B: true, C: true, D: true, E: true })
 
 function toggleMapType() {
   mapStyle.value = mapStyle.value === 'standard' ? 'satellite' : 'standard'
@@ -962,6 +971,36 @@ function initMonitorCharts() {
 }
 
 .bridge-monitor-stats {
+  position: relative;
+  margin-bottom: 8px;
+}
+.structure-type-tabs {
+  display: flex; justify-content: center;
+  gap: 2px;
+  background: rgba(10,22,40,0.85);
+  border: 1px solid rgba(100,160,255,0.2);
+  border-radius: 4px; padding: 2px;
+  margin-bottom: 8px;
+}
+.structure-tab {
+  padding: 4px 14px; font-size: 12px;
+  color: rgba(255,255,255,0.5);
+  border-radius: 2px; cursor: default;
+  transition: all 0.2s;
+  user-select: none;
+}
+.structure-tab.active {
+  background: rgba(91,143,249,0.3);
+  color: #5b8ff9;
+  font-weight: 600;
+}
+.structure-tab.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.bridge-monitor-stats {
+  position: relative;
   margin-bottom: 8px;
   .bridge-stats-card {
     background: rgba(12, 30, 65, 0.85); border: 1px solid rgba(42, 100, 255, 0.25);

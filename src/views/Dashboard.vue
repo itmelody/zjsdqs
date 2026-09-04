@@ -1440,12 +1440,14 @@ onMounted(async () => {
   
   // 桥梁类型统计
   const bridgeData = [
-    { name: '特大型桥梁', value: 45 },
-    { name: '大型桥梁', value: 156 },
-    { name: '中小桥', value: 2356 },
+    { name: '特大桥', value: 45 },
+    { name: '大桥', value: 156 },
+    { name: '中桥', value: 1420 },
+    { name: '小桥', value: 936 },
     { name: '立交桥', value: 289 },
     { name: '高架桥', value: 567 },
-    { name: '人行天桥', value: 495 },
+    { name: '特殊结构', value: 128 },
+    { name: '其他', value: 495 },
   ]
   
   // 隧道类型统计

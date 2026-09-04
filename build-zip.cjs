@@ -13,5 +13,12 @@ output.on('close', () => {
 });
 archive.on('error', (err) => { throw err; });
 archive.pipe(output);
-archive.directory('dist/', false);
+
+// Add files with current timestamp to ensure server updates properly
+const now = new Date();
+archive.directory('dist/', false, (entry) => {
+  entry.date = now;
+  return entry;
+});
+
 archive.finalize();

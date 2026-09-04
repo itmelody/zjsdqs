@@ -5458,7 +5458,7 @@
       <div class="modal-filter-bar">
         <div class="filter-item"><span class="filter-label">归属地区</span><input class="filter-input" v-model="bridgeFilter.region" placeholder="请输入" /></div>
         <div class="filter-item"><span class="filter-label">桥梁名称</span><input class="filter-input" v-model="bridgeFilter.name" placeholder="请输入" /></div>
-        <div class="filter-item"><span class="filter-label">桥梁类型</span><select class="filter-select" v-model="bridgeFilter.type"><option value=""></option><option>特大桥</option><option>大桥</option><option>中桥</option><option>小桥</option><option>立交桥</option><option>高架桥</option><option>其他</option></select></div>
+        <div class="filter-item"><span class="filter-label">桥梁类型</span><select class="filter-select" v-model="bridgeFilter.type"><option value=""></option><option>特大桥</option><option>大桥</option><option>中桥</option><option>小桥</option><option>高架桥</option><option>立交桥</option><option>特殊结构</option><option>其他</option></select></div>
         <div class="filter-item"><span class="filter-label">是否涉航桥梁</span><select class="filter-select" v-model="bridgeFilter.navigable"><option value=""></option><option>是</option><option>否</option></select></div>
         <div class="filter-item"><span class="filter-label">综合评价等级</span><select class="filter-select" v-model="bridgeFilter.grade"><option value=""></option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>合格</option><option>不合格</option></select></div>
         <div class="filter-item"><span class="filter-label">状态</span><select class="filter-select" v-model="bridgeFilter.status"><option value=""></option><option>在用</option><option>拆除或完全封控</option></select></div>
@@ -7074,7 +7074,7 @@ function toggleMapType() {
 const roadTypeChecked = reactive({ main: true, sub: true, branch: true, highway: true })
 const roadEvalChecked = reactive({ A: true, B: true, C: true, D: true })
 // 桥梁图例复选框
-const bridgeTypeChecked = reactive({ extraLarge: true, large: true, overpass: true, viaduct: true, mediumBridge: true, smallBridge: true, other: true })
+const bridgeTypeChecked = reactive({ extraLarge: true, large: true, mediumBridge: true, smallBridge: true, viaduct: true, overpass: true, special: true, other: true })
 const bridgeEvalChecked = reactive({ pass: true, fail: true, A: true, B: true, C: true, D: true, E: true })
 // 隧道图例复选框
 const tunnelTypeChecked = reactive({ cityRoadTunnel: true, pedestrian: true })
@@ -7654,10 +7654,11 @@ const roadEvalLegend = [
 const bridgeTypeLegend = [
   { key: 'extraLarge' as const, name: '特大桥', color: '#e86452' },
   { key: 'large' as const, name: '大桥', color: '#5b8ff9' },
-  { key: 'overpass' as const, name: '立交桥', color: '#5ad8a6' },
-  { key: 'viaduct' as const, name: '高架桥', color: '#f6bd16' },
   { key: 'mediumBridge' as const, name: '中桥', color: '#6dc8ec' },
-    { key: 'smallBridge' as const, name: '小桥', color: '#e86452' },
+  { key: 'smallBridge' as const, name: '小桥', color: '#e86452' },
+  { key: 'viaduct' as const, name: '高架桥', color: '#f6bd16' },
+  { key: 'overpass' as const, name: '立交桥', color: '#5ad8a6' },
+  { key: 'special' as const, name: '特殊结构', color: '#ff9845' },
   { key: 'other' as const, name: '其他', color: '#945fb9' },
 ]
 const bridgeEvalLegend = [
@@ -7701,12 +7702,13 @@ const roadCategories = [
   { name: '支路', value: '112.4 km', num: 112.4, color: '#f6bd16', density: 1.73, recommendRange: [3.0, 4.0] },
 ]
 const bridgeCategories = [
-  { name: '特大型桥梁', value: '45 座', num: 45, color: '#e86452' },
-  { name: '大型桥梁', value: '156 座', num: 156, color: '#5b8ff9' },
+  { name: '特大桥', value: '45 座', num: 45, color: '#e86452' },
+  { name: '大桥', value: '156 座', num: 156, color: '#5b8ff9' },
   { name: '中桥', value: '1,420 座', num: 1420, color: '#6dc8ec' },
-    { name: '小桥', value: '936 座', num: 936, color: '#e86452' },
-  { name: '立交桥', value: '289 座', num: 289, color: '#5ad8a6' },
+  { name: '小桥', value: '936 座', num: 936, color: '#e86452' },
   { name: '高架桥', value: '567 座', num: 567, color: '#f6bd16' },
+  { name: '立交桥', value: '289 座', num: 289, color: '#5ad8a6' },
+  { name: '特殊结构', value: '128 座', num: 128, color: '#ff9845' },
   { name: '其他', value: '495 座', num: 495, color: '#945fb9' },
 ]
 const tunnelCategories = [

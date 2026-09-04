@@ -55,6 +55,12 @@
       <!-- 中央地图 -->
       <div class="pm-panel pm-center">
         <div class="pm-map-card">
+          <!-- 道路/桥梁/隧道 切换页签 -->
+          <div class="structure-type-tabs">
+            <span class="structure-tab disabled">道路</span>
+            <span class="structure-tab active">桥梁</span>
+            <span class="structure-tab disabled">隧道</span>
+          </div>
           <div ref="mapRef" class="amap-container"></div>
           <div class="map-type-toggle" @click="toggleMapType">
             <span :class="{ active: mapStyle === 'standard' }">标准</span>
@@ -693,6 +699,29 @@ const handleResize = () => charts.forEach(c => c.resize())
 .pm-card-title { color: rgba(255,255,255,0.85); font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 .pm-card-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .pm-map-card { flex: 1; position: relative; border-radius: 8px; overflow: hidden; min-height: 200px; }
+.structure-type-tabs {
+  position: absolute; top: 8px; left: 8px; z-index: 15;
+  display: flex; gap: 2px;
+  background: rgba(10,22,40,0.85);
+  border: 1px solid rgba(100,160,255,0.2);
+  border-radius: 4px; padding: 2px;
+}
+.structure-tab {
+  padding: 4px 14px; font-size: 12px;
+  color: rgba(255,255,255,0.5);
+  border-radius: 2px; cursor: default;
+  transition: all 0.2s;
+  user-select: none;
+}
+.structure-tab.active {
+  background: rgba(91,143,249,0.3);
+  color: #5b8ff9;
+  font-weight: 600;
+}
+.structure-tab.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .amap-container { width: 100%; height: 100%; }
 .map-type-toggle {
   position: absolute; top: 8px; right: 8px; z-index: 10;

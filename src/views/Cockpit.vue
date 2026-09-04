@@ -232,11 +232,11 @@
               <div class="stat-block">
                 <div class="stat-item-large">
                   <div class="stat-label">应评数</div>
-                  <div class="stat-value-large blue">{{ summaryData.assessment.shouldAssess }}<span class="stat-unit"> 座</span></div>
+                  <div class="stat-value-large blue">{{ summaryData.assessment.shouldAssess }}<span class="stat-unit"> 家</span></div>
                 </div>
                 <div class="stat-item-large">
                   <div class="stat-label">已评数</div>
-                  <div class="stat-value-large green">{{ summaryData.assessment.assessed }}<span class="stat-unit"> 座</span></div>
+                  <div class="stat-value-large green">{{ summaryData.assessment.assessed }}<span class="stat-unit"> 家</span></div>
                 </div>
                 <div class="stat-item-large">
                   <div class="stat-label">评估完成率</div>
@@ -254,22 +254,22 @@
             <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-item-large">
-                  <div class="stat-label">应检数</div>
-                  <div class="stat-value-large blue">{{ summaryData.detection.shouldDetect }}<span class="stat-unit"> 座</span></div>
-                </div>
-                <div class="stat-item-large">
-                  <div class="stat-label">已检数</div>
-                  <div class="stat-value-large green">{{ summaryData.detection.detected }}<span class="stat-unit"> 座</span></div>
-                </div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-item-large">
                   <div class="stat-label">检测完成率</div>
                   <div class="stat-value-large green">{{ summaryData.detection.completionRate }}<span class="stat-unit"> %</span></div>
                 </div>
                 <div class="stat-item-large">
+                  <div class="stat-label">D级道路</div>
+                  <div class="stat-value-large orange">{{ summaryData.detection.gradeDRoad }}<span class="stat-unit"> km</span></div>
+                </div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-item-large">
                   <div class="stat-label">D、E级/不合格桥梁</div>
                   <div class="stat-value-large red">{{ summaryData.detection.deRisks }}<span class="stat-unit"> 座</span></div>
+                </div>
+                <div class="stat-item-large">
+                  <div class="stat-label">D、E级隧道</div>
+                  <div class="stat-value-large purple">{{ summaryData.detection.deTunnels }}<span class="stat-unit"> 座</span></div>
                 </div>
               </div>
             </div>
@@ -1055,20 +1055,38 @@
           </div>
           <!-- 类型圆环图卡片条 -->
           <div v-if="cockpitTab !== 'industry' && overviewActive && !activeEnterpriseCard" class="ring-card-strip">
-            <div class="ring-card-item" v-for="c in currentCategories" :key="c.name">
-              <div class="ring-card-ring">
-                <svg viewBox="0 0 80 80" width="60" height="60">
-                  <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
-                  <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
-                    :stroke-dasharray="getRingDasharray(c, currentCategories)"
-                    transform="rotate(-90 40 40)"
-                    stroke-linecap="round"/>
-                </svg>
-                <div class="ring-card-percent">{{ getRingPercent(c, currentCategories) }}%</div>
+            <template v-for="(c, index) in currentCategories" :key="c.name">
+              <div class="ring-card-item" v-if="index < 4">
+                <div class="ring-card-ring">
+                  <svg viewBox="0 0 80 80" width="60" height="60">
+                    <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
+                    <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
+                      :stroke-dasharray="getRingDasharray(c, currentCategories)"
+                      transform="rotate(-90 40 40)"
+                      stroke-linecap="round"/>
+                  </svg>
+                  <div class="ring-card-percent">{{ getRingPercent(c, currentCategories) }}%</div>
+                </div>
+                <div class="ring-card-name">{{ c.name }}</div>
+                <div class="ring-card-value">{{ c.value }}</div>
               </div>
-              <div class="ring-card-name">{{ c.name }}</div>
-              <div class="ring-card-value">{{ c.value }}</div>
-            </div>
+              <!-- 模块间隔 -->
+              <div v-if="index === 3" class="ring-card-spacer"></div>
+              <div class="ring-card-item" v-if="index >= 4">
+                <div class="ring-card-ring">
+                  <svg viewBox="0 0 80 80" width="60" height="60">
+                    <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
+                    <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
+                      :stroke-dasharray="getRingDasharray(c, currentCategories)"
+                      transform="rotate(-90 40 40)"
+                      stroke-linecap="round"/>
+                  </svg>
+                  <div class="ring-card-percent">{{ getRingPercent(c, currentCategories) }}%</div>
+                </div>
+                <div class="ring-card-name">{{ c.name }}</div>
+                <div class="ring-card-value">{{ c.value }}</div>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -1359,10 +1377,10 @@
         </div>
         </template>
         <template v-else-if="cockpitTab === 'facility'">
-          <!-- 统计年鉴 -->
+          <!-- 路网情况 -->
           <div class="card dark-card stat-card-compact yearbook-card">
             <div class="card-title-row">
-              <div class="card-title">统计年鉴</div>
+              <div class="card-title">路网情况</div>
             </div>
             <div class="yearbook-indicators">
               <div 
@@ -8959,10 +8977,10 @@ const summaryData = {
   },
   // 设施检测（总览）
   detection: {
-    shouldDetect: 3908,  // 应检数
-    detected: 3462,  // 已检数
     completionRate: '88.6',  // 检测完成率
-    deRisks: 312  // D、E级/不合格桥梁(座)
+    gradeDRoad: 125.8,  // D级道路(km)
+    deRisks: 312,  // D、E级/不合格桥梁(座)
+    deTunnels: 45  // D、E级隧道(座)
   },
   // 项目管理（总览）
   project: {
@@ -11964,9 +11982,9 @@ const bridgeTypeLegend = [
   { key: 'large' as const, name: '大桥', color: '#5b8ff9' },
   { key: 'mediumBridge' as const, name: '中桥', color: '#6dc8ec' },
   { key: 'smallBridge' as const, name: '小桥', color: '#e86452' },
-  { key: 'overpass' as const, name: '立交桥', color: '#5ad8a6' },
   { key: 'viaduct' as const, name: '高架桥', color: '#f6bd16' },
-  { key: 'special' as const, name: '特殊结构桥梁', color: '#ff9845' },
+  { key: 'overpass' as const, name: '立交桥', color: '#5ad8a6' },
+  { key: 'special' as const, name: '特殊结构', color: '#ff9845' },
   { key: 'other' as const, name: '其他', color: '#945fb9' },
 ]
 const bridgeEvalLegend = [
@@ -12015,10 +12033,10 @@ const bridgeCategories = [
   { name: '特大桥', value: '45 座', num: 45, color: '#e86452' },
   { name: '大桥', value: '156 座', num: 156, color: '#5b8ff9' },
   { name: '中桥', value: '1,420 座', num: 1420, color: '#6dc8ec' },
-    { name: '小桥', value: '936 座', num: 936, color: '#e86452' },
-  { name: '立交桥', value: '289 座', num: 289, color: '#5ad8a6' },
+  { name: '小桥', value: '936 座', num: 936, color: '#e86452' },
   { name: '高架桥', value: '567 座', num: 567, color: '#f6bd16' },
-  { name: '特殊结构桥梁', value: '128 座', num: 128, color: '#ff9845' },
+  { name: '立交桥', value: '289 座', num: 289, color: '#5ad8a6' },
+  { name: '特殊结构', value: '128 座', num: 128, color: '#ff9845' },
   { name: '其他', value: '495 座', num: 495, color: '#945fb9' },
 ]
 const tunnelCategories = [
@@ -13053,12 +13071,39 @@ function updateStatsChart() {
 
 function updateBridgeStatsChart() {
   if (!bridgeStatsChart) return
+  
+  // 将桥梁分类分成两个模块：第一个模块包含特大桥、大桥、中桥、小桥；第二个模块包含高架桥、立交桥、特殊结构、其他
+  const module1 = bridgeCategories.slice(0, 4) // 特大桥、大桥、中桥、小桥
+  const module2 = bridgeCategories.slice(4) // 高架桥、立交桥、特殊结构、其他
+  
+  // 计算每个模块的总数
+  const total1 = module1.reduce((sum, c) => sum + c.num, 0)
+  const total2 = module2.reduce((sum, c) => sum + c.num, 0)
+  const grandTotal = total1 + total2
+  
+  // 构建新的数据结构，在两个模块之间添加一个空白的分隔项
+  const pieData: any[] = []
+  
+  // 添加第一个模块的数据
+  module1.forEach(c => {
+    pieData.push({ name: c.name, value: c.num, itemStyle: { color: c.color } })
+  })
+  
+  // 添加空白分隔项（占一定比例以形成视觉间隔）
+  const gapValue = Math.floor(grandTotal * 0.05) // 占总数的5%作为间隔
+  pieData.push({ name: '', value: gapValue, itemStyle: { color: 'transparent' }, label: { show: false }, tooltip: { show: false } })
+  
+  // 添加第二个模块的数据
+  module2.forEach(c => {
+    pieData.push({ name: c.name, value: c.num, itemStyle: { color: c.color } })
+  })
+  
   bridgeStatsChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c}座 ({d}%)' },
     series: [{
       type: 'pie', radius: ['50%', '75%'], center: ['50%', '50%'],
       label: { show: false },
-      data: bridgeCategories.map(c => ({ name: c.name, value: c.num, itemStyle: { color: c.color } })),
+      data: pieData,
     }],
   })
 }
@@ -15601,6 +15646,9 @@ watch(riskType, (val) => {
     padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
     transition: all 0.3s ease;
     &:hover { border-color: rgba(91,143,249,0.5); box-shadow: 0 0 12px rgba(91,143,249,0.2); }
+  }
+  .ring-card-spacer {
+    width: 20px; flex-shrink: 0;
   }
   .ring-card-ring { position: relative; width: 60px; height: 60px; }
   .ring-card-percent {
