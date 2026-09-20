@@ -13,6 +13,7 @@
 
     <!-- 主要内容区 -->
     <div class="page-content">
+     <div class="panel-row">
       <!-- 左侧：设备列表 + 超限报警统计 -->
       <div class="panel monitor-left">
         <div class="dark-card monitor-device-card">
@@ -52,7 +53,7 @@
           </div>
           <div class="alarm-cards">
             <div class="alarm-card">
-              <div class="alarm-label">预警总数</div>
+              <div class="alarm-label">报警总数</div>
               <div class="alarm-value blue">65</div>
             </div>
             <div class="alarm-card">
@@ -65,9 +66,9 @@
             </div>
           </div>
           <div class="alarm-chart-legend">
-            <span class="legend-dot red"></span>一级预警
-            <span class="legend-dot orange"></span>二级预警
-            <span class="legend-dot green"></span>三级预警
+            <span class="legend-dot red"></span>一级报警
+            <span class="legend-dot orange"></span>二级报警
+            <span class="legend-dot green"></span>三级报警
           </div>
           <div ref="alarmTrendChartRef" class="alarm-trend-chart"></div>
           <div class="alarm-footer">
@@ -129,33 +130,33 @@
           </div>
           <div class="map-placeholder">
             <div ref="monitorMapRef" class="amap-container"></div>
-          </div>
-          <!-- 底部图例控制面板 -->
-          <div class="map-legend">
-            <div class="legend-checkbox-panel">
-              <template v-if="monitorSubLayer === 'type'">
-                <label class="checkbox-item" v-for="rt in monitorTypeLegend" :key="rt.key">
-                  <span class="custom-checkbox" :class="{ checked: (monitorTypeChecked as any)[rt.key] }" @click="(monitorTypeChecked as any)[rt.key] = !(monitorTypeChecked as any)[rt.key]">
-                    <svg v-if="(monitorTypeChecked as any)[rt.key]" viewBox="0 0 12 12" class="check-icon"><path d="M2,6 L5,9 L10,3" stroke="#5b8ff9" stroke-width="2" fill="none"/></svg>
-                  </span>
-                  <span class="legend-line" :style="{ background: rt.color }"></span>
-                  <span class="checkbox-label">{{ rt.name }}</span>
-                </label>
-              </template>
-              <template v-else>
-                <label class="checkbox-item" v-for="re in monitorEvalLegend" :key="re.key">
-                  <span class="custom-checkbox" :class="{ checked: (monitorEvalChecked as any)[re.key] }" @click="(monitorEvalChecked as any)[re.key] = !(monitorEvalChecked as any)[re.key]">
-                    <svg v-if="(monitorEvalChecked as any)[re.key]" viewBox="0 0 12 12" class="check-icon"><path d="M2,6 L5,9 L10,3" stroke="#5b8ff9" stroke-width="2" fill="none"/></svg>
-                  </span>
-                  <span class="legend-line" :style="{ background: re.color }"></span>
-                  <span class="checkbox-label">{{ re.name }}</span>
-                </label>
-              </template>
-            </div>
-            <div class="legend-control-panel">
-              <div class="sub-layer-btns">
-                <span class="radio-item" :class="{ selected: monitorSubLayer === 'type' }" @click="monitorSubLayer = 'type'"><span class="radio-dot"></span>{{ layerNameMap[monitorLayer] }}类型</span>
-                <span class="radio-item" :class="{ selected: monitorSubLayer === 'eval' }" @click="monitorSubLayer = 'eval'"><span class="radio-dot"></span>{{ layerNameMap[monitorLayer] }}评价</span>
+            <!-- 图例覆盖在地图右上角 -->
+            <div class="map-legend-overlay">
+              <div class="legend-control-panel">
+                <div class="sub-layer-btns">
+                  <span class="radio-item" :class="{ selected: monitorSubLayer === 'type' }" @click="monitorSubLayer = 'type'"><span class="radio-dot"></span>{{ layerNameMap[monitorLayer] }}类型</span>
+                  <span class="radio-item" :class="{ selected: monitorSubLayer === 'eval' }" @click="monitorSubLayer = 'eval'"><span class="radio-dot"></span>{{ layerNameMap[monitorLayer] }}评价</span>
+                </div>
+              </div>
+              <div class="legend-checkbox-panel">
+                <template v-if="monitorSubLayer === 'type'">
+                  <label class="checkbox-item" v-for="rt in monitorTypeLegend" :key="rt.key">
+                    <span class="custom-checkbox" :class="{ checked: (monitorTypeChecked as any)[rt.key] }" @click="(monitorTypeChecked as any)[rt.key] = !(monitorTypeChecked as any)[rt.key]">
+                      <svg v-if="(monitorTypeChecked as any)[rt.key]" viewBox="0 0 12 12" class="check-icon"><path d="M2,6 L5,9 L10,3" stroke="#5b8ff9" stroke-width="2" fill="none"/></svg>
+                    </span>
+                    <span class="legend-line" :style="{ background: rt.color }"></span>
+                    <span class="checkbox-label">{{ rt.name }}</span>
+                  </label>
+                </template>
+                <template v-else>
+                  <label class="checkbox-item" v-for="re in monitorEvalLegend" :key="re.key">
+                    <span class="custom-checkbox" :class="{ checked: (monitorEvalChecked as any)[re.key] }" @click="(monitorEvalChecked as any)[re.key] = !(monitorEvalChecked as any)[re.key]">
+                      <svg v-if="(monitorEvalChecked as any)[re.key]" viewBox="0 0 12 12" class="check-icon"><path d="M2,6 L5,9 L10,3" stroke="#5b8ff9" stroke-width="2" fill="none"/></svg>
+                    </span>
+                    <span class="legend-line" :style="{ background: re.color }"></span>
+                    <span class="checkbox-label">{{ re.name }}</span>
+                  </label>
+                </template>
               </div>
             </div>
           </div>
@@ -216,7 +217,129 @@
           </table>
         </div>
       </div>
+     </div><!-- end panel-row -->
+
+    <!-- 底部：物联监测列表 -->
+    <div class="iot-alert-list-section">
+      <div class="iot-alert-list-tabs">
+        <span class="iot-alert-tab active">物联监测</span>
+      </div>
+      <div class="iot-alert-table-wrap">
+        <table class="iot-alert-table">
+          <thead>
+            <tr>
+              <th>归属地区</th>
+              <th>设施名称</th>
+              <th>监测项</th>
+              <th>报警值</th>
+              <th>报警等级</th>
+              <th>报警开始时间</th>
+              <th>报警结束时间</th>
+              <th>处置状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(item, idx) in iotAlertList" :key="idx">
+              <td>{{ item.district }}</td>
+              <td>{{ item.facilityName }}</td>
+              <td>{{ item.monitorItem }}</td>
+              <td>{{ item.alertValue }}</td>
+              <td><span class="alert-level-tag" :class="'level-' + item.alertLevel">{{ item.alertLevelText }}</span></td>
+              <td>{{ item.alertStartTime }}</td>
+              <td>{{ item.alertEndTime }}</td>
+              <td><span class="status-tag" :class="item.status === '已处置' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
+              <td><a-button size="small" type="link" class="view-btn" @click="viewIotAlertDetail(item)">查看</a-button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
+
+    <!-- 物联监测详情弹窗 -->
+    <a-modal
+      v-model:open="iotAlertDetailVisible"
+      title="查看桥梁监测报警"
+      width="1200px"
+      :footer="null"
+      class="dark-modal iot-alert-detail-modal">
+      <div class="iot-alert-form">
+        <div class="form-row">
+          <div class="form-item">
+            <label>归属地区：</label>
+            <span>{{ currentIotAlert?.district || '' }}</span>
+          </div>
+          <div class="form-item">
+            <label>设施名称：</label>
+            <span>{{ currentIotAlert?.facilityName || '' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>设备名称：</label>
+            <span>{{ currentIotAlert?.deviceName || '' }}</span>
+          </div>
+          <div class="form-item">
+            <label>监测项：</label>
+            <span>{{ currentIotAlert?.monitorItem || '' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>测点编号：</label>
+            <span>224088</span>
+          </div>
+          <div class="form-item">
+            <label>报警内容：</label>
+            <span>累计变化量报警等级降低，当前报警等级为{{ currentIotAlert?.alertLevelText }}级，累计值为：{{ currentIotAlert?.alertValue }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>点位名称：</label>
+            <span>{{ currentIotAlert?.pointName || '' }}</span>
+          </div>
+          <div class="form-item">
+            <label>报警开始时间：</label>
+            <span>{{ currentIotAlert?.alertStartTime || '' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>报警结束时间：</label>
+            <span>{{ currentIotAlert?.alertEndTime || '-' }}</span>
+          </div>
+          <div class="form-item">
+            <label>报警值：</label>
+            <span>{{ currentIotAlert?.alertValue || '' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>报警等级：</label>
+            <span>{{ currentIotAlert?.alertLevelText }}报警</span>
+          </div>
+          <div class="form-item">
+            <label>处置状态：</label>
+            <span>{{ currentIotAlert?.status === '已处置' ? '已处置' : '待处置' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>处置完成时间：</label>
+            <span>{{ currentIotAlert?.alertEndTime || '-' }}</span>
+          </div>
+          <div class="form-item">
+            <label>处置人：</label>
+            <span>系统消警</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a-button @click="iotAlertDetailVisible = false">关闭</a-button>
+      </div>
+    </a-modal>
+    </div><!-- end page-content -->
 
     <!-- 设备详情弹窗 -->
     <a-modal v-model:open="showDeviceDetailModal" title="设备列表" width="1200px" :footer="null" class="device-detail-modal">
@@ -261,8 +384,8 @@
     </a-modal>
 
     <!-- 报警详情弹窗 -->
-    <a-modal v-model:open="showAlarmDetailModal" :title="`${layerNameMap[monitorLayer]}报警详情`" width="1000px" :footer="null" class="alarm-detail-modal">
-      <a-table :columns="alarmSummaryColumns" :data-source="alarmSummaryData" :pagination="{ pageSize: 15, showTotal: (t: number) => `共${t}条` }" size="small" :scroll="{ x: 'max-content', y: 460 }" bordered />
+    <a-modal v-model:open="showAlarmDetailModal" :title="`${layerNameMap[monitorLayer]}报警详情`" width="1200px" :footer="null" class="alarm-detail-modal">
+      <a-table :columns="alarmDetailColumns" :data-source="alarmDetailData" :pagination="{ pageSize: 15, showTotal: (t: number) => `共${t}条` }" size="small" :scroll="{ x: 'max-content', y: 460 }" bordered />
     </a-modal>
   </div>
 </template>
@@ -275,6 +398,28 @@ import type { TableColumnsType } from 'ant-design-vue'
 import * as echarts from 'echarts'
 
 const router = useRouter()
+
+// 物联监测列表数据
+const iotAlertList = [
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.9mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 18:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.5mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-04 23:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '10.4mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-05 01:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
+  { district: '越城区', deviceName: '应变计', facilityName: '常禧桥', monitorItem: '应变', pointName: '西侧拱顶-YB', alertValue: '24658.36με', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 20:00', alertEndTime: '', status: '待处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '东位移', pointName: '东侧拱顶-GNSS', alertValue: '12.1mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 14:00', alertEndTime: '2026-08-04 16:00', status: '已处置' },
+  { district: '越城区', deviceName: '静力水准仪', facilityName: '昌安立交桥', monitorItem: 'y轴位移', pointName: 'F-CJ-02', alertValue: '4.32mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 10:00', alertEndTime: '2026-08-04 12:00', status: '已处置' },
+  { district: '越城区', deviceName: '倾角传感器', facilityName: '昌安立交桥', monitorItem: '角度y', pointName: 'F-QX-04', alertValue: '0.1149°', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 09:00', alertEndTime: '', status: '待处置' },
+  { district: '越城区', deviceName: '位移传感器', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧梁底-LF', alertValue: '10.8mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 22:00', alertEndTime: '2026-08-04 06:00', status: '已处置' },
+  { district: '越城区', deviceName: '应变计', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧吊杆-YB-05', alertValue: '59.54με', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-03 18:00', alertEndTime: '', status: '待处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.0mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 16:00', alertEndTime: '2026-08-03 20:00', status: '已处置' },
+]
+
+// 物联监测详情弹窗
+const iotAlertDetailVisible = ref(false)
+const currentIotAlert = ref<any>(null)
+function viewIotAlertDetail(item: any) {
+  currentIotAlert.value = item
+  iotAlertDetailVisible.value = true
+}
 
 // 返回驾驶舱 - 跳转到安全隐患排查整治页面
 function goBack() {
@@ -613,35 +758,175 @@ const tunnelDeviceDetailData = ref([
   { key: 2, city: '温州市', total: 398, online: 386, onlineRate: '97.0%', accessTunnel: 288, accessRate: '72.4%', envDevice: 140, mechDevice: 152, structDevice: 106 },
 ])
 
-// 报警汇总数据
-const alarmSummaryColumns: TableColumnsType = [
-  { title: '地市', dataIndex: 'city', key: 'city', width: 100 },
-  { title: '预警总数', dataIndex: 'total', key: 'total', width: 100 },
-  { title: '一级预警', dataIndex: 'level1', key: 'level1', width: 100 },
-  { title: '二级预警', dataIndex: 'level2', key: 'level2', width: 100 },
-  { title: '三级预警', dataIndex: 'level3', key: 'level3', width: 100 },
-  { title: '处置总数', dataIndex: 'handled', key: 'handled', width: 100 },
-  { title: '处置率', dataIndex: 'rate', key: 'rate', width: 100 },
+// 报警详情数据（从地图进入具体桥梁点位监测）
+const alarmDetailColumns: TableColumnsType = [
+  { title: '序号', dataIndex: 'index', key: 'index', width: 60 },
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '设施名称', dataIndex: 'facilityName', key: 'facilityName', width: 100 },
+  { title: '设备名称', dataIndex: 'deviceName', key: 'deviceName', width: 150 },
+  { title: '监测项', dataIndex: 'monitorItem', key: 'monitorItem', width: 80 },
+  { title: '点位名称', dataIndex: 'pointName', key: 'pointName', width: 140 },
+  { title: '报警开始时间', dataIndex: 'startTime', key: 'startTime', width: 160 },
+  { title: '报警值', dataIndex: 'alarmValue', key: 'alarmValue', width: 100 },
+  { title: '报警等级', dataIndex: 'alarmLevel', key: 'alarmLevel', width: 100 },
+  { title: '报警内容', dataIndex: 'alarmContent', key: 'alarmContent', width: 180 },
+  { title: '处置状态', dataIndex: 'handleStatus', key: 'handleStatus', width: 100 },
+  { title: '处置完成时间', dataIndex: 'completeTime', key: 'completeTime', width: 160 },
+  { title: '处置人', dataIndex: 'handler', key: 'handler', width: 100 },
 ]
-const alarmSummaryData = computed(() => {
-  if (monitorLayer.value === 'road') {
-    return [
-      { key: 1, city: '宁波市', total: 96, level1: 14, level2: 38, level3: 44, handled: 84, rate: '87.5%' },
-      { key: 2, city: '温州市', total: 84, level1: 12, level2: 34, level3: 38, handled: 73, rate: '86.9%' },
-      { key: 3, city: '绍兴市', total: 62, level1: 8, level2: 25, level3: 29, handled: 54, rate: '87.1%' },
-    ]
-  }
-  if (monitorLayer.value === 'bridge') {
-    return [
-      { key: 1, city: '宁波市', total: 108, level1: 16, level2: 42, level3: 50, handled: 94, rate: '87.0%' },
-      { key: 2, city: '温州市', total: 92, level1: 14, level2: 38, level3: 40, handled: 80, rate: '87.0%' },
-      { key: 3, city: '绍兴市', total: 68, level1: 10, level2: 28, level3: 30, handled: 59, rate: '86.8%' },
-    ]
-  }
+
+const alarmDetailData = computed(() => {
   return [
-    { key: 1, city: '宁波市', total: 120, level1: 18, level2: 48, level3: 54, handled: 105, rate: '87.5%' },
-    { key: 2, city: '温州市', total: 98, level1: 15, level2: 40, level3: 43, handled: 85, rate: '86.7%' },
-    { key: 3, city: '绍兴市', total: 72, level1: 11, level2: 30, level3: 31, handled: 63, rate: '87.5%' },
+    { 
+      index: 1, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '8通道振弦采集仪', 
+      monitorItem: '应变', 
+      pointName: '西侧吊杆-YB-04', 
+      startTime: '2026-09-03 12:20:00', 
+      alarmValue: '159.24', 
+      alarmLevel: '一级报警', 
+      alarmContent: '发生累计值报警，...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-09-03 12:30:00', 
+      handler: '系统消警' 
+    },
+    { 
+      index: 2, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '新型GNSS', 
+      monitorItem: '北位移', 
+      pointName: '西侧拱顶-GNSS', 
+      startTime: '2026-08-05 01:00:00', 
+      alarmValue: '10.4', 
+      alarmLevel: '三级报警', 
+      alarmContent: '累计变化量报警等...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-08-05 03:00:00', 
+      handler: '系统消警' 
+    },
+    { 
+      index: 3, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '新型GNSS', 
+      monitorItem: '北位移', 
+      pointName: '西侧拱顶-GNSS', 
+      startTime: '2026-08-04 23:00:00', 
+      alarmValue: '11.5', 
+      alarmLevel: '二级报警', 
+      alarmContent: '累计变化量报警等...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-08-05 03:00:00', 
+      handler: '系统消警' 
+    },
+    { 
+      index: 4, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '新型GNSS', 
+      monitorItem: '北位移', 
+      pointName: '西侧拱顶-GNSS', 
+      startTime: '2026-08-04 18:00:00', 
+      alarmValue: '11.9', 
+      alarmLevel: '一级报警', 
+      alarmContent: '累计变化量报警等...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-08-05 03:00:00', 
+      handler: '系统消警' 
+    },
+    { 
+      index: 5, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '新型GNSS', 
+      monitorItem: '北位移', 
+      pointName: '西侧拱顶-GNSS', 
+      startTime: '2026-08-04 16:00:00', 
+      alarmValue: '11', 
+      alarmLevel: '二级报警', 
+      alarmContent: '累计变化量报警等...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-08-05 03:00:00', 
+      handler: '系统消警' 
+    },
+    { 
+      index: 6, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '新型GNSS', 
+      monitorItem: '北位移', 
+      pointName: '西侧拱顶-GNSS', 
+      startTime: '2026-08-04 15:00:00', 
+      alarmValue: '10.4', 
+      alarmLevel: '三级报警', 
+      alarmContent: '发生累计值报警，...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-08-05 03:00:00', 
+      handler: '系统消警' 
+    },
+    { 
+      index: 7, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '新型GNSS', 
+      monitorItem: '北位移', 
+      pointName: '西侧拱顶-GNSS', 
+      startTime: '2026-08-03 21:00:00', 
+      alarmValue: '10.7', 
+      alarmLevel: '三级报警', 
+      alarmContent: '累计变化量报警等...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-08-04 02:00:00', 
+      handler: '系统消警' 
+    },
+    { 
+      index: 8, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '新型GNSS', 
+      monitorItem: '北位移', 
+      pointName: '西侧拱顶-GNSS', 
+      startTime: '2026-08-03 19:00:00', 
+      alarmValue: '10.8', 
+      alarmLevel: '二级报警', 
+      alarmContent: '累计变化量报警等...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-08-04 02:00:00', 
+      handler: '系统消警' 
+    },
+    { 
+      index: 9, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '新型GNSS', 
+      monitorItem: '北位移', 
+      pointName: '西侧拱顶-GNSS', 
+      startTime: '2026-08-03 16:00:00', 
+      alarmValue: '10.1', 
+      alarmLevel: '三级报警', 
+      alarmContent: '发生累计值报警，...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-08-04 02:00:00', 
+      handler: '系统消警' 
+    },
+    { 
+      index: 10, 
+      region: '绍兴市越城区', 
+      facilityName: '常禧桥', 
+      deviceName: '8通道振弦采集仪', 
+      monitorItem: '应变', 
+      pointName: '西侧拱顶-YB', 
+      startTime: '2026-08-03 02:20:00', 
+      alarmValue: '24658.36', 
+      alarmLevel: '一级报警', 
+      alarmContent: '发生累计值报警，...', 
+      handleStatus: '已处置', 
+      completeTime: '2026-08-03 04:40:00', 
+      handler: '系统消警' 
+    },
   ]
 })
 
@@ -721,13 +1006,23 @@ function initMonitorCharts() {
 .page-content {
   flex: 1;
   display: flex;
+  flex-direction: column;
   gap: 12px;
   padding: 12px;
   min-height: 0;
   overflow: hidden;
 }
 
-.panel {
+/* 三栏主内容行 */
+.panel-row {
+  display: flex;
+  gap: 12px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel-row > .panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1047,11 +1342,20 @@ function initMonitorCharts() {
 }
 .card-sub-title { font-size: 12px; color: rgba(255,255,255,0.5); margin: 6px 0 4px; }
 
-/* 地图图例控制面板 */
-.map-legend {
-  display: flex; justify-content: space-between; align-items: flex-start;
-  padding: 8px 10px; margin-top: 4px;
-  background: rgba(10,22,40,0.9); border: 1px solid rgba(100,160,255,0.1); border-radius: 6px;
+/* 地图图例覆盖层（在地图右上角内部展示） */
+.map-legend-overlay {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  background: rgba(10,22,40,0.92);
+  border: 1px solid rgba(100,160,255,0.2);
+  border-radius: 6px;
+  padding: 10px;
+  max-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .legend-checkbox-panel {
   display: flex; flex-direction: column; gap: 4px;
@@ -1140,6 +1444,179 @@ function initMonitorCharts() {
     }
     .ant-table-placeholder { background: transparent; }
     .ant-empty-description { color: rgba(255,255,255,0.35); }
+  }
+}
+
+/* 物联监测列表 */
+.iot-alert-list-section {
+  flex-shrink: 0;
+  height: 240px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(13,31,60,0.6);
+  border: 1px solid rgba(100,160,255,0.15);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.iot-alert-list-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 10px 0;
+  flex-shrink: 0;
+}
+.iot-alert-tab {
+  padding: 4px 16px;
+  font-size: 16px;
+  color: #5b8ff9;
+  background: rgba(91,143,249,0.12);
+  border: 1px solid rgba(91,143,249,0.3);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  cursor: default;
+}
+.iot-alert-table-wrap {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+  &::-webkit-scrollbar { width: 6px; height: 6px; }
+  &::-webkit-scrollbar-thumb { background: rgba(91,143,249,0.4); border-radius: 3px; }
+}
+.iot-alert-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  table-layout: auto;
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    tr {
+      th {
+        background: rgba(20,40,70,0.95);
+        color: rgba(255,255,255,0.85);
+        font-weight: 500;
+        padding: 6px 10px;
+        text-align: left;
+        white-space: nowrap;
+        border-bottom: 1px solid rgba(100,160,255,0.2);
+      }
+    }
+  }
+  tbody {
+    tr {
+      &:nth-child(odd) { background: rgba(13,31,60,0.3); }
+      &:nth-child(even) { background: rgba(13,31,60,0.15); }
+      &:hover { background: rgba(91,143,249,0.12); }
+      td {
+        padding: 5px 10px;
+        color: rgba(255,255,255,0.75);
+        white-space: nowrap;
+        border-bottom: 1px solid rgba(100,160,255,0.06);
+      }
+    }
+  }
+}
+.view-btn {
+  color: #5b8ff9 !important;
+  font-size: 13px !important;
+  padding: 0 4px !important;
+  &:hover { color: #7baaf7 !important; }
+}
+.alert-level-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 13px;
+  white-space: nowrap;
+  &.level-1 { color: #ff4d4f; background: rgba(255,77,79,0.15); border: 1px solid rgba(255,77,79,0.3); }
+  &.level-2 { color: #faad14; background: rgba(250,173,20,0.15); border: 1px solid rgba(250,173,20,0.3); }
+  &.level-3 { color: #52c41a; background: rgba(82,196,26,0.15); border: 1px solid rgba(82,196,26,0.3); }
+}
+.status-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 13px;
+  white-space: nowrap;
+  &.status-done { color: #52c41a; background: rgba(82,196,26,0.15); border: 1px solid rgba(82,196,26,0.3); }
+  &.status-undone { color: #faad14; background: rgba(250,173,20,0.15); border: 1px solid rgba(250,173,20,0.3); }
+}
+
+/* 物联监测详情弹窗样式 */
+.iot-alert-detail-modal .ant-modal-content {
+  background: linear-gradient(180deg, #0b1a2e 0%, #0f2442 50%, #0b1a2e 100%) !important;
+  border: 1px solid rgba(64,158,255,0.3) !important;
+  box-shadow: 0 0 40px rgba(64,158,255,0.2), inset 0 0 60px rgba(0,100,200,0.1) !important;
+}
+.iot-alert-detail-modal .ant-modal-header {
+  background: linear-gradient(90deg, rgba(64,158,255,0.1) 0%, transparent 50%, rgba(64,158,255,0.1) 100%) !important;
+  border-bottom: 2px solid rgba(64,158,255,0.4) !important;
+  padding: 18px 24px !important;
+}
+.iot-alert-detail-modal .ant-modal-title {
+  color: #fff !important;
+  font-size: 24px !important;
+  font-weight: bold !important;
+  text-shadow: 0 0 10px rgba(64,158,255,0.5) !important;
+  letter-spacing: 2px !important;
+}
+.iot-alert-detail-modal .ant-modal-close {
+  color: rgba(255,255,255,0.7) !important;
+  &:hover { color: #409eff !important; text-shadow: 0 0 8px rgba(64,158,255,0.8) !important; }
+}
+.iot-alert-detail-modal .ant-modal-body {
+  padding: 24px !important;
+  max-height: calc(100vh - 220px) !important;
+  overflow-y: auto !important;
+  background: radial-gradient(ellipse at center, rgba(64,158,255,0.05) 0%, transparent 70%) !important;
+}
+.iot-alert-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.iot-alert-form .form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+.iot-alert-form .form-item {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+.iot-alert-form .form-item label {
+  color: rgba(255,255,255,0.85) !important;
+  font-size: 15px !important;
+  white-space: nowrap;
+  margin-right: 12px;
+  min-width: 110px;
+  text-align: right;
+}
+.iot-alert-form .form-item span {
+  color: #fff !important;
+  font-size: 15px !important;
+  flex: 1;
+  word-break: break-all;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(64,158,255,0.2);
+}
+.modal-footer .ant-btn {
+  background: linear-gradient(180deg, rgba(64,158,255,0.2) 0%, rgba(64,158,255,0.1) 100%) !important;
+  border: 1px solid rgba(64,158,255,0.4) !important;
+  color: #fff !important;
+  font-size: 15px !important;
+  padding: 8px 24px !important;
+  transition: all 0.3s ease !important;
+  &:hover {
+    background: linear-gradient(180deg, rgba(64,158,255,0.3) 0%, rgba(64,158,255,0.2) 100%) !important;
+    border-color: rgba(64,158,255,0.6) !important;
+    box-shadow: 0 0 15px rgba(64,158,255,0.3) !important;
   }
 }
 </style>

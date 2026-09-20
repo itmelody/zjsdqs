@@ -8,9 +8,9 @@
           <span class="risk-hint-icon">!</span>提醒
         </div>
         <div class="cockpit-tab" :class="{ active: cockpitTab === 'summary' }" @click="cockpitTab = 'summary'">总览</div>
-        <div class="cockpit-tab" :class="{ active: cockpitTab === 'facility' }" @click="cockpitTab = 'facility'">设施情况</div>
-        <div class="cockpit-tab" :class="{ active: cockpitTab === 'industry' }" @click="cockpitTab = 'industry'">行业情况</div>
-        <div class="cockpit-tab" :class="{ active: cockpitTab === 'monitor' }" @click="cockpitTab = 'monitor'">安全隐患排查整治</div>
+        <div class="cockpit-tab" :class="{ active: cockpitTab === 'facility' }" @click="cockpitTab = 'facility'">设施概览</div>
+        <div class="cockpit-tab" :class="{ active: cockpitTab === 'industry' }" @click="cockpitTab = 'industry'">行业概况</div>
+        <div class="cockpit-tab" :class="{ active: cockpitTab === 'monitor' }" @click="cockpitTab = 'monitor'">隐患排查</div>
         <div class="cockpit-tab" :class="{ active: cockpitTab === 'project' }" @click="cockpitTab = 'project'">项目管理</div>
         <div class="cockpit-tab" :class="{ active: cockpitTab === 'emergency' }" @click="cockpitTab = 'emergency'">应急处置</div>
       </div>
@@ -165,7 +165,7 @@
               <table class="summary-alert-table" v-show="summaryAlertTab === 'iot'">
                 <thead>
                   <tr>
-                    <th>市区县</th>
+                    <th>归属地区</th>
                     <th>设施名称</th>
                     <th>监测项</th>
                     <th>报警值</th>
@@ -173,6 +173,7 @@
                     <th>报警开始时间</th>
                     <th>报警结束时间</th>
                     <th>处置状态</th>
+                    <th>操作</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -184,7 +185,8 @@
                     <td><span class="alert-level-tag" :class="'level-' + item.alertLevel">{{ item.alertLevelText }}</span></td>
                     <td>{{ item.alertStartTime }}</td>
                     <td>{{ item.alertEndTime }}</td>
-                    <td><span class="status-tag" :class="item.status === '已完成' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
+                    <td><span class="status-tag" :class="item.status === '已处置' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
+                    <td><a-button size="small" type="link" class="view-btn" @click="viewIotAlertDetail(item)">查看</a-button></td>
                   </tr>
                 </tbody>
               </table>
@@ -192,7 +194,7 @@
               <table class="summary-alert-table inspection-table" v-show="summaryAlertTab === 'inspection'">
                 <thead>
                   <tr>
-                    <th>市区县</th>
+                    <th>归属地区</th>
                     <th>检查场景</th>
                     <th>检查对象名称</th>
                     <th>检查人</th>
@@ -200,6 +202,7 @@
                     <th>上报时间</th>
                     <th>隐患等级</th>
                     <th>状态</th>
+                    <th>操作</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -212,6 +215,7 @@
                     <td>{{ item.reportTime }}</td>
                     <td>{{ item.hazardLevel }}</td>
                     <td><span class="status-tag" :class="item.status === '已整改' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
+                    <td><a-button size="small" type="link" class="view-btn" @click="viewInspectionAlertDetail(item)">查看</a-button></td>
                   </tr>
                 </tbody>
               </table>
@@ -321,12 +325,12 @@
     <div class="cockpit-body" v-show="overviewActive || cockpitTab === 'trend'">
       <!-- 左侧面板 -->
       <div class="panel panel-left">
-        <!-- ===== 总体态势：安全隐患排查整治 ===== -->
+        <!-- ===== 总体态势：隐患排查 ===== -->
         <template v-if="cockpitTab === 'trend'">
-          <!-- 安全隐患排查整治卡片 -->
+          <!-- 隐患排查卡片 -->
           <div class="card dark-card stat-card-compact trend-clickable-card" :class="{ 'trend-card-highlighted': trendActiveModule === 'hazard' }" @click="cockpitTab = 'monitor'">
             <div class="card-title-row">
-              <div class="card-title">安全隐患排查整治</div>
+              <div class="card-title">隐患排查</div>
             </div>
             <div class="trend-hazard-tabs">
               <span class="hazard-tab" :class="{ active: hazardTab === '桥梁' }" @click.stop="hazardTab = '桥梁'">桥梁</span>
@@ -338,7 +342,7 @@
               <div class="hazard-module-title">物联监管</div>
               <div class="stat-grid">
                 <div class="stat-block"><div class="stat-label">接入桥梁数</div><div class="stat-value blue">3,908<span class="stat-unit"> 座</span></div></div>
-                <div class="stat-block"><div class="stat-label">预警总数</div><div class="stat-value yellow">526<span class="stat-unit"> 个</span></div></div>
+                <div class="stat-block"><div class="stat-label">报警总数</div><div class="stat-value yellow">526<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">已处置数</div><div class="stat-value cyan">481<span class="stat-unit"> 个</span></div></div>
               </div>
               <!-- 设施检测 -->
@@ -373,7 +377,7 @@
               <div class="hazard-module-title">物联监管</div>
               <div class="stat-grid">
                 <div class="stat-block"><div class="stat-label">接入道路数</div><div class="stat-value blue">1,256<span class="stat-unit"> 条</span></div></div>
-                <div class="stat-block"><div class="stat-label">预警总数</div><div class="stat-value yellow">312<span class="stat-unit"> 个</span></div></div>
+                <div class="stat-block"><div class="stat-label">报警总数</div><div class="stat-value yellow">312<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">已处置数</div><div class="stat-value cyan">289<span class="stat-unit"> 个</span></div></div>
               </div>
               <!-- 设施检测 -->
@@ -408,7 +412,7 @@
               <div class="hazard-module-title">物联监管</div>
               <div class="stat-grid">
                 <div class="stat-block"><div class="stat-label">接入隧道数</div><div class="stat-value blue">436<span class="stat-unit"> 座</span></div></div>
-                <div class="stat-block"><div class="stat-label">预警总数</div><div class="stat-value yellow">186<span class="stat-unit"> 个</span></div></div>
+                <div class="stat-block"><div class="stat-label">报警总数</div><div class="stat-value yellow">186<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">已处置数</div><div class="stat-value cyan">172<span class="stat-unit"> 个</span></div></div>
               </div>
               <!-- 设施检测 -->
@@ -1052,41 +1056,36 @@
           <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'tunnel' && !activeEnterpriseCard" class="road-mode-toggle-below">
             <span class="mode-btn" :class="{ active: tunnelMapMode === 'stats' }" @click="switchTunnelMapMode('stats')">隧道统计</span>
             <span class="mode-btn" :class="{ active: tunnelMapMode === 'network' }" @click="switchTunnelMapMode('network')">隧道分布</span>
+            <!-- 隧道施工方法筛选 -->
+            <div v-if="tunnelMapMode === 'network'" class="tunnel-method-filter">
+              <span class="filter-label">施工方法：</span>
+              <label class="method-checkbox" v-for="m in tunnelMethodLegend" :key="m.key">
+                <input type="checkbox" v-model="tunnelMethodChecked[m.key]" />
+                <span>{{ m.name }}</span>
+              </label>
+            </div>
           </div>
-          <!-- 类型圆环图卡片条 -->
+          <!-- 类型圆环图卡片条（按组带栏目标题） -->
           <div v-if="cockpitTab !== 'industry' && overviewActive && !activeEnterpriseCard" class="ring-card-strip">
-            <template v-for="(c, index) in currentCategories" :key="c.name">
-              <div class="ring-card-item" v-if="index < 4">
-                <div class="ring-card-ring">
-                  <svg viewBox="0 0 80 80" width="60" height="60">
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
-                    <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
-                      :stroke-dasharray="getRingDasharray(c, currentCategories)"
-                      transform="rotate(-90 40 40)"
-                      stroke-linecap="round"/>
-                  </svg>
-                  <div class="ring-card-percent">{{ getRingPercent(c, currentCategories) }}%</div>
+            <div class="ring-card-group" v-for="(group, gIdx) in ringCardGroups" :key="gIdx">
+              <div class="ring-card-group-title">{{ group.title }}</div>
+              <div class="ring-card-group-items">
+                <div class="ring-card-item" v-for="(c, idx) in group.items" :key="idx">
+                  <div class="ring-card-ring">
+                    <svg viewBox="0 0 80 80" width="60" height="60">
+                      <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
+                      <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
+                        :stroke-dasharray="getRingDasharray(c, group.items)"
+                        transform="rotate(-90 40 40)"
+                        stroke-linecap="round"/>
+                    </svg>
+                    <div class="ring-card-percent">{{ getRingPercent(c, group.items) }}%</div>
+                  </div>
+                  <div class="ring-card-name">{{ c.name }}</div>
+                  <div class="ring-card-value">{{ c.value }}</div>
                 </div>
-                <div class="ring-card-name">{{ c.name }}</div>
-                <div class="ring-card-value">{{ c.value }}</div>
               </div>
-              <!-- 模块间隔 -->
-              <div v-if="index === 3" class="ring-card-spacer"></div>
-              <div class="ring-card-item" v-if="index >= 4">
-                <div class="ring-card-ring">
-                  <svg viewBox="0 0 80 80" width="60" height="60">
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
-                    <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
-                      :stroke-dasharray="getRingDasharray(c, currentCategories)"
-                      transform="rotate(-90 40 40)"
-                      stroke-linecap="round"/>
-                  </svg>
-                  <div class="ring-card-percent">{{ getRingPercent(c, currentCategories) }}%</div>
-                </div>
-                <div class="ring-card-name">{{ c.name }}</div>
-                <div class="ring-card-value">{{ c.value }}</div>
-              </div>
-            </template>
+            </div>
           </div>
         </div>
       </div>
@@ -1318,40 +1317,34 @@
                 <div class="stat-value blue">{{ enterpriseOverview.assessmentUnits }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
-            <!-- 第二行：资质类指标（第一排） -->
+            <!-- 资质资格等级饼图 -->
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">市政行业（道路工程）专业设计资质企业数</div>
-                <div class="stat-value yellow">{{ enterpriseOverview.roadEngineeringDesignQualification }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">市政行业（桥梁工程）专业设计资质企业数</div>
-                <div class="stat-value orange">{{ enterpriseOverview.bridgeEngineeringDesignQualification }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">市政行业（城市隧道工程）专业设计资质企业数</div>
-                <div class="stat-value green">{{ enterpriseOverview.tunnelEngineeringDesignQualification }}<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">资质资格等级</div>
+                <div class="pie-chart-container">
+                  <div id="assessment-qualification-pie" style="width: 100%; height: 120px;"></div>
+                </div>
               </div>
             </div>
-            <!-- 第三行：资质类指标（第二排） -->
-            <div class="stat-grid stat-grid-centered">
-              <div class="stat-block">
-                <div class="stat-label">市政行业设计资质企业数</div>
-                <div class="stat-value blue">{{ enterpriseOverview.municipalDesignQualification }}<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">工程设计综合资质企业数</div>
-                <div class="stat-value purple">{{ enterpriseOverview.comprehensiveEngineeringDesignQualification }}<span class="stat-unit"> 个</span></div>
-              </div>
-            </div>
-            <!-- 第三行：从业人员总数（单独一行） -->
+            <!-- 从业人员总数（单独一行） -->
             <div class="stat-grid">
               <div class="stat-block" :class="{ 'indicator-active': activeEnterpriseCard === 'assessment' && enterpriseIndicatorType === 'staffCount' }" @click.stop="toggleEnterpriseCard('assessment', 'staffCount')">
                 <div class="stat-label">从业人员总数</div>
                 <div class="stat-value cyan">{{ enterpriseOverview.assessmentStaff }}<span class="stat-unit"> 人</span></div>
               </div>
             </div>
-            <!-- 第四行：人员资质类指标 -->
+            <!-- 第四行：职称类指标 -->
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">高级职称人员数</div>
+                <div class="stat-value green">{{ enterpriseOverview.seniorTitleCount }}<span class="stat-unit"> 人</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">中级职称人员数</div>
+                <div class="stat-value yellow">{{ enterpriseOverview.intermediateTitleCount }}<span class="stat-unit"> 人</span></div>
+              </div>
+            </div>
+            <!-- 第五行：人员资格证书指标 -->
             <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-label">注册土木工程师（道路工程或岩土工程）职业资格证书人员数</div>
@@ -1360,17 +1353,6 @@
               <div class="stat-block">
                 <div class="stat-label">注册结构工程师职业资格证书人员数</div>
                 <div class="stat-value cyan">{{ enterpriseOverview.structuralEngineerCount }}<span class="stat-unit"> 人</span></div>
-              </div>
-            </div>
-            <!-- 第五行：职称类指标 -->
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">道桥隧类专业高级职称人员数</div>
-                <div class="stat-value green">{{ enterpriseOverview.seniorTitleCount }}<span class="stat-unit"> 人</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">桥隧类专业中级职称人员数</div>
-                <div class="stat-value yellow">{{ enterpriseOverview.intermediateTitleCount }}<span class="stat-unit"> 人</span></div>
               </div>
             </div>
           </div>
@@ -1443,7 +1425,7 @@
             <div class="hazard-sub-title">监测预警</div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">预警总数</div>
+                <div class="stat-label">报警总数</div>
                 <div class="stat-value orange">526<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
@@ -6687,6 +6669,90 @@
         </div>
       </div>
     </a-modal>
+
+    <!-- 物联监测详情弹窗 -->
+    <a-modal 
+      v-model:open="iotAlertDetailVisible" 
+      title="查看桥梁监测报警"
+      width="1200px"
+      :footer="null"
+      class="dark-modal iot-alert-detail-modal">
+      <div class="iot-alert-form">
+        <div class="form-row">
+          <div class="form-item">
+            <label>归属地区：</label>
+            <span>{{ currentIotAlert?.district || '' }}</span>
+          </div>
+          <div class="form-item">
+            <label>设施名称：</label>
+            <span>{{ currentIotAlert?.facilityName || '' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>设备名称：</label>
+            <span>{{ currentIotAlert?.deviceName || '' }}</span>
+          </div>
+          <div class="form-item">
+            <label>监测项：</label>
+            <span>{{ currentIotAlert?.monitorItem || '' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>测点编号：</label>
+            <span>224088</span>
+          </div>
+          <div class="form-item">
+            <label>报警内容：</label>
+            <span>累计变化量报警等级降低，当前报警等级为{{ currentIotAlert?.alertLevelText }}级，累计值为：{{ currentIotAlert?.alertValue }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>点位名称：</label>
+            <span>{{ currentIotAlert?.pointName || '' }}</span>
+          </div>
+          <div class="form-item">
+            <label>报警开始时间：</label>
+            <span>{{ currentIotAlert?.alertStartTime || '' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>报警结束时间：</label>
+            <span>{{ currentIotAlert?.alertEndTime || '-' }}</span>
+          </div>
+          <div class="form-item">
+            <label>报警值：</label>
+            <span>{{ currentIotAlert?.alertValue || '' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>报警等级：</label>
+            <span>{{ currentIotAlert?.alertLevelText }}报警</span>
+          </div>
+          <div class="form-item">
+            <label>处置状态：</label>
+            <span>{{ currentIotAlert?.status === '已处置' ? '已处置' : '待处置' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>处置完成时间：</label>
+            <span>{{ currentIotAlert?.alertEndTime || '-' }}</span>
+          </div>
+          <div class="form-item">
+            <label>处置人：</label>
+            <span>系统消警</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a-button @click="iotAlertDetailVisible = false">关闭</a-button>
+      </div>
+    </a-modal>
   </div>
 </template>
 
@@ -6751,6 +6817,9 @@ const hazardTab = ref<'桥梁' | '道路' | '隧道'>('桥梁')  // 安全隐患
 const projectTab = ref<'桥梁' | '道路' | '隧道'>('桥梁')  // 项目管理页签
 // 总览页面页签变量已移除（安全动态/安全评估/设施检测/项目管理不再使用页签）
 const summaryAlertTab = ref<'iot' | 'inspection'>('iot')  // 总览地图下方预警列表页签
+// 物联监测详情弹窗状态
+const iotAlertDetailVisible = ref(false)
+const currentIotAlert = ref<any>(null)
 const ops2SubTab = ref('日常巡检')
 const ops2SubTabs = ['日常巡检', '安全评估', '定期检测']
 
@@ -8995,16 +9064,16 @@ const summaryData = {
 
 // 总览页面 - 地图下方物联监测预警列表
 const summaryIotAlertList = [
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.9mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 18:00', alertEndTime: '2026-08-05 03:00', status: '已完成' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.5mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-04 23:00', alertEndTime: '2026-08-05 03:00', status: '已完成' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '10.4mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-05 01:00', alertEndTime: '2026-08-05 03:00', status: '已完成' },
-  { district: '越城区', deviceName: '应变计', facilityName: '常禧桥', monitorItem: '应变', pointName: '西侧拱顶-YB', alertValue: '24658.36με', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 20:00', alertEndTime: '', status: '未完成' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '东位移', pointName: '东侧拱顶-GNSS', alertValue: '12.1mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 14:00', alertEndTime: '2026-08-04 16:00', status: '已完成' },
-  { district: '越城区', deviceName: '静力水准仪', facilityName: '昌安立交桥', monitorItem: 'y轴位移', pointName: 'F-CJ-02', alertValue: '4.32mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 10:00', alertEndTime: '2026-08-04 12:00', status: '已完成' },
-  { district: '越城区', deviceName: '倾角传感器', facilityName: '昌安立交桥', monitorItem: '角度y', pointName: 'F-QX-04', alertValue: '0.1149°', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 09:00', alertEndTime: '', status: '未完成' },
-  { district: '越城区', deviceName: '位移传感器', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧梁底-LF', alertValue: '10.8mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 22:00', alertEndTime: '2026-08-04 06:00', status: '已完成' },
-  { district: '越城区', deviceName: '应变计', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧吊杆-YB-05', alertValue: '59.54με', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-03 18:00', alertEndTime: '', status: '未完成' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.0mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 16:00', alertEndTime: '2026-08-03 20:00', status: '已完成' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.9mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 18:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.5mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-04 23:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '10.4mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-05 01:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
+  { district: '越城区', deviceName: '应变计', facilityName: '常禧桥', monitorItem: '应变', pointName: '西侧拱顶-YB', alertValue: '24658.36με', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 20:00', alertEndTime: '', status: '待处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '东位移', pointName: '东侧拱顶-GNSS', alertValue: '12.1mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 14:00', alertEndTime: '2026-08-04 16:00', status: '已处置' },
+  { district: '越城区', deviceName: '静力水准仪', facilityName: '昌安立交桥', monitorItem: 'y轴位移', pointName: 'F-CJ-02', alertValue: '4.32mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 10:00', alertEndTime: '2026-08-04 12:00', status: '已处置' },
+  { district: '越城区', deviceName: '倾角传感器', facilityName: '昌安立交桥', monitorItem: '角度y', pointName: 'F-QX-04', alertValue: '0.1149°', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 09:00', alertEndTime: '', status: '待处置' },
+  { district: '越城区', deviceName: '位移传感器', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧梁底-LF', alertValue: '10.8mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 22:00', alertEndTime: '2026-08-04 06:00', status: '已处置' },
+  { district: '越城区', deviceName: '应变计', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧吊杆-YB-05', alertValue: '59.54με', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-03 18:00', alertEndTime: '', status: '待处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.0mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 16:00', alertEndTime: '2026-08-03 20:00', status: '已处置' },
 ]
 
 // 总览页面 - 地图下方日常巡检隐患列表
@@ -9020,6 +9089,17 @@ const summaryInspectionAlertList = [
   { city: '舟山市定海区', reportTime: '2026-06-07 10:15', scene: '桥梁检查', facilityName: '舟山市定海区跨海大桥', inspector: '李十三', reportContent: '桥梁支座老化开裂，需更换处理', hazardLevel: '重大隐患', status: '待整改' },
   { city: '台州市椒江区', reportTime: '2026-06-08 15:45', scene: '隧道检查', facilityName: '台州市椒江区白云隧道', inspector: '陈十四', reportContent: '隧道排水沟堵塞，雨天存在积水隐患', hazardLevel: '一般隐患', status: '已整改' },
 ]
+
+// 查看物联监测详情
+function viewIotAlertDetail(item: any) {
+  currentIotAlert.value = item
+  iotAlertDetailVisible.value = true
+}
+
+// 查看日常巡检详情
+function viewInspectionAlertDetail(item: any) {
+  console.log('查看日常巡检详情:', item)
+}
 
 // 项目管理页面 - 地图上方指标数据
 const projectOverviewData = {
@@ -10221,9 +10301,12 @@ bridgeFacilities.forEach((b, i) => {
 // 隧道类型与分类（城市道路隧道/人行地道，特长隧道/长隧道/中隧道/短隧道）
 const tunnelTypeAssign = ['城市道路隧道', '城市道路隧道', '城市道路隧道', '城市道路隧道', '城市道路隧道', '城市道路隧道', '城市道路隧道', '人行地道', '城市道路隧道', '人行地道', '城市道路隧道', '城市道路隧道', '城市道路隧道', '城市道路隧道', '人行地道', '城市道路隧道', '城市道路隧道', '人行地道']
 const tunnelClassAssign = ['短隧道', '特长隧道', '短隧道', '长隧道', '短隧道', '中隧道', '特长隧道', '短隧道', '特长隧道', '短隧道', '中隧道', '特长隧道', '短隧道', '特长隧道', '短隧道', '短隧道', '特长隧道', '短隧道']
+// 隧道施工方法
+const tunnelMethodAssign = ['shield', 'mining', 'openCut', 'immersedTube', 'mining', 'shield', 'mining', 'openCut', 'shield', 'none', 'mining', 'immersedTube', 'other', 'mining', 'openCut', 'shield', 'mining', 'none']
 tunnelFacilities.forEach((t, i) => {
   t.tunnelType = tunnelTypeAssign[i] || '城市道路隧道'
   t.tunnelClass = tunnelClassAssign[i] || '短隧道'
+  t.constructionMethod = tunnelMethodAssign[i] || 'shield'
 })
 
 // ===== 设施情况页右侧地市综合排名数据 =====
@@ -10582,8 +10665,17 @@ function initMapOverlays() {
   mapOverlays = []
   highlightedOverlay = null
   if (mapInfoWindow) { mapInfoWindow.close(); mapInfoWindow = null }
-  const facilities = activeLayer.value === 'road' ? roadFacilities
+  let facilities = activeLayer.value === 'road' ? roadFacilities
     : activeLayer.value === 'bridge' ? bridgeFacilities : tunnelFacilities
+  
+  // 隧道图层根据施工方法筛选
+  if (activeLayer.value === 'tunnel' && tunnelMapMode.value === 'network') {
+    facilities = facilities.filter(fac => {
+      const method = (fac as any).constructionMethod || 'shield'
+      return tunnelMethodChecked[method]
+    })
+  }
+  
   mapInfoWindow = new AMap.InfoWindow({ isCustom: true, autoMove: true, offset: new AMap.Pixel(0, -10) })
   facilities.forEach((fac, idx) => {
     const polyline = new AMap.Polyline({
@@ -11400,10 +11492,12 @@ function switchTunnelMapMode(mode: 'stats' | 'network') {
 const roadTypeChecked = reactive({ main: true, sub: true, branch: true, highway: true })
 const roadEvalChecked = reactive({ A: true, B: true, C: true, D: true })
 // 桥梁图例复选框
-const bridgeTypeChecked = reactive({ extraLarge: true, large: true, mediumBridge: true, smallBridge: true, overpass: true, viaduct: true, special: true, other: true })
+const bridgeTypeChecked = reactive({ extraLarge: true, large: true, mediumBridge: true, smallBridge: true, overpass: true, viaduct: true, special: true, other: true, pedestrian: true })
 const bridgeEvalChecked = reactive({ pass: true, fail: true, A: true, B: true, C: true, D: true, E: true })
 // 隧道图例复选框
-const tunnelTypeChecked = reactive({ extraLong: true, long: true, medium: true, short: true })
+const tunnelTypeChecked = reactive({ extraLong: true, long: true, medium: true, short: true, pedUnderpass: true, underCrossing: true })
+// 隧道施工方法复选框
+const tunnelMethodChecked = reactive({ mining: true, openCut: true, shield: true, immersedTube: true, other: true, none: true })
 const tunnelEvalChecked = reactive({ A: true, B: true, C: true, D: true, E: true })
 
 // 图层名称映射
@@ -11625,7 +11719,7 @@ const alarmDetailData = computed(() => {
 const alarmSummaryColumns: TableColumnsType = [
   { title: '地市', dataIndex: 'city', key: 'city', width: 100, fixed: 'left' as const },
   { 
-    title: '预警总数', 
+    title: '报警总数', 
     dataIndex: 'total', 
     key: 'total', 
     width: 100,
@@ -11871,7 +11965,7 @@ const filteredDrillDownData = computed(() => {
 // 获取下钻标题
 function getDrillDownTitle(): string {
   const typeMap: Record<string, string> = {
-    'total': '预警总数',
+    'total': '报警总数',
     'level1': '一级预警',
     'level2': '二级预警',
     'level3': '三级预警',
@@ -11956,12 +12050,12 @@ const filteredAlarmData = computed(() => {
 const C = (field: string, w?: number) => ({ title: '设市区', dataIndex: field, key: field, width: w || 80, fixed: 'left' as const })
 const facilityColumns: Record<string, TableColumnsType> = {
   road: [C('city'), { title: '道路总长(km)', dataIndex: 'totalLength', key: 'totalLength' }, { title: '道路总面积(km²)', dataIndex: 'totalArea', key: 'totalArea' }, { title: '建成区面积(km²)', dataIndex: 'builtArea', key: 'builtArea' }, { title: '路网密度', dataIndex: 'density', key: 'density' }, { title: '道路面积率', dataIndex: 'areaRatio', key: 'areaRatio' }, { title: '快速路', children: [{ title: '道路长度(km)', dataIndex: 'expressway', key: 'expressway' }, { title: '路网密度', dataIndex: 'expresswayDensity', key: 'expresswayDensity' }] }, { title: '主干路', children: [{ title: '道路长度(km)', dataIndex: 'arterial', key: 'arterial' }, { title: '路网密度', dataIndex: 'arterialDensity', key: 'arterialDensity' }] }, { title: '次干路', children: [{ title: '道路长度(km)', dataIndex: 'collector', key: 'collector' }, { title: '路网密度', dataIndex: 'collectorDensity', key: 'collectorDensity' }] }, { title: '支路', children: [{ title: '道路长度(km)', dataIndex: 'local', key: 'local' }, { title: '路网密度', dataIndex: 'localDensity', key: 'localDensity' }] }],
-  bridge: [C('city'), { title: '桥梁总数(座)', dataIndex: 'total', key: 'total' }, { title: '涉航桥梁总数', dataIndex: 'navigable', key: 'navigable' }, { title: '30年以上桥龄', dataIndex: 'oldBridge', key: 'oldBridge' }, { title: '特大桥', dataIndex: 'extraLarge', key: 'extraLarge' }, { title: '大桥', dataIndex: 'large', key: 'large' }, { title: '中桥', dataIndex: 'mediumBridge', key: 'mediumBridge' }, { title: '小桥', dataIndex: 'smallBridge', key: 'smallBridge' }, { title: '高架桥', dataIndex: 'viaduct', key: 'viaduct' }, { title: '立交桥', dataIndex: 'overpass', key: 'overpass' }, { title: '其他', dataIndex: 'other', key: 'other' }],
+  bridge: [C('city'), { title: '桥梁总数(座)', dataIndex: 'total', key: 'total' }, { title: '涉航桥梁总数', dataIndex: 'navigable', key: 'navigable' }, { title: '30年以上桥龄', dataIndex: 'oldBridge', key: 'oldBridge' }, { title: '特大桥', dataIndex: 'extraLarge', key: 'extraLarge' }, { title: '大桥', dataIndex: 'large', key: 'large' }, { title: '中桥', dataIndex: 'mediumBridge', key: 'mediumBridge' }, { title: '小桥', dataIndex: 'smallBridge', key: 'smallBridge' }, { title: '高架桥', dataIndex: 'viaduct', key: 'viaduct' }, { title: '立交桥', dataIndex: 'overpass', key: 'overpass' }, { title: '其他', dataIndex: 'other', key: 'other' }, { title: '人行天桥', dataIndex: 'pedestrianBridge', key: 'pedestrianBridge' }],
   tunnel: [C('city'), { title: '城市隧道总数(座)', dataIndex: 'total', key: 'total' }, { title: '城市道路隧道', dataIndex: 'roadTunnel', key: 'roadTunnel' }, { title: '人行地道', dataIndex: 'pedestrian', key: 'pedestrian' }, { title: '地下隧道', dataIndex: 'underground', key: 'underground' }, { title: '特长隧道', dataIndex: 'extraLong', key: 'extraLong' }, { title: '长隧道', dataIndex: 'longTunnel', key: 'longTunnel' }, { title: '中隧道', dataIndex: 'mediumTunnel', key: 'mediumTunnel' }, { title: '短隧道', dataIndex: 'shortTunnel', key: 'shortTunnel' }],
 }
 const facilityData = {
   road: ['杭州市','宁波市','温州市','绍兴市','湖州市','嘉兴市','金华市','衢州市','台州市','丽水市','舟山市'].map((c, i) => ({ key: i, city: c, totalLength: [1256,987,845,623,412,534,478,356,567,298,186][i], totalArea: [186.5,142.3,118.7,89.4,62.1,78.9,71.2,52.8,84.6,45.3,28.5][i], builtArea: [98.2,76.5,62.3,45.8,32.6,41.2,37.8,28.4,44.9,23.7,15.1][i], density: [8.5,7.2,6.8,6.1,5.4,5.9,5.6,4.8,6.2,4.5,3.8][i], areaRatio: [14.8,13.5,12.9,11.8,10.5,11.2,10.8,9.6,12.1,8.9,7.5][i]+'%', expressway: [156,124,98,78,52,68,62,45,72,38,24][i], expresswayDensity: [1.2,1.1,1.0,0.9,0.8,0.9,0.85,0.75,0.95,0.7,0.6][i], arterial: [423,334,286,212,142,182,164,123,194,102,64][i], arterialDensity: [3.2,2.8,2.6,2.3,2.0,2.2,2.1,1.8,2.4,1.7,1.4][i], collector: [356,278,238,176,116,152,136,102,162,84,52][i], collectorDensity: [2.7,2.3,2.1,1.9,1.6,1.8,1.7,1.5,1.9,1.4,1.2][i], local: [321,251,223,157,102,132,116,86,139,74,46][i], localDensity: [4.5,4.0,3.8,3.5,3.0,3.3,3.2,2.8,3.6,2.6,2.2][i] })),
-  bridge: ['杭州市','宁波市','温州市','绍兴市','湖州市','嘉兴市','金华市','衢州市','台州市','丽水市','舟山市'].map((c, i) => ({ key: i, city: c, total: [567,423,389,256,178,234,198,145,267,123,87][i], navigable: [86,64,58,38,26,35,30,22,41,18,13][i], oldBridge: [124,92,85,56,38,52,44,32,58,27,19][i], extraLarge: [23,18,15,12,8,10,9,6,11,5,3][i], large: [89,67,58,42,28,38,32,24,45,19,14][i], mediumBridge: [142,108,95,68,47,60,50,38,72,33,23][i], smallBridge: [92,70,61,44,31,38,32,24,46,21,15][i], viaduct: [120,95,85,58,42,55,48,35,65,28,20][i], overpass: [101,65,75,44,30,43,34,26,53,22,15][i], other: [100,55,50,38,22,33,28,21,39,17,12][i] })),
+  bridge: ['杭州市','宁波市','温州市','绍兴市','湖州市','嘉兴市','金华市','衢州市','台州市','丽水市','舟山市'].map((c, i) => ({ key: i, city: c, total: [567,423,389,256,178,234,198,145,267,123,87][i], navigable: [86,64,58,38,26,35,30,22,41,18,13][i], oldBridge: [124,92,85,56,38,52,44,32,58,27,19][i], extraLarge: [23,18,15,12,8,10,9,6,11,5,3][i], large: [89,67,58,42,28,38,32,24,45,19,14][i], mediumBridge: [142,108,95,68,47,60,50,38,72,33,23][i], smallBridge: [92,70,61,44,31,38,32,24,46,21,15][i], viaduct: [120,95,85,58,42,55,48,35,65,28,20][i], overpass: [101,65,75,44,30,43,34,26,53,22,15][i], other: [100,55,50,38,22,33,28,21,39,17,12][i], pedestrianBridge: [45,38,32,25,18,22,19,14,28,12,8][i] })),
   tunnel: ['杭州市','宁波市','温州市','绍兴市','湖州市','嘉兴市','金华市','衢州市','台州市','丽水市','舟山市'].map((c, i) => ({ key: i, city: c, total: [98,76,68,45,32,41,35,26,48,21,14][i], roadTunnel: [68,52,47,31,22,28,24,18,33,14,10][i], pedestrian: [18,14,12,8,6,7,6,4,9,4,2][i], underground: [45,34,31,21,15,19,16,12,22,10,7][i], extraLong: [5,4,3,2,1,2,1,1,2,1,0][i], longTunnel: [18,14,12,8,6,7,6,4,9,4,2][i], mediumTunnel: [42,32,28,19,13,17,14,11,20,9,6][i], shortTunnel: [33,26,25,16,12,15,14,10,17,7,6][i] })),
 }
 
@@ -11986,6 +12080,7 @@ const bridgeTypeLegend = [
   { key: 'overpass' as const, name: '立交桥', color: '#5ad8a6' },
   { key: 'special' as const, name: '特殊结构', color: '#ff9845' },
   { key: 'other' as const, name: '其他', color: '#945fb9' },
+  { key: 'pedestrian' as const, name: '人行天桥', color: '#ff6b9d' },
 ]
 const bridgeEvalLegend = [
   { key: 'pass' as const, name: '合格', color: '#5ad8a6' },
@@ -12001,6 +12096,17 @@ const tunnelTypeLegend = [
   { key: 'long' as const, name: '长隧道(1000m<L≤3000m)', color: '#5ad8a6' },
   { key: 'medium' as const, name: '中隧道(500m<L≤1000m)', color: '#f6bd16' },
   { key: 'short' as const, name: '短隧道(L≤500m)', color: '#e86452' },
+  { key: 'pedUnderpass' as const, name: '人行地道', color: '#6dc8ec' },
+  { key: 'underCrossing' as const, name: '下穿通道', color: '#945fb9' },
+]
+// 隧道施工方法图例
+const tunnelMethodLegend = [
+  { key: 'mining' as const, name: '矿山法', color: '#5b8ff9' },
+  { key: 'openCut' as const, name: '明（盖）挖法', color: '#5ad8a6' },
+  { key: 'shield' as const, name: '盾构法', color: '#f6bd16' },
+  { key: 'immersedTube' as const, name: '沉管法', color: '#e86452' },
+  { key: 'other' as const, name: '其他', color: '#945fb9' },
+  { key: 'none' as const, name: '/', color: '#ccc' },
 ]
 const tunnelEvalLegend = [
   { key: 'A' as const, name: 'A级', color: '#5ad8a6' },
@@ -12029,23 +12135,54 @@ const roadCategories = [
   { name: '次干路', value: '46.4 km', num: 46.4, color: '#5ad8a6', density: 0.71, recommendRange: [1.2, 1.4] },
   { name: '支路', value: '112.4 km', num: 112.4, color: '#f6bd16', density: 1.73, recommendRange: [3.0, 4.0] },
 ]
-const bridgeCategories = [
+const bridgeScaleCategories = [
   { name: '特大桥', value: '45 座', num: 45, color: '#e86452' },
   { name: '大桥', value: '156 座', num: 156, color: '#5b8ff9' },
   { name: '中桥', value: '1,420 座', num: 1420, color: '#6dc8ec' },
   { name: '小桥', value: '936 座', num: 936, color: '#e86452' },
+]
+const bridgeStructureCategories = [
   { name: '高架桥', value: '567 座', num: 567, color: '#f6bd16' },
   { name: '立交桥', value: '289 座', num: 289, color: '#5ad8a6' },
   { name: '特殊结构', value: '128 座', num: 128, color: '#ff9845' },
   { name: '其他', value: '495 座', num: 495, color: '#945fb9' },
+  { name: '人行天桥', value: '85 座', num: 85, color: '#ff6b9d' },
 ]
+const bridgeCategories = [...bridgeScaleCategories, ...bridgeStructureCategories]
 const tunnelCategories = [
   { name: '特长隧道', value: '28 座', num: 28, color: '#e86452' },
   { name: '长隧道', value: '96 座', num: 96, color: '#5b8ff9' },
   { name: '中隧道', value: '312 座', num: 312, color: '#5ad8a6' },
   { name: '短隧道', value: '256 座', num: 256, color: '#f6bd16' },
+  { name: '人行地道', value: '38 座', num: 38, color: '#6dc8ec' },
+  { name: '下穿通道', value: '52 座', num: 52, color: '#945fb9' },
+]
+const tunnelMethodCategories = [
+  { name: '矿山法', value: '128 座', num: 128, color: '#5b8ff9' },
+  { name: '明（盖）挖法', value: '96 座', num: 96, color: '#5ad8a6' },
+  { name: '盾构法', value: '84 座', num: 84, color: '#f6bd16' },
+  { name: '沉管法', value: '32 座', num: 32, color: '#e86452' },
+  { name: '其他', value: '48 座', num: 48, color: '#945fb9' },
+  { name: '/', value: '48 座', num: 48, color: '#cccccc' },
 ]
 const currentCategories = computed(() => activeLayer.value === 'bridge' ? bridgeCategories : activeLayer.value === 'tunnel' ? tunnelCategories : roadCategories)
+
+// 圆环图卡片条分组（带栏目标题）
+const ringCardGroups = computed(() => {
+  if (activeLayer.value === 'road') {
+    return [{ title: '道路等级', items: roadCategories }]
+  } else if (activeLayer.value === 'bridge') {
+    return [
+      { title: '桥梁规模', items: bridgeScaleCategories },
+      { title: '结构类型', items: bridgeStructureCategories },
+    ]
+  } else {
+    return [
+      { title: '隧道规模', items: tunnelCategories },
+      { title: '施工方法', items: tunnelMethodCategories },
+    ]
+  }
+})
 
 // 圆环图卡片条辅助函数
 function getRingTotal(cats: typeof roadCategories) {
@@ -13142,6 +13279,7 @@ onUnmounted(() => {
   hazardRateChart?.dispose(); inspectRateChart?.dispose()
   assessRateChart?.dispose(); inspectBarChart?.dispose()
   inspectionLevelChart?.dispose()
+  assessmentQualificationPieChart?.dispose()
   overviewMap?.destroy(); monitorMap?.destroy()
   delete (window as any).__goBridgePointMonitor
 })
@@ -13215,6 +13353,30 @@ function initMaintenancePieCharts() {
   }
 }
 
+// 安全评估单位资质资格等级饼图
+let assessmentQualificationPieChart: echarts.ECharts | null = null
+
+function initAssessmentQualificationPie() {
+  const el = document.getElementById('assessment-qualification-pie')
+  if (!el) return
+  if (assessmentQualificationPieChart) assessmentQualificationPieChart.dispose()
+  assessmentQualificationPieChart = echarts.init(el)
+  assessmentQualificationPieChart.setOption({
+    tooltip: { trigger: 'item', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 12 } },
+    legend: { orient: 'vertical', right: 0, top: 'center', textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 10 }, itemWidth: 10, itemHeight: 10, itemGap: 6 },
+    color: ['#5b8ff9', '#5ad8a6', '#f6a816'],
+    series: [{
+      type: 'pie', radius: ['35%', '60%'], center: ['35%', '50%'],
+      label: { show: false },
+      data: [
+        { value: 12, name: '甲级' },
+        { value: 15, name: '乙级' },
+        { value: 5, name: '其他' },
+      ],
+    }],
+  })
+}
+
 // 在线监测图表
 const alarmTrendChartRef = ref<HTMLElement | null>(null)
 const timeFlowChartRef = ref<HTMLElement | null>(null)
@@ -13271,6 +13433,7 @@ watch(cockpitTab, (val) => {
   if (val === 'industry') {
     nextTick(() => {
       setTimeout(initMaintenancePieCharts, 100)
+      setTimeout(initAssessmentQualificationPie, 100)
     })
   }
   if (val === 'facility') {
@@ -13394,6 +13557,15 @@ watch(activeLayer, () => {
     if (riskType.value === 'assess') initAssessChart()
   })
 })
+
+// 监听隧道施工方法筛选变化，重新渲染地图
+watch(() => tunnelMethodChecked, () => {
+  if (activeLayer.value === 'tunnel' && tunnelMapMode.value === 'network') {
+    nextTick(() => {
+      initMapOverlays()
+    })
+  }
+}, { deep: true })
 
 function initHiddenRiskChart() {
   nextTick(() => {
@@ -14915,7 +15087,8 @@ watch(riskType, (val) => {
 .summary-alert-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 14px;
+  table-layout: auto;
   thead {
     position: sticky;
     top: 0;
@@ -14925,7 +15098,7 @@ watch(riskType, (val) => {
         background: rgba(20,40,70,0.95);
         color: rgba(255,255,255,0.85);
         font-weight: 500;
-        padding: 6px 8px;
+        padding: 6px 10px;
         text-align: left;
         white-space: nowrap;
         border-bottom: 1px solid rgba(100,160,255,0.2);
@@ -14944,7 +15117,7 @@ watch(riskType, (val) => {
         background: rgba(91,143,249,0.12);
       }
       td {
-        padding: 5px 8px;
+        padding: 5px 10px;
         color: rgba(255,255,255,0.75);
         white-space: nowrap;
         border-bottom: 1px solid rgba(100,160,255,0.06);
@@ -14953,7 +15126,7 @@ watch(riskType, (val) => {
         white-space: normal;
         word-break: break-all;
         max-width: 220px;
-        min-width: 160px;
+        min-width: 140px;
       }
     }
   }
@@ -14966,14 +15139,23 @@ watch(riskType, (val) => {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    th:nth-child(1), td:nth-child(1) { width: 15%; }
-    th:nth-child(2), td:nth-child(2) { width: 10%; }
-    th:nth-child(3), td:nth-child(3) { width: 18%; }
-    th:nth-child(4), td:nth-child(4) { width: 8%; }
-    th:nth-child(5), td:nth-child(5) { width: 24%; }
-    th:nth-child(6), td:nth-child(6) { width: 13%; }
+    th:nth-child(1), td:nth-child(1) { width: 12%; }
+    th:nth-child(2), td:nth-child(2) { width: 8%; }
+    th:nth-child(3), td:nth-child(3) { width: 16%; }
+    th:nth-child(4), td:nth-child(4) { width: 7%; }
+    th:nth-child(5), td:nth-child(5) { width: 22%; }
+    th:nth-child(6), td:nth-child(6) { width: 12%; }
     th:nth-child(7), td:nth-child(7) { width: 8%; }
-    th:nth-child(8), td:nth-child(8) { width: 8%; }
+    th:nth-child(8), td:nth-child(8) { width: 7%; }
+    th:nth-child(9), td:nth-child(9) { width: 8%; }
+  }
+}
+.view-btn {
+  color: #5b8ff9 !important;
+  font-size: 13px !important;
+  padding: 0 4px !important;
+  &:hover {
+    color: #7baaf7 !important;
   }
 }
 .alert-level-tag {
@@ -15638,14 +15820,27 @@ watch(riskType, (val) => {
 }
 /* 类型圆环图卡片条 */
 .ring-card-strip {
-  display: flex; gap: 8px; margin-top: 8px; flex-shrink: 0;
+  display: flex; gap: 12px; margin-top: 8px; flex-shrink: 0;
+  .ring-card-group {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column; gap: 4px;
+    background: linear-gradient(180deg, rgba(13,31,60,0.6), rgba(10,22,40,0.7));
+    border: 1px solid rgba(100,160,255,0.1); border-radius: 8px;
+    padding: 6px 6px 8px;
+  }
+  .ring-card-group-title {
+    font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.7);
+    text-align: center; padding-bottom: 4px;
+    border-bottom: 1px solid rgba(100,160,255,0.1);
+  }
+  .ring-card-group-items {
+    display: flex; gap: 4px;
+  }
   .ring-card-item {
     flex: 1; min-width: 0;
-    background: linear-gradient(180deg, rgba(13,31,60,0.95), rgba(10,22,40,0.98));
-    border: 1px solid rgba(100,160,255,0.12); border-radius: 8px;
-    padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
     transition: all 0.3s ease;
-    &:hover { border-color: rgba(91,143,249,0.5); box-shadow: 0 0 12px rgba(91,143,249,0.2); }
+    &:hover { transform: translateY(-2px); }
   }
   .ring-card-spacer {
     width: 20px; flex-shrink: 0;
@@ -15716,6 +15911,22 @@ watch(riskType, (val) => {
 }
 .checkbox-label {
   font-size: 15px; color: rgba(255,255,255,0.7);
+}
+.tunnel-method-filter {
+  display: flex; align-items: center; gap: 8px; margin-left: 16px;
+  .filter-label {
+    font-size: 15px; color: rgba(255,255,255,0.7); white-space: nowrap;
+  }
+  .method-checkbox {
+    display: flex; align-items: center; gap: 4px; cursor: pointer; user-select: none;
+    input[type="checkbox"] {
+      width: 14px; height: 14px; cursor: pointer;
+      accent-color: #5b8ff9;
+    }
+    span {
+      font-size: 15px; color: rgba(255,255,255,0.7);
+    }
+  }
 }
 .legend-control-panel {
   display: flex; flex-direction: row; align-items: flex-start; gap: 10px;
@@ -18195,6 +18406,100 @@ watch(riskType, (val) => {
   max-height: calc(100vh - 220px) !important;
   overflow-y: auto !important;
   background: radial-gradient(ellipse at center, rgba(64,158,255,0.05) 0%, transparent 70%) !important;
+}
+
+/* 物联监测详情弹窗样式 */
+.iot-alert-detail-modal .ant-modal-content {
+  background: linear-gradient(180deg, #0b1a2e 0%, #0f2442 50%, #0b1a2e 100%) !important;
+  border: 1px solid rgba(64,158,255,0.3) !important;
+  box-shadow: 0 0 40px rgba(64,158,255,0.2), inset 0 0 60px rgba(0,100,200,0.1) !important;
+}
+
+.iot-alert-detail-modal .ant-modal-header {
+  background: linear-gradient(90deg, rgba(64,158,255,0.1) 0%, transparent 50%, rgba(64,158,255,0.1) 100%) !important;
+  border-bottom: 2px solid rgba(64,158,255,0.4) !important;
+  padding: 18px 24px !important;
+}
+
+.iot-alert-detail-modal .ant-modal-title {
+  color: #fff !important;
+  font-size: 24px !important;
+  font-weight: bold !important;
+  text-shadow: 0 0 10px rgba(64,158,255,0.5) !important;
+  letter-spacing: 2px !important;
+}
+
+.iot-alert-detail-modal .ant-modal-close {
+  color: rgba(255,255,255,0.7) !important;
+}
+
+.iot-alert-detail-modal .ant-modal-close:hover {
+  color: #409eff !important;
+  text-shadow: 0 0 8px rgba(64,158,255,0.8) !important;
+}
+
+.iot-alert-detail-modal .ant-modal-body {
+  padding: 24px !important;
+  max-height: calc(100vh - 220px) !important;
+  overflow-y: auto !important;
+  background: radial-gradient(ellipse at center, rgba(64,158,255,0.05) 0%, transparent 70%) !important;
+}
+
+.iot-alert-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.iot-alert-form .form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.iot-alert-form .form-item {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+.iot-alert-form .form-item label {
+  color: rgba(255,255,255,0.85) !important;
+  font-size: 15px !important;
+  white-space: nowrap;
+  margin-right: 12px;
+  min-width: 110px;
+  text-align: right;
+}
+
+.iot-alert-form .form-item span {
+  color: #fff !important;
+  font-size: 15px !important;
+  flex: 1;
+  word-break: break-all;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(64,158,255,0.2);
+}
+
+.modal-footer .ant-btn {
+  background: linear-gradient(180deg, rgba(64,158,255,0.2) 0%, rgba(64,158,255,0.1) 100%) !important;
+  border: 1px solid rgba(64,158,255,0.4) !important;
+  color: #fff !important;
+  font-size: 15px !important;
+  padding: 8px 24px !important;
+  transition: all 0.3s ease !important;
+}
+
+.modal-footer .ant-btn:hover {
+  background: linear-gradient(180deg, rgba(64,158,255,0.3) 0%, rgba(64,158,255,0.2) 100%) !important;
+  border-color: rgba(64,158,255,0.6) !important;
+  box-shadow: 0 0 15px rgba(64,158,255,0.3) !important;
 }
 
 /* 表格样式 - 全局 */
