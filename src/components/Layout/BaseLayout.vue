@@ -363,6 +363,10 @@ const siderMenuItems = ref<MenuProps['items']>([
       { key: 'tunnel-info', label: '隧道信息' },
     ],
   },
+  {
+    key: 'facility-statistics',
+    label: '设施统计',
+  },
 ])
 
 // 物联监管侧边栏菜单
@@ -540,6 +544,8 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/tunnel-info')
   } else if (info.key === 'road-info') {
     router.push('/road-info')
+  } else if (info.key === 'facility-statistics') {
+    router.push('/facility-statistics')
   } else if (info.key === 'road-monitor-device') {
     router.push('/road-monitor-device')
   } else if (info.key === 'monitor-device') {

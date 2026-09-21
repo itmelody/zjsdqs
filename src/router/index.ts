@@ -110,6 +110,14 @@ const routes = [
         },
       },
       {
+        path: 'facility-statistics',
+        name: 'FacilityStatistics',
+        component: () => import('@/views/FacilityStatistics.vue'),
+        meta: {
+          title: '设施统计',
+        },
+      },
+      {
         path: 'road-monitor-device',
         name: 'RoadMonitorDevice',
         component: () => import('@/views/RoadMonitorDevice.vue'),
