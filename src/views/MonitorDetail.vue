@@ -236,6 +236,7 @@
               <th>报警开始时间</th>
               <th>报警结束时间</th>
               <th>处置状态</th>
+              <th>处置内容</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -249,6 +250,7 @@
               <td>{{ item.alertStartTime }}</td>
               <td>{{ item.alertEndTime }}</td>
               <td><span class="status-tag" :class="item.status === '已处置' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
+              <td>{{ item.handleContent || '-' }}</td>
               <td><a-button size="small" type="link" class="view-btn" @click="viewIotAlertDetail(item)">查看</a-button></td>
             </tr>
           </tbody>
@@ -326,6 +328,10 @@
         </div>
         <div class="form-row">
           <div class="form-item">
+            <label>处置内容：</label>
+            <span>{{ currentIotAlert?.handleContent || '无' }}</span>
+          </div>
+          <div class="form-item">
             <label>处置完成时间：</label>
             <span>{{ currentIotAlert?.alertEndTime || '-' }}</span>
           </div>
@@ -401,16 +407,16 @@ const router = useRouter()
 
 // 物联监测列表数据
 const iotAlertList = [
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.9mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 18:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.5mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-04 23:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '10.4mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-05 01:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
-  { district: '越城区', deviceName: '应变计', facilityName: '常禧桥', monitorItem: '应变', pointName: '西侧拱顶-YB', alertValue: '24658.36με', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 20:00', alertEndTime: '', status: '待处置' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '东位移', pointName: '东侧拱顶-GNSS', alertValue: '12.1mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 14:00', alertEndTime: '2026-08-04 16:00', status: '已处置' },
-  { district: '越城区', deviceName: '静力水准仪', facilityName: '昌安立交桥', monitorItem: 'y轴位移', pointName: 'F-CJ-02', alertValue: '4.32mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 10:00', alertEndTime: '2026-08-04 12:00', status: '已处置' },
-  { district: '越城区', deviceName: '倾角传感器', facilityName: '昌安立交桥', monitorItem: '角度y', pointName: 'F-QX-04', alertValue: '0.1149°', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 09:00', alertEndTime: '', status: '待处置' },
-  { district: '越城区', deviceName: '位移传感器', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧梁底-LF', alertValue: '10.8mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 22:00', alertEndTime: '2026-08-04 06:00', status: '已处置' },
-  { district: '越城区', deviceName: '应变计', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧吊杆-YB-05', alertValue: '59.54με', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-03 18:00', alertEndTime: '', status: '待处置' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.0mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 16:00', alertEndTime: '2026-08-03 20:00', status: '已处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.9mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 18:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.5mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-04 23:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '10.4mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-05 01:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '应变计', facilityName: '常禧桥', monitorItem: '应变', pointName: '西侧拱顶-YB', alertValue: '24658.36με', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 20:00', alertEndTime: '', status: '待处置', handleContent: '' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '东位移', pointName: '东侧拱顶-GNSS', alertValue: '12.1mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 14:00', alertEndTime: '2026-08-04 16:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '静力水准仪', facilityName: '昌安立交桥', monitorItem: 'y轴位移', pointName: 'F-CJ-02', alertValue: '4.32mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 10:00', alertEndTime: '2026-08-04 12:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '倾角传感器', facilityName: '昌安立交桥', monitorItem: '角度y', pointName: 'F-QX-04', alertValue: '0.1149°', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 09:00', alertEndTime: '', status: '待处置', handleContent: '' },
+  { district: '越城区', deviceName: '位移传感器', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧梁底-LF', alertValue: '10.8mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 22:00', alertEndTime: '2026-08-04 06:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '应变计', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧吊杆-YB-05', alertValue: '59.54με', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-03 18:00', alertEndTime: '', status: '待处置', handleContent: '' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.0mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 16:00', alertEndTime: '2026-08-03 20:00', status: '已处置', handleContent: '累计变化量报警消除' },
 ]
 
 // 物联监测详情弹窗

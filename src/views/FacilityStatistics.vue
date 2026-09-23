@@ -21,19 +21,6 @@
       </div>
     </div>
 
-    <!-- 筛选区域 -->
-    <div class="filter-section">
-      <a-form layout="inline">
-        <a-form-item label="开始日期">
-          <a-date-picker v-model:value="dateRange[0]" style="width: 150px" />
-        </a-form-item>
-        <span style="margin: 0 8px">—</span>
-        <a-form-item label="结束日期">
-          <a-date-picker v-model:value="dateRange[1]" style="width: 150px" />
-        </a-form-item>
-      </a-form>
-    </div>
-
     <!-- 统计表格 -->
     <div class="table-container">
       <a-table
@@ -70,9 +57,6 @@ const updateTime = computed(() => {
   return dayjs().format('YYYY-MM-DD HH:mm:ss')
 })
 
-// 日期范围
-const dateRange = ref<[any, any]>([null, null])
-
 // 展开的行
 const expandedRowKeys = ref<string[]>([])
 
@@ -89,36 +73,36 @@ const columns = [
     title: '道路统计',
     children: [
       { title: '总数', dataIndex: 'roadTotal', key: 'roadTotal', width: 100 },
-      { title: '已发布数', dataIndex: 'roadPublished', key: 'roadPublished', width: 120 },
-      { title: '总发布率', dataIndex: 'roadRate', key: 'roadRate', width: 100 },
-      { title: '总里程(km)', dataIndex: 'roadMileage', key: 'roadMileage', width: 120 },
-      { title: '已发布里程(km)', dataIndex: 'roadPublishedMileage', key: 'roadPublishedMileage', width: 140 },
-      { title: '里程发布率', dataIndex: 'roadMileageRate', key: 'roadMileageRate', width: 120 },
+      { title: '已提交数', dataIndex: 'roadPublished', key: 'roadPublished', width: 120 },
+      { title: '完成率', dataIndex: 'roadRate', key: 'roadRate', width: 100 },
+      { title: '总长度(km)', dataIndex: 'roadMileage', key: 'roadMileage', width: 120 },
+      { title: '已标绘长度(km)', dataIndex: 'roadPublishedMileage', key: 'roadPublishedMileage', width: 140 },
+      { title: '长度完成率', dataIndex: 'roadMileageRate', key: 'roadMileageRate', width: 120 },
     ],
   },
   {
     title: '桥梁统计',
     children: [
       { title: '总数', dataIndex: 'bridgeTotal', key: 'bridgeTotal', width: 100 },
-      { title: '已发布数', dataIndex: 'bridgePublished', key: 'bridgePublished', width: 120 },
-      { title: '总发布率', dataIndex: 'bridgeRate', key: 'bridgeRate', width: 100 },
-      { title: '人行天桥数', dataIndex: 'pedestrianBridgeTotal', key: 'pedestrianBridgeTotal', width: 130 },
-      { title: '已发布人行天桥数', dataIndex: 'pedestrianBridgePublished', key: 'pedestrianBridgePublished', width: 150 },
-      { title: '人行天桥发布率', dataIndex: 'pedestrianBridgeRate', key: 'pedestrianBridgeRate', width: 140 },
+      { title: '已提交数', dataIndex: 'bridgePublished', key: 'bridgePublished', width: 120 },
+      { title: '完成率', dataIndex: 'bridgeRate', key: 'bridgeRate', width: 100 },
+      { title: '人行天桥总数', dataIndex: 'pedestrianBridgeTotal', key: 'pedestrianBridgeTotal', width: 130 },
+      { title: '已提交人行天桥数', dataIndex: 'pedestrianBridgePublished', key: 'pedestrianBridgePublished', width: 150 },
+      { title: '人行天桥完成率', dataIndex: 'pedestrianBridgeRate', key: 'pedestrianBridgeRate', width: 140 },
     ],
   },
   {
     title: '隧道统计',
     children: [
       { title: '总数', dataIndex: 'tunnelTotal', key: 'tunnelTotal', width: 100 },
-      { title: '已发布数', dataIndex: 'tunnelPublished', key: 'tunnelPublished', width: 120 },
-      { title: '总发布率', dataIndex: 'tunnelRate', key: 'tunnelRate', width: 100 },
-      { title: '人行地道数', dataIndex: 'pedestrianTunnelTotal', key: 'pedestrianTunnelTotal', width: 130 },
-      { title: '已发布人行地道数', dataIndex: 'pedestrianTunnelPublished', key: 'pedestrianTunnelPublished', width: 150 },
-      { title: '人行地道发布率', dataIndex: 'pedestrianTunnelRate', key: 'pedestrianTunnelRate', width: 140 },
-      { title: '下穿地道数', dataIndex: 'underpassTunnelTotal', key: 'underpassTunnelTotal', width: 130 },
-      { title: '已发布下穿地道数', dataIndex: 'underpassTunnelPublished', key: 'underpassTunnelPublished', width: 150 },
-      { title: '下穿地道发布率', dataIndex: 'underpassTunnelRate', key: 'underpassTunnelRate', width: 140 },
+      { title: '已提交数', dataIndex: 'tunnelPublished', key: 'tunnelPublished', width: 120 },
+      { title: '完成率', dataIndex: 'tunnelRate', key: 'tunnelRate', width: 100 },
+      { title: '人行地道总数', dataIndex: 'pedestrianTunnelTotal', key: 'pedestrianTunnelTotal', width: 130 },
+      { title: '已提交人行地道数', dataIndex: 'pedestrianTunnelPublished', key: 'pedestrianTunnelPublished', width: 150 },
+      { title: '人行地道完成率', dataIndex: 'pedestrianTunnelRate', key: 'pedestrianTunnelRate', width: 140 },
+      { title: '下穿地道总数', dataIndex: 'underpassTunnelTotal', key: 'underpassTunnelTotal', width: 130 },
+      { title: '已提交下穿地道数', dataIndex: 'underpassTunnelPublished', key: 'underpassTunnelPublished', width: 150 },
+      { title: '下穿地道完成率', dataIndex: 'underpassTunnelRate', key: 'underpassTunnelRate', width: 140 },
     ],
   },
 ]
@@ -457,14 +441,6 @@ const handleExport = () => {
       display: flex;
       gap: 12px;
     }
-  }
-
-  .filter-section {
-    margin-bottom: 16px;
-    padding: 16px;
-    background: #fff;
-    border-radius: 4px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   }
 
   .table-container {

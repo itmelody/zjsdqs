@@ -1328,9 +1328,6 @@ const cardNumberUnitFields = new Map<string, string>([
   ['nonMotorClearHeight', 'm'],
   ['railingLength', 'm'],
   ['drainLength', 'm'],
-  ['ceilingDecorationArea', 'm²'],
-  ['wallDecorationArea', 'm²'],
-  ['crashWallDecorationArea', 'm²'],
 ])
 
 // 单单元隧道置灰不可编辑字段

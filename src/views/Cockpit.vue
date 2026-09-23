@@ -173,6 +173,7 @@
                     <th>报警开始时间</th>
                     <th>报警结束时间</th>
                     <th>处置状态</th>
+                    <th>处置内容</th>
                     <th>操作</th>
                   </tr>
                 </thead>
@@ -186,6 +187,7 @@
                     <td>{{ item.alertStartTime }}</td>
                     <td>{{ item.alertEndTime }}</td>
                     <td><span class="status-tag" :class="item.status === '已处置' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
+                    <td>{{ item.handleContent || '-' }}</td>
                     <td><a-button size="small" type="link" class="view-btn" @click="viewIotAlertDetail(item)">查看</a-button></td>
                   </tr>
                 </tbody>
@@ -4586,6 +4588,10 @@
             <span class="field-value">{{ currentDeviceMonitorDetail.handleStatus }}</span>
           </div>
           <div class="detail-field">
+            <span class="field-label">处置内容：</span>
+            <span class="field-value">{{ currentDeviceMonitorDetail.handleContent || '无' }}</span>
+          </div>
+          <div class="detail-field">
             <span class="field-label">处置完成时间：</span>
             <span class="field-value">{{ currentDeviceMonitorDetail.handleFinishTime }}</span>
           </div>
@@ -5071,9 +5077,68 @@
       width="900px"
       :footer="null"
       class="dark-modal city-road-list-modal">
+      <!-- 筛选区域 -->
+      <div class="filter-section">
+        <a-space size="middle" align="center">
+          <div class="filter-item">
+            <span class="filter-label">所属区域：</span>
+            <a-select
+              v-model:value="roadListFilter.region"
+              placeholder="请选择"
+              style="width: 120px"
+              allowClear>
+              <a-select-option value="杭州市">杭州市</a-select-option>
+              <a-select-option value="宁波市">宁波市</a-select-option>
+              <a-select-option value="温州市">温州市</a-select-option>
+              <a-select-option value="嘉兴市">嘉兴市</a-select-option>
+              <a-select-option value="湖州市">湖州市</a-select-option>
+              <a-select-option value="绍兴市">绍兴市</a-select-option>
+              <a-select-option value="金华市">金华市</a-select-option>
+              <a-select-option value="衢州市">衢州市</a-select-option>
+              <a-select-option value="舟山市">舟山市</a-select-option>
+              <a-select-option value="台州市">台州市</a-select-option>
+              <a-select-option value="丽水市">丽水市</a-select-option>
+            </a-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">道路名称：</span>
+            <a-input
+              v-model:value="roadListFilter.name"
+              placeholder="请输入"
+              style="width: 150px"
+              allowClear />
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">道路等级：</span>
+            <a-select
+              v-model:value="roadListFilter.grade"
+              placeholder="请选择"
+              style="width: 120px"
+              allowClear>
+              <a-select-option value="主干路">主干路</a-select-option>
+              <a-select-option value="次干路">次干路</a-select-option>
+              <a-select-option value="支路">支路</a-select-option>
+              <a-select-option value="城市快速路">城市快速路</a-select-option>
+            </a-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">综合评价等级：</span>
+            <a-select
+              v-model:value="roadListFilter.evalGrade"
+              placeholder="请选择"
+              style="width: 140px"
+              allowClear>
+              <a-select-option value="A">A</a-select-option>
+              <a-select-option value="B">B</a-select-option>
+              <a-select-option value="C">C</a-select-option>
+              <a-select-option value="D">D</a-select-option>
+            </a-select>
+          </div>
+        </a-space>
+      </div>
       <a-table 
         :columns="cityRoadColumns" 
-        :data-source="cityRoadListData"
+        :data-source="filteredCityRoadListData"
         :pagination="false"
         row-key="name">
         <template #bodyCell="{ column, record }">
@@ -5097,9 +5162,80 @@
       width="900px"
       :footer="null"
       class="dark-modal city-road-list-modal">
+      <!-- 筛选区域 -->
+      <div class="filter-section">
+        <a-space size="middle" align="center">
+          <div class="filter-item">
+            <span class="filter-label">归属地区：</span>
+            <a-select
+              v-model:value="bridgeListFilter.region"
+              placeholder="请选择"
+              style="width: 120px"
+              allowClear>
+              <a-select-option value="杭州市">杭州市</a-select-option>
+              <a-select-option value="宁波市">宁波市</a-select-option>
+              <a-select-option value="温州市">温州市</a-select-option>
+              <a-select-option value="嘉兴市">嘉兴市</a-select-option>
+              <a-select-option value="湖州市">湖州市</a-select-option>
+              <a-select-option value="绍兴市">绍兴市</a-select-option>
+              <a-select-option value="金华市">金华市</a-select-option>
+              <a-select-option value="衢州市">衢州市</a-select-option>
+              <a-select-option value="舟山市">舟山市</a-select-option>
+              <a-select-option value="台州市">台州市</a-select-option>
+              <a-select-option value="丽水市">丽水市</a-select-option>
+            </a-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">桥梁名称：</span>
+            <a-input
+              v-model:value="bridgeListFilter.name"
+              placeholder="请输入"
+              style="width: 150px"
+              allowClear />
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">桥梁类型：</span>
+            <a-select
+              v-model:value="bridgeListFilter.type"
+              placeholder="请选择"
+              style="width: 120px"
+              allowClear>
+              <a-select-option value="特大桥">特大桥</a-select-option>
+              <a-select-option value="大桥">大桥</a-select-option>
+              <a-select-option value="中桥">中桥</a-select-option>
+              <a-select-option value="小桥">小桥</a-select-option>
+              <a-select-option value="立交桥">立交桥</a-select-option>
+            </a-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">是否涉航桥梁：</span>
+            <a-select
+              v-model:value="bridgeListFilter.isNavigation"
+              placeholder="请选择"
+              style="width: 140px"
+              allowClear>
+              <a-select-option value="是">是</a-select-option>
+              <a-select-option value="否">否</a-select-option>
+            </a-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">综合评价等级：</span>
+            <a-select
+              v-model:value="bridgeListFilter.evalGrade"
+              placeholder="请选择"
+              style="width: 140px"
+              allowClear>
+              <a-select-option value="A">A</a-select-option>
+              <a-select-option value="B">B</a-select-option>
+              <a-select-option value="C">C</a-select-option>
+              <a-select-option value="D">D</a-select-option>
+            </a-select>
+          </div>
+        </a-space>
+      </div>
       <a-table 
         :columns="cityBridgeColumns" 
-        :data-source="cityBridgeListData"
+        :data-source="filteredCityBridgeListData"
         :pagination="false"
         row-key="name">
         <template #bodyCell="{ column, record }">
@@ -5126,9 +5262,79 @@
       width="900px"
       :footer="null"
       class="dark-modal city-road-list-modal">
+      <!-- 筛选区域 -->
+      <div class="filter-section">
+        <a-space size="middle" align="center">
+          <div class="filter-item">
+            <span class="filter-label">归属地区：</span>
+            <a-select
+              v-model:value="tunnelListFilter.region"
+              placeholder="请选择"
+              style="width: 120px"
+              allowClear>
+              <a-select-option value="杭州市">杭州市</a-select-option>
+              <a-select-option value="宁波市">宁波市</a-select-option>
+              <a-select-option value="温州市">温州市</a-select-option>
+              <a-select-option value="嘉兴市">嘉兴市</a-select-option>
+              <a-select-option value="湖州市">湖州市</a-select-option>
+              <a-select-option value="绍兴市">绍兴市</a-select-option>
+              <a-select-option value="金华市">金华市</a-select-option>
+              <a-select-option value="衢州市">衢州市</a-select-option>
+              <a-select-option value="舟山市">舟山市</a-select-option>
+              <a-select-option value="台州市">台州市</a-select-option>
+              <a-select-option value="丽水市">丽水市</a-select-option>
+            </a-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">隧道名称：</span>
+            <a-input
+              v-model:value="tunnelListFilter.name"
+              placeholder="请输入"
+              style="width: 150px"
+              allowClear />
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">隧道类型：</span>
+            <a-select
+              v-model:value="tunnelListFilter.type"
+              placeholder="请选择"
+              style="width: 140px"
+              allowClear>
+              <a-select-option value="城市道路隧道">城市道路隧道</a-select-option>
+              <a-select-option value="人行地道">人行地道</a-select-option>
+            </a-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">城市道路隧道分类：</span>
+            <a-select
+              v-model:value="tunnelListFilter.roadClass"
+              placeholder="请选择"
+              style="width: 180px"
+              allowClear>
+              <a-select-option value="特长隧道(L&gt;3000m)">特长隧道(L&gt;3000m)</a-select-option>
+              <a-select-option value="长隧道(1000m&lt;L≤3000m)">长隧道(1000m&lt;L≤3000m)</a-select-option>
+              <a-select-option value="中隧道(500m&lt;L≤1000m)">中隧道(500m&lt;L≤1000m)</a-select-option>
+              <a-select-option value="短隧道(L≤500m)">短隧道(L≤500m)</a-select-option>
+            </a-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">综合评价等级：</span>
+            <a-select
+              v-model:value="tunnelListFilter.evalGrade"
+              placeholder="请选择"
+              style="width: 140px"
+              allowClear>
+              <a-select-option value="A">A</a-select-option>
+              <a-select-option value="B">B</a-select-option>
+              <a-select-option value="C">C</a-select-option>
+              <a-select-option value="D">D</a-select-option>
+            </a-select>
+          </div>
+        </a-space>
+      </div>
       <a-table 
         :columns="cityTunnelColumns" 
-        :data-source="cityTunnelListData"
+        :data-source="filteredCityTunnelListData"
         :pagination="false"
         row-key="name">
         <template #bodyCell="{ column, record }">
@@ -6736,6 +6942,12 @@
           <div class="form-item">
             <label>处置状态：</label>
             <span>{{ currentIotAlert?.status === '已处置' ? '已处置' : '待处置' }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label>处置内容：</label>
+            <span>{{ currentIotAlert?.handleContent || '无' }}</span>
           </div>
         </div>
         <div class="form-row">
@@ -9064,16 +9276,16 @@ const summaryData = {
 
 // 总览页面 - 地图下方物联监测预警列表
 const summaryIotAlertList = [
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.9mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 18:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.5mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-04 23:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '10.4mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-05 01:00', alertEndTime: '2026-08-05 03:00', status: '已处置' },
-  { district: '越城区', deviceName: '应变计', facilityName: '常禧桥', monitorItem: '应变', pointName: '西侧拱顶-YB', alertValue: '24658.36με', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 20:00', alertEndTime: '', status: '待处置' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '东位移', pointName: '东侧拱顶-GNSS', alertValue: '12.1mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 14:00', alertEndTime: '2026-08-04 16:00', status: '已处置' },
-  { district: '越城区', deviceName: '静力水准仪', facilityName: '昌安立交桥', monitorItem: 'y轴位移', pointName: 'F-CJ-02', alertValue: '4.32mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 10:00', alertEndTime: '2026-08-04 12:00', status: '已处置' },
-  { district: '越城区', deviceName: '倾角传感器', facilityName: '昌安立交桥', monitorItem: '角度y', pointName: 'F-QX-04', alertValue: '0.1149°', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 09:00', alertEndTime: '', status: '待处置' },
-  { district: '越城区', deviceName: '位移传感器', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧梁底-LF', alertValue: '10.8mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 22:00', alertEndTime: '2026-08-04 06:00', status: '已处置' },
-  { district: '越城区', deviceName: '应变计', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧吊杆-YB-05', alertValue: '59.54με', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-03 18:00', alertEndTime: '', status: '待处置' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.0mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 16:00', alertEndTime: '2026-08-03 20:00', status: '已处置' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.9mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 18:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.5mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-04 23:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '10.4mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-05 01:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '应变计', facilityName: '常禧桥', monitorItem: '应变', pointName: '西侧拱顶-YB', alertValue: '24658.36με', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 20:00', alertEndTime: '', status: '待处置', handleContent: '' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '东位移', pointName: '东侧拱顶-GNSS', alertValue: '12.1mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 14:00', alertEndTime: '2026-08-04 16:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '静力水准仪', facilityName: '昌安立交桥', monitorItem: 'y轴位移', pointName: 'F-CJ-02', alertValue: '4.32mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 10:00', alertEndTime: '2026-08-04 12:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '倾角传感器', facilityName: '昌安立交桥', monitorItem: '角度y', pointName: 'F-QX-04', alertValue: '0.1149°', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 09:00', alertEndTime: '', status: '待处置', handleContent: '' },
+  { district: '越城区', deviceName: '位移传感器', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧梁底-LF', alertValue: '10.8mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 22:00', alertEndTime: '2026-08-04 06:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '越城区', deviceName: '应变计', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧吊杆-YB-05', alertValue: '59.54με', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-03 18:00', alertEndTime: '', status: '待处置', handleContent: '' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.0mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 16:00', alertEndTime: '2026-08-03 20:00', status: '已处置', handleContent: '累计变化量报警消除' },
 ]
 
 // 总览页面 - 地图下方日常巡检隐患列表
@@ -9768,19 +9980,19 @@ const tunnelMonitorRanking = [
 ]
 
 const roadMonitorList = [
-  { facilityName: '鲲鹏路', deviceName: '沉降监测仪-001', pointName: 'KP-K001', monitorItem: '路基沉降', alertLevel: '一级预警', handleStatus: '未完成', photo: sbRoad1, region: '杭州市上城区', alertStartTime: '2023-11-25 08:30:00', alertEndTime: '-', alertValue: '15.2mm', handleFinishTime: '-', handlePerson: '-' },
-  { facilityName: '姚江路', deviceName: '裂缝监测仪-002', pointName: 'YJ-L002', monitorItem: '路面裂缝', alertLevel: '二级预警', handleStatus: '未完成', photo: sbRoad2, region: '杭州市拱墅区', alertStartTime: '2023-11-26 10:15:00', alertEndTime: '-', alertValue: '8.5mm', handleFinishTime: '-', handlePerson: '-' },
-  { facilityName: '东教路', deviceName: '位移监测仪-003', pointName: 'DJ-W003', monitorItem: '边坡位移', alertLevel: '三级预警', handleStatus: '未完成', photo: sbRoad3, region: '杭州市拱墅区', alertStartTime: '2023-11-27 14:20:00', alertEndTime: '-', alertValue: '12.8mm', handleFinishTime: '-', handlePerson: '-' }
+  { facilityName: '鲲鹏路', deviceName: '沉降监测仪-001', pointName: 'KP-K001', monitorItem: '路基沉降', alertLevel: '一级预警', handleStatus: '未完成', handleContent: '累计变化量报警消除', photo: sbRoad1, region: '杭州市上城区', alertStartTime: '2023-11-25 08:30:00', alertEndTime: '-', alertValue: '15.2mm', handleFinishTime: '-', handlePerson: '-' },
+  { facilityName: '姚江路', deviceName: '裂缝监测仪-002', pointName: 'YJ-L002', monitorItem: '路面裂缝', alertLevel: '二级预警', handleStatus: '未完成', handleContent: '累计变化量报警消除', photo: sbRoad2, region: '杭州市拱墅区', alertStartTime: '2023-11-26 10:15:00', alertEndTime: '-', alertValue: '8.5mm', handleFinishTime: '-', handlePerson: '-' },
+  { facilityName: '东教路', deviceName: '位移监测仪-003', pointName: 'DJ-W003', monitorItem: '边坡位移', alertLevel: '三级预警', handleStatus: '未完成', handleContent: '累计变化量报警消除', photo: sbRoad3, region: '杭州市拱墅区', alertStartTime: '2023-11-27 14:20:00', alertEndTime: '-', alertValue: '12.8mm', handleFinishTime: '-', handlePerson: '-' }
 ]
 const bridgeMonitorList = [
-  { facilityName: '衍家桥', deviceName: '应变监测仪-001', pointName: 'YJ-S001', monitorItem: '结构应变', alertLevel: '一级预警', handleStatus: '未完成', photo: sbBridge1, region: '杭州市西湖区', alertStartTime: '2023-11-24 09:00:00', alertEndTime: '-', alertValue: '1200με', handleFinishTime: '-', handlePerson: '-' },
-  { facilityName: '轻纺桥', deviceName: '振动监测仪-002', pointName: 'QF-V002', monitorItem: '结构振动', alertLevel: '二级预警', handleStatus: '未完成', photo: sbBridge2, region: '杭州市滨江区', alertStartTime: '2023-11-25 11:30:00', alertEndTime: '-', alertValue: '0.85m/s²', handleFinishTime: '-', handlePerson: '-' },
-  { facilityName: '登云大桥', deviceName: '挠度监测仪-003', pointName: 'DY-D003', monitorItem: '桥梁挠度', alertLevel: '三级预警', handleStatus: '未完成', photo: sbBridge3, region: '杭州市余杭区', alertStartTime: '2023-11-26 16:45:00', alertEndTime: '-', alertValue: 'L/850', handleFinishTime: '-', handlePerson: '-' }
+  { facilityName: '衍家桥', deviceName: '应变监测仪-001', pointName: 'YJ-S001', monitorItem: '结构应变', alertLevel: '一级预警', handleStatus: '未完成', handleContent: '累计变化量报警消除', photo: sbBridge1, region: '杭州市西湖区', alertStartTime: '2023-11-24 09:00:00', alertEndTime: '-', alertValue: '1200με', handleFinishTime: '-', handlePerson: '-' },
+  { facilityName: '轻纺桥', deviceName: '振动监测仪-002', pointName: 'QF-V002', monitorItem: '结构振动', alertLevel: '二级预警', handleStatus: '未完成', handleContent: '累计变化量报警消除', photo: sbBridge2, region: '杭州市滨江区', alertStartTime: '2023-11-25 11:30:00', alertEndTime: '-', alertValue: '0.85m/s²', handleFinishTime: '-', handlePerson: '-' },
+  { facilityName: '登云大桥', deviceName: '挠度监测仪-003', pointName: 'DY-D003', monitorItem: '桥梁挠度', alertLevel: '三级预警', handleStatus: '未完成', handleContent: '累计变化量报警消除', photo: sbBridge3, region: '杭州市余杭区', alertStartTime: '2023-11-26 16:45:00', alertEndTime: '-', alertValue: 'L/850', handleFinishTime: '-', handlePerson: '-' }
 ]
 const tunnelMonitorList = [
-  { facilityName: '五老峰隧道', deviceName: '气体监测仪-001', pointName: 'WLF-G001', monitorItem: 'CO浓度', alertLevel: '一级预警', handleStatus: '未完成', photo: sbTunnel1, region: '杭州市西湖区', alertStartTime: '2023-11-23 07:20:00', alertEndTime: '-', alertValue: '85ppm', handleFinishTime: '-', handlePerson: '-' },
-  { facilityName: '灵溪隧道', deviceName: '温湿度监测仪-002', pointName: 'LX-T002', monitorItem: '环境温湿度', alertLevel: '二级预警', handleStatus: '未完成', photo: sbTunnel2, region: '杭州市上城区', alertStartTime: '2023-11-24 13:10:00', alertEndTime: '-', alertValue: '92%RH', handleFinishTime: '-', handlePerson: '-' },
-  { facilityName: '新天地街隧道', deviceName: '风速监测仪-003', pointName: 'XTD-W003', monitorItem: '通风风速', alertLevel: '三级预警', handleStatus: '未完成', photo: sbTunnel3, region: '杭州市拱墅区', alertStartTime: '2023-11-25 15:30:00', alertEndTime: '-', alertValue: '2.8m/s', handleFinishTime: '-', handlePerson: '-' }
+  { facilityName: '五老峰隧道', deviceName: '气体监测仪-001', pointName: 'WLF-G001', monitorItem: 'CO浓度', alertLevel: '一级预警', handleStatus: '未完成', handleContent: '累计变化量报警消除', photo: sbTunnel1, region: '杭州市西湖区', alertStartTime: '2023-11-23 07:20:00', alertEndTime: '-', alertValue: '85ppm', handleFinishTime: '-', handlePerson: '-' },
+  { facilityName: '灵溪隧道', deviceName: '温湿度监测仪-002', pointName: 'LX-T002', monitorItem: '环境温湿度', alertLevel: '二级预警', handleStatus: '未完成', handleContent: '累计变化量报警消除', photo: sbTunnel2, region: '杭州市上城区', alertStartTime: '2023-11-24 13:10:00', alertEndTime: '-', alertValue: '92%RH', handleFinishTime: '-', handlePerson: '-' },
+  { facilityName: '新天地街隧道', deviceName: '风速监测仪-003', pointName: 'XTD-W003', monitorItem: '通风风速', alertLevel: '三级预警', handleStatus: '未完成', handleContent: '累计变化量报警消除', photo: sbTunnel3, region: '杭州市拱墅区', alertStartTime: '2023-11-25 15:30:00', alertEndTime: '-', alertValue: '2.8m/s', handleFinishTime: '-', handlePerson: '-' }
 ]
 
 // 安全评估页签数据
@@ -9990,6 +10202,25 @@ const showCityRoadListModal = ref(false)
 const currentCityForRoads = ref('')
 const cityRoadListData = ref<any[]>([])
 
+// 道路列表筛选条件
+const roadListFilter = reactive({
+  region: '',
+  name: '',
+  grade: '',
+  evalGrade: ''
+})
+
+// 过滤后的道路列表数据
+const filteredCityRoadListData = computed(() => {
+  return cityRoadListData.value.filter(item => {
+    if (roadListFilter.region && item.region !== roadListFilter.region) return false
+    if (roadListFilter.name && !item.name.includes(roadListFilter.name)) return false
+    if (roadListFilter.grade && item.grade !== roadListFilter.grade) return false
+    if (roadListFilter.evalGrade && item.evalGrade !== roadListFilter.evalGrade) return false
+    return true
+  })
+})
+
 // 城市道路列表表格列定义
 const cityRoadColumns = [
   { title: '所属区域', dataIndex: 'region', key: 'region', width: 120 },
@@ -10043,6 +10274,27 @@ const showCityBridgeListModal = ref(false)
 const currentCityForBridges = ref('')
 const cityBridgeListData = ref<any[]>([])
 
+// 桥梁列表筛选条件
+const bridgeListFilter = reactive({
+  region: '',
+  name: '',
+  type: '',
+  isNavigation: '',
+  evalGrade: ''
+})
+
+// 过滤后的桥梁列表数据
+const filteredCityBridgeListData = computed(() => {
+  return cityBridgeListData.value.filter(item => {
+    if (bridgeListFilter.region && item.region !== bridgeListFilter.region) return false
+    if (bridgeListFilter.name && !item.name.includes(bridgeListFilter.name)) return false
+    if (bridgeListFilter.type && item.type !== bridgeListFilter.type) return false
+    if (bridgeListFilter.isNavigation && item.isNavigation !== bridgeListFilter.isNavigation) return false
+    if (bridgeListFilter.evalGrade && item.evalGrade !== bridgeListFilter.evalGrade) return false
+    return true
+  })
+})
+
 // 城市桥梁列表表格列定义
 const cityBridgeColumns = [
   { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
@@ -10080,6 +10332,27 @@ function viewBridgeDetail(bridge: any) {
 const showCityTunnelListModal = ref(false)
 const currentCityForTunnels = ref('')
 const cityTunnelListData = ref<any[]>([])
+
+// 隧道列表筛选条件
+const tunnelListFilter = reactive({
+  region: '',
+  name: '',
+  type: '',
+  roadClass: '',
+  evalGrade: ''
+})
+
+// 过滤后的隧道列表数据
+const filteredCityTunnelListData = computed(() => {
+  return cityTunnelListData.value.filter(item => {
+    if (tunnelListFilter.region && item.region !== tunnelListFilter.region) return false
+    if (tunnelListFilter.name && !item.name.includes(tunnelListFilter.name)) return false
+    if (tunnelListFilter.type && item.type !== tunnelListFilter.type) return false
+    if (tunnelListFilter.roadClass && item.roadClass !== tunnelListFilter.roadClass) return false
+    if (tunnelListFilter.evalGrade && item.evalGrade !== tunnelListFilter.evalGrade) return false
+    return true
+  })
+})
 
 // 城市隧道列表表格列定义
 const cityTunnelColumns = [
@@ -12106,7 +12379,7 @@ const tunnelMethodLegend = [
   { key: 'shield' as const, name: '盾构法', color: '#f6bd16' },
   { key: 'immersedTube' as const, name: '沉管法', color: '#e86452' },
   { key: 'other' as const, name: '其他', color: '#945fb9' },
-  { key: 'none' as const, name: '/', color: '#ccc' },
+  { key: 'none' as const, name: '未知', color: '#ccc' },
 ]
 const tunnelEvalLegend = [
   { key: 'A' as const, name: 'A级', color: '#5ad8a6' },
@@ -12134,6 +12407,7 @@ const roadCategories = [
   { name: '主干路', value: '63.2 km', num: 63.2, color: '#5b8ff9', density: 0.97, recommendRange: [1.0, 1.2] },
   { name: '次干路', value: '46.4 km', num: 46.4, color: '#5ad8a6', density: 0.71, recommendRange: [1.2, 1.4] },
   { name: '支路', value: '112.4 km', num: 112.4, color: '#f6bd16', density: 1.73, recommendRange: [3.0, 4.0] },
+  { name: '其他', value: '18.5 km', num: 18.5, color: '#945fb9', density: 0.28, recommendRange: [0.2, 0.3] },
 ]
 const bridgeScaleCategories = [
   { name: '特大桥', value: '45 座', num: 45, color: '#e86452' },
@@ -12163,7 +12437,7 @@ const tunnelMethodCategories = [
   { name: '盾构法', value: '84 座', num: 84, color: '#f6bd16' },
   { name: '沉管法', value: '32 座', num: 32, color: '#e86452' },
   { name: '其他', value: '48 座', num: 48, color: '#945fb9' },
-  { name: '/', value: '48 座', num: 48, color: '#cccccc' },
+  { name: '未知', value: '48 座', num: 48, color: '#cccccc' },
 ]
 const currentCategories = computed(() => activeLayer.value === 'bridge' ? bridgeCategories : activeLayer.value === 'tunnel' ? tunnelCategories : roadCategories)
 
@@ -18370,6 +18644,47 @@ watch(riskType, (val) => {
   max-height: calc(100vh - 220px) !important;
   overflow-y: auto !important;
   background: radial-gradient(ellipse at center, rgba(64,158,255,0.05) 0%, transparent 70%) !important;
+}
+
+/* 筛选区域样式 */
+.city-road-list-modal .filter-section {
+  margin-bottom: 16px !important;
+  padding: 12px !important;
+  background: rgba(64,158,255,0.05) !important;
+  border: 1px solid rgba(64,158,255,0.2) !important;
+  border-radius: 4px !important;
+}
+
+.city-road-list-modal .filter-item {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.city-road-list-modal .filter-label {
+  color: rgba(255,255,255,0.85) !important;
+  font-size: 14px !important;
+  white-space: nowrap !important;
+}
+
+.city-road-list-modal .filter-section :deep(.ant-select-selector) {
+  background: rgba(11,26,46,0.8) !important;
+  border-color: rgba(64,158,255,0.3) !important;
+  color: #fff !important;
+}
+
+.city-road-list-modal .filter-section :deep(.ant-select-arrow) {
+  color: rgba(255,255,255,0.7) !important;
+}
+
+.city-road-list-modal .filter-section :deep(.ant-input) {
+  background: rgba(11,26,46,0.8) !important;
+  border-color: rgba(64,158,255,0.3) !important;
+  color: #fff !important;
+}
+
+.city-road-list-modal .filter-section :deep(.ant-input::placeholder) {
+  color: rgba(255,255,255,0.5) !important;
 }
 
 /* 道路详情弹窗 - 全局样式 */

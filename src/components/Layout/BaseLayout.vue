@@ -156,7 +156,7 @@ const currentSiderMenuItems = computed(() => {
   if (path.includes('online-projects') || path.includes('op-')) {
     return onlineProjectsMenuItems.value
   }
-  if (path.includes('monitor-') || path.includes('weigh-monitor') || path.includes('flood-') || path.includes('camera-')) {
+  if (path.includes('monitor-') || path.includes('weigh-monitor') || path.includes('flood-') || path.includes('camera-') || path.includes('monitor-statistics')) {
     return iotMenuItems.value
   }
   if (path.includes('hazard-')) {
@@ -256,6 +256,8 @@ watch(
       siderSelectedKeys.value = ['tunnel-info']
     } else if (path.includes('road-info')) {
       siderSelectedKeys.value = ['road-info']
+    } else if (path.includes('monitor-statistics')) {
+      siderSelectedKeys.value = ['monitor-statistics']
     } else if (path.includes('flood-monitor-device')) {
       siderSelectedKeys.value = ['flood-monitor-device']
       openKeys.value = ['iot-flood-device']
@@ -406,6 +408,10 @@ const iotMenuItems = ref<MenuProps['items']>([
       { key: 'flood-monitor-device', label: '积水监测设备' },
       { key: 'camera-device', label: '摄像头' },
     ],
+  },
+  {
+    key: 'monitor-statistics',
+    label: '监测统计',
   },
 ])
 
@@ -570,6 +576,8 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/flood-monitor-device')
   } else if (info.key === 'camera-device') {
     router.push('/camera-device')
+  } else if (info.key === 'monitor-statistics') {
+    router.push('/monitor-statistics')
   } else if (info.key === 'org-personnel') {
     router.push('/org-personnel')
   } else if (info.key === 'police-liaison') {

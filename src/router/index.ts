@@ -190,6 +190,12 @@ const routes = [
         meta: { title: '摄像头' },
       },
       {
+        path: 'monitor-statistics',
+        name: 'MonitorStatistics',
+        component: () => import('@/views/MonitorStatistics.vue'),
+        meta: { title: '监测统计' },
+      },
+      {
         path: 'org-personnel',
         name: 'OrgPersonnel',
         component: () => import('@/views/OrganizationPersonnel.vue'),
