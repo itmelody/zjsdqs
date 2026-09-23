@@ -100,9 +100,9 @@ const columns = [
       { title: '人行地道总数', dataIndex: 'pedestrianTunnelTotal', key: 'pedestrianTunnelTotal', width: 130 },
       { title: '已提交人行地道数', dataIndex: 'pedestrianTunnelPublished', key: 'pedestrianTunnelPublished', width: 150 },
       { title: '人行地道完成率', dataIndex: 'pedestrianTunnelRate', key: 'pedestrianTunnelRate', width: 140 },
-      { title: '下穿地道总数', dataIndex: 'underpassTunnelTotal', key: 'underpassTunnelTotal', width: 130 },
-      { title: '已提交下穿地道数', dataIndex: 'underpassTunnelPublished', key: 'underpassTunnelPublished', width: 150 },
-      { title: '下穿地道完成率', dataIndex: 'underpassTunnelRate', key: 'underpassTunnelRate', width: 140 },
+      { title: '下穿通道总数', dataIndex: 'underpassTunnelTotal', key: 'underpassTunnelTotal', width: 130 },
+      { title: '已提交下穿通道数', dataIndex: 'underpassTunnelPublished', key: 'underpassTunnelPublished', width: 150 },
+      { title: '下穿通道完成率', dataIndex: 'underpassTunnelRate', key: 'underpassTunnelRate', width: 140 },
     ],
   },
 ]
