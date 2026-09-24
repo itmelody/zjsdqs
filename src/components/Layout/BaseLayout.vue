@@ -156,7 +156,7 @@ const currentSiderMenuItems = computed(() => {
   if (path.includes('online-projects') || path.includes('op-')) {
     return onlineProjectsMenuItems.value
   }
-  if (path.includes('monitor-') || path.includes('weigh-monitor') || path.includes('flood-') || path.includes('camera-') || path.includes('monitor-statistics')) {
+  if (path.includes('monitor-') || path.includes('weigh-monitor') || path.includes('collision-monitor') || path.includes('flood-') || path.includes('camera-') || path.includes('monitor-statistics')) {
     return iotMenuItems.value
   }
   if (path.includes('hazard-')) {
@@ -191,7 +191,7 @@ watch(
       selectedKeys.value = ['5']
     } else if (path.includes('inspection-eval') || path.includes('risk-rectify')) {
       selectedKeys.value = ['2']
-    } else if (path.includes('monitor-') || path.includes('weigh-monitor') || path.includes('flood-') || path.includes('camera-')) {
+    } else if (path.includes('monitor-') || path.includes('weigh-monitor') || path.includes('collision-monitor') || path.includes('flood-') || path.includes('camera-')) {
       selectedKeys.value = ['3']
     } else if (path.includes('org-personnel') || path.includes('org-enterprise') || path.includes('tp-') || path.includes('cert-') || path.includes('police-liaison')) {
       selectedKeys.value = ['4']
@@ -284,6 +284,9 @@ watch(
       openKeys.value = ['iot-data']
     } else if (path.includes('weigh-monitor')) {
       siderSelectedKeys.value = ['weigh-monitor']
+      openKeys.value = ['iot-data']
+    } else if (path.includes('collision-monitor')) {
+      siderSelectedKeys.value = ['collision-monitor']
       openKeys.value = ['iot-data']
     } else if (path.includes('road-monitor-alert')) {
       siderSelectedKeys.value = ['road-monitor-alert']
@@ -389,6 +392,7 @@ const iotMenuItems = ref<MenuProps['items']>([
       { key: 'road-monitor-data', label: '道路边坡监测' },
       { key: 'monitor-data', label: '桥梁结构监测' },
       { key: 'weigh-monitor', label: '桥梁称重监测' },
+      { key: 'collision-monitor', label: '桥梁防撞监测' },
       { key: 'tunnel-monitor-data', label: '隧道结构监测' }
     ],
   },
@@ -564,6 +568,8 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/monitor-data')
   } else if (info.key === 'weigh-monitor') {
     router.push('/weigh-monitor')
+  } else if (info.key === 'collision-monitor') {
+    router.push('/collision-monitor')
   } else if (info.key === 'tunnel-monitor-data') {
     router.push('/tunnel-monitor-data')
   } else if (info.key === 'road-monitor-alert') {

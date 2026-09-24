@@ -15,7 +15,8 @@
           <div class="device-stats-row">
             <div class="ds-item"><span class="ds-val blue">28</span><span class="ds-lbl">设备总数</span></div>
             <div class="ds-item"><span class="ds-val green">472</span><span class="ds-lbl">结构安全设备数</span></div>
-            <div class="ds-item"><span class="ds-val orange">128</span><span class="ds-lbl">超重设备数</span></div>
+            <div class="ds-item"><span class="ds-val orange">128</span><span class="ds-lbl">称重设备数</span></div>
+            <div class="ds-item"><span class="ds-val purple">56</span><span class="ds-lbl">防撞设备数</span></div>
           </div>
           <div ref="deviceBarRef" class="device-bar-chart"></div>
           <div class="card-footer-btn"><a class="link-btn" @click="showDeviceModal = true">设备在线详情 &gt;</a></div>
@@ -24,7 +25,7 @@
         <!-- 点位监测数据 -->
         <div class="pm-card point-data-card">
           <div class="pm-card-title-row">
-            <span class="pm-card-title">点位监测数据</span>
+            <span class="pm-card-title">结构安全监测数据</span>
             <select v-model="selectedPoint" class="point-select">
               <option v-for="p in pointList" :key="p" :value="p">{{ p }}</option>
             </select>
@@ -38,9 +39,9 @@
           <div class="card-footer-btn"><a class="link-btn" @click="showMonitorModal = true">详细监测数据 &gt;</a></div>
         </div>
 
-        <!-- 监测报警统计 -->
+        <!-- 结构安全报警统计 -->
         <div class="pm-card alarm-stats-card">
-          <div class="pm-card-title">监测报警统计</div>
+          <div class="pm-card-title">结构安全报警统计</div>
           <div class="device-stats-row">
             <div class="ds-item"><span class="ds-val orange">36</span><span class="ds-lbl">报警总数</span></div>
             <div class="ds-item"><span class="ds-val red">8</span><span class="ds-lbl">一级报警</span></div>
@@ -71,41 +72,14 @@
 
       <!-- 右侧面板 -->
       <div class="pm-panel pm-right">
-        <!-- 过车分时统计 -->
-        <div class="pm-card vehicle-time-card">
-          <div class="pm-card-title">过车分时统计</div>
-          <div class="device-stats-row">
-            <div class="ds-item"><span class="ds-val blue">3422</span><span class="ds-lbl">今日车流量</span></div>
-            <div class="ds-item"><span class="ds-val red">128</span><span class="ds-lbl">今日超限</span></div>
-          </div>
-          <div ref="vehicleTimeRef" class="vehicle-time-chart"></div>
-        </div>
-
-        <!-- 超重监测 -->
+        <!-- 称重监测 -->
         <div class="pm-card overlimit-card">
-          <div class="pm-card-title">超重监测</div>
+          <div class="pm-card-title">称重监测</div>
           <div class="device-stats-row">
             <div class="ds-item"><span class="ds-val blue">3422</span><span class="ds-lbl">车流总量(辆)</span></div>
             <div class="ds-item"><span class="ds-val red">1</span><span class="ds-lbl">超限量(辆)</span></div>
           </div>
-          <div class="ring-row">
-            <div class="ring-group">
-              <div ref="overlimitRateRingRef" class="overlimit-ring"></div>
-              <div class="ring-label">过车超限率占比图</div>
-            </div>
-            <div class="ring-group">
-              <div ref="todayRingRef" class="overlimit-ring"></div>
-              <div class="ring-label">今日超限占比</div>
-            </div>
-          </div>
-          <div class="ring-legend-row">
-            <div class="rl-items">
-              <span class="rl-item"><span class="rl-dot" style="background:#5b8ff9"></span>0-20%</span>
-              <span class="rl-item"><span class="rl-dot" style="background:#f6bd16"></span>20-50%</span>
-              <span class="rl-item"><span class="rl-dot" style="background:#e86452"></span>50-100%</span>
-              <span class="rl-item"><span class="rl-dot" style="background:#945fb9"></span>100%以上</span>
-            </div>
-          </div>
+          <div ref="overlimitRateRingRef" class="overlimit-ring-chart"></div>
           <div class="overlimit-table-wrap">
             <table class="dark-table">
               <thead>
@@ -124,7 +98,45 @@
             </table>
             <div class="table-footer">
               <span>共{{ overlimitList.length }}条数据</span>
-              <a class="link-btn" @click="showMonitorDetailModal = true">查看监测详情 &gt;</a>
+              <a class="link-btn" @click="showMonitorDetailModal = true">称重详情 &gt;</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 防撞监测 -->
+        <div class="pm-card collision-card">
+          <div class="pm-card-title">防撞监测</div>
+          <div class="device-stats-row">
+            <div class="ds-item"><span class="ds-val blue">856</span><span class="ds-lbl">通航总量(艘)</span></div>
+            <div class="ds-item"><span class="ds-val orange">12</span><span class="ds-lbl">超高量(艘)</span></div>
+            <div class="ds-item"><span class="ds-val red">5</span><span class="ds-lbl">偏航量(艘)</span></div>
+          </div>
+          <div ref="collisionRingRef" class="collision-ring-chart"></div>
+          <div class="ring-legend-row">
+            <div class="rl-items">
+              <span class="rl-item"><span class="rl-dot" style="background:#5ad8a6"></span>正常通航</span>
+              <span class="rl-item"><span class="rl-dot" style="background:#f6bd16"></span>超高</span>
+              <span class="rl-item"><span class="rl-dot" style="background:#e86452"></span>偏航</span>
+            </div>
+          </div>
+          <div class="overlimit-table-wrap">
+            <table class="dark-table">
+              <thead>
+                <tr><th>船号</th><th>船舶名称</th><th>通航时间</th><th>触发位置</th><th>状态</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in collisionList" :key="row.id">
+                  <td>{{ row.shipNo }}</td>
+                  <td>{{ row.shipName }}</td>
+                  <td>{{ row.passTime }}</td>
+                  <td>{{ row.triggerPos }}</td>
+                  <td><span :class="row.status === '正常' ? 'status-blue' : row.status === '超高' ? 'status-orange' : 'status-red'">{{ row.status }}</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="table-footer">
+              <span>共{{ collisionList.length }}条数据</span>
+              <a class="link-btn" @click="showCollisionDetailModal = true">防撞详情 &gt;</a>
             </div>
           </div>
         </div>
@@ -136,18 +148,20 @@
       <div class="pm-modal">
         <div class="pm-modal-header">设备在线详情<a class="pm-modal-close" @click="showDeviceModal = false">&times;</a></div>
         <div class="pm-modal-filters">
-          <div class="filter-item"><span class="filter-label">设施名称</span><input v-model="deviceFilter.facilityName" placeholder="请输入" class="pm-input" /></div>
-          <div class="filter-item"><span class="filter-label">设备名称</span><input v-model="deviceFilter.deviceName" placeholder="请输入" class="pm-input" /></div>
-          <div class="filter-item"><span class="filter-label">设备类型</span><select v-model="deviceFilter.deviceType" class="pm-input"><option value="">请选择</option><option>应变计</option><option>加速度计</option><option>位移传感器</option></select></div>
+          <div class="filter-item"><span class="filter-label">归属地区</span><select v-model="deviceFilter.area" class="pm-input"><option value="">请选择归属地区</option><option>绍兴市越城区</option><option>杭州市上城区</option><option>杭州市西湖区</option></select></div>
+          <div class="filter-item"><span class="filter-label">设施名称</span><input v-model="deviceFilter.facilityName" placeholder="请输入设施名称" class="pm-input" /></div>
+          <div class="filter-item"><span class="filter-label">设备名称</span><input v-model="deviceFilter.deviceName" placeholder="请输入设备名称" class="pm-input" /></div>
+          <div class="filter-item"><span class="filter-label">是否在线</span><select v-model="deviceFilter.online" class="pm-input"><option value="">全部</option><option value="true">在线</option><option value="false">离线</option></select></div>
           <button class="filter-btn">查询</button>
         </div>
         <div class="pm-modal-table-wrap">
           <table class="dark-table pm-bordered">
-            <thead><tr><th>市区县</th><th>设施ID</th><th>设施名称</th><th>设备ID</th><th>设备名称</th><th>点位名称</th><th>是否在线</th></tr></thead>
+            <thead><tr><th>序号</th><th>归属地区</th><th>设施名称</th><th>设备名称</th><th>设备类型</th><th>监测项</th><th>点位名称</th><th>测点编号</th><th>所在位置</th><th>是否在线</th><th>点位值最新时间</th></tr></thead>
             <tbody>
               <tr v-for="row in devicePageData" :key="row.id">
-                <td>{{ row.area }}</td><td>{{ row.facId }}</td><td>{{ row.facName }}</td><td>{{ row.devId }}</td><td>{{ row.devName }}</td><td>{{ row.point }}</td>
+                <td>{{ row.index }}</td><td>{{ row.area }}</td><td>{{ row.facName }}</td><td>{{ row.devName }}</td><td>{{ row.devType }}</td><td>{{ row.monitorItem }}</td><td>{{ row.point }}</td><td>{{ row.pointCode }}</td><td>{{ row.location }}</td>
                 <td><span :class="row.online ? 'status-green' : 'status-red'">{{ row.online ? '在线' : '离线' }}</span></td>
+                <td>{{ row.latestTime }}</td>
               </tr>
             </tbody>
           </table>
@@ -205,7 +219,7 @@
         </div>
         <div class="pm-modal-table-wrap">
           <table class="dark-table pm-bordered">
-            <thead><tr><th>序号</th><th>归属地区</th><th>设施名称</th><th>设备名称</th><th>监测项</th><th>点位名称</th><th>报警开始时间</th><th>报警值</th><th>报警等级</th><th>报警内容</th><th>处置状态</th><th>处置完成时间</th><th>处置人</th></tr></thead>
+            <thead><tr><th>序号</th><th>归属地区</th><th>设施名称</th><th>设备名称</th><th>监测项</th><th>点位名称</th><th>报警开始时间</th><th>报警值</th><th>报警等级</th><th>报警内容</th><th>处置状态</th><th>处置内容</th><th>处置完成时间</th><th>处置人</th></tr></thead>
             <tbody>
               <tr v-for="row in alarmPageData" :key="row.id">
                 <td>{{ row.index }}</td><td>{{ row.area }}</td><td>{{ row.facName }}</td><td>{{ row.devName }}</td><td>{{ row.monitorItem }}</td><td>{{ row.point }}</td>
@@ -213,6 +227,7 @@
                 <td><span :class="'level-' + row.level">{{ row.levelText }}</span></td>
                 <td>{{ row.alarmContent }}</td>
                 <td><span :class="row.done ? 'status-green' : 'status-red'">{{ row.done ? '已处置' : '未处置' }}</span></td>
+                <td>{{ row.disposalContent || '/' }}</td>
                 <td>{{ row.doneTime }}</td><td>{{ row.handler }}</td>
               </tr>
             </tbody>
@@ -230,20 +245,24 @@
     <!-- 监测详情弹窗 -->
     <div class="pm-modal-mask" v-if="showMonitorDetailModal" @click.self="showMonitorDetailModal = false">
       <div class="pm-modal pm-modal-wide">
-        <div class="pm-modal-header">监测详情<a class="pm-modal-close" @click="showMonitorDetailModal = false">&times;</a></div>
+        <div class="pm-modal-header">称重详情<a class="pm-modal-close" @click="showMonitorDetailModal = false">&times;</a></div>
         <div class="pm-modal-filters">
+          <div class="filter-item"><span class="filter-label">市区县</span><input v-model="monitorDetailFilter.city" placeholder="请输入" class="pm-input" /></div>
+          <div class="filter-item"><span class="filter-label">车牌号</span><input v-model="monitorDetailFilter.plateNo" placeholder="请输入" class="pm-input" /></div>
           <div class="filter-item"><span class="filter-label">状态</span><select v-model="monitorDetailFilter.status" class="pm-input" @change="monitorDetailPage = 1"><option value="">全部状态</option><option>超重</option><option>正常</option></select></div>
           <button class="filter-btn">查询</button>
         </div>
         <div class="pm-modal-table-wrap">
           <table class="dark-table pm-bordered">
-            <thead><tr><th>车牌号</th><th>线路站点</th><th>过车时间</th><th>总重(吨)</th><th>超限量(吨)</th><th>超重率(%)</th><th>速度(km/h)</th><th>状态</th><th>操作</th></tr></thead>
+            <thead><tr><th>市区县</th><th>车牌号</th><th>线路站点</th><th>过车时间</th><th>总重（吨）</th><th>超限量（吨）</th><th>超重率（%）</th><th>速度（km/h）</th><th>状态</th><th>处置状态</th><th>处置内容</th><th>处置完成时间</th><th>处置人</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="row in monitorDetailPageData" :key="row.id">
-                <td>{{ row.plate }}</td><td>{{ row.station }}</td><td>{{ row.time }}</td>
+                <td>{{ row.city }}</td><td>{{ row.plate }}</td><td>{{ row.station }}</td><td>{{ row.time }}</td>
                 <td>{{ row.weight }}</td><td>{{ row.overWeight }}</td><td>{{ row.overRate }}</td><td>{{ row.speed }}</td>
                 <td><span :class="row.status === '超重' ? 'status-red' : 'status-blue'">{{ row.status }}</span></td>
-                <td><a class="link-btn" @click="openVehicleDetail(row)">查看详情</a></td>
+                <td><span :class="row.disposalStatus === '已处置' ? 'status-green' : row.disposalStatus === '待处置' ? 'status-orange' : 'status-blue'">{{ row.disposalStatus }}</span></td>
+                <td>{{ row.disposalContent || '/' }}</td><td>{{ row.disposalTime || '/' }}</td><td>{{ row.disposalHandler || '/' }}</td>
+                <td><a class="link-btn" @click="openVehicleDetail(row)">查看</a></td>
               </tr>
             </tbody>
           </table>
@@ -299,6 +318,59 @@
             </div>
           </div>
         </div>
+        <div class="vd-disposal-section" v-if="currentVehicle">
+          <div class="vd-table-area">
+            <table class="vd-info-table">
+              <tbody>
+                <tr>
+                  <td class="vd-label">处置状态</td>
+                  <td class="vd-value" :class="currentVehicle.disposalStatus === '已处置' ? 'vd-val-green' : 'vd-val-orange'">{{ currentVehicle.disposalStatus || '待处置' }}</td>
+                  <td class="vd-label">处置内容</td>
+                  <td class="vd-value">{{ currentVehicle.disposalContent || '/' }}</td>
+                </tr>
+                <tr>
+                  <td class="vd-label">处置完成时间</td>
+                  <td class="vd-value">{{ currentVehicle.disposalTime || '/' }}</td>
+                  <td class="vd-label">处置人</td>
+                  <td class="vd-value">{{ currentVehicle.disposalHandler || '/' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 防撞详情弹窗 -->
+    <div class="pm-modal-mask" v-if="showCollisionDetailModal" @click.self="showCollisionDetailModal = false">
+      <div class="pm-modal pm-modal-wide">
+        <div class="pm-modal-header">防撞详情<a class="pm-modal-close" @click="showCollisionDetailModal = false">&times;</a></div>
+        <div class="pm-modal-filters">
+          <div class="filter-item"><span class="filter-label">船号</span><input v-model="collisionFilter.shipNo" placeholder="请输入" class="pm-input" /></div>
+          <div class="filter-item"><span class="filter-label">船舶名称</span><input v-model="collisionFilter.shipName" placeholder="请输入" class="pm-input" /></div>
+          <div class="filter-item"><span class="filter-label">状态</span><select v-model="collisionFilter.status" class="pm-input"><option value="">全部</option><option>正常</option><option>超高</option><option>偏航</option></select></div>
+          <button class="filter-btn">查询</button>
+        </div>
+        <div class="pm-modal-table-wrap">
+          <table class="dark-table pm-bordered">
+            <thead><tr><th>序号</th><th>归属地区</th><th>设施名称</th><th>船号</th><th>船舶名称</th><th>通航时间</th><th>触发位置</th><th>状态</th><th>处置状态</th><th>处置内容</th><th>处置完成时间</th><th>处置人</th></tr></thead>
+            <tbody>
+              <tr v-for="row in collisionPageData" :key="row.id">
+                <td>{{ row.index }}</td><td>{{ row.area }}</td><td>{{ row.facName }}</td><td>{{ row.shipNo }}</td><td>{{ row.shipName }}</td>
+                <td>{{ row.passTime }}</td><td>{{ row.triggerPos }}</td>
+                <td><span :class="row.status === '正常' ? 'status-blue' : row.status === '超高' ? 'status-orange' : 'status-red'">{{ row.status }}</span></td>
+                <td><span :class="row.disposalStatus === '已处置' ? 'status-green' : row.disposalStatus === '待处置' ? 'status-orange' : 'status-blue'">{{ row.disposalStatus }}</span></td>
+                <td>{{ row.disposalContent || '/' }}</td><td>{{ row.doneTime || '/' }}</td><td>{{ row.handler || '/' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pm-pagination">
+          <span class="page-info">共{{ filteredCollisionList.length }}条</span>
+          <span class="page-btn" :class="{ disabled: collisionPage <= 1 }" @click="collisionPage > 1 && collisionPage--">&lt;</span>
+          <span class="page-num" v-for="p in collisionTotalPages" :key="p" :class="{ active: collisionPage === p }" @click="collisionPage = p">{{ p }}</span>
+          <span class="page-btn" :class="{ disabled: collisionPage >= collisionTotalPages }" @click="collisionPage < collisionTotalPages && collisionPage++">&gt;</span>
+        </div>
       </div>
     </div>
 
@@ -340,9 +412,8 @@ const selectedPoint = ref(pointList[0])
 const deviceBarRef = ref<HTMLElement | null>(null)
 const pointLineRef = ref<HTMLElement | null>(null)
 const alarmLineRef = ref<HTMLElement | null>(null)
-const vehicleTimeRef = ref<HTMLElement | null>(null)
 const overlimitRateRingRef = ref<HTMLElement | null>(null)
-const todayRingRef = ref<HTMLElement | null>(null)
+const collisionRingRef = ref<HTMLElement | null>(null)
 const mapRef = ref<HTMLElement | null>(null)
 
 let charts: echarts.ECharts[] = []
@@ -362,11 +433,24 @@ const overlimitList = ref([
   { id: 6, plate: '浙A67890F', time: '2026-06-08 16:10', weight: 37.1, overWeight: '/', overRate: '/', status: '正常' },
 ])
 
+// 防撞监测列表
+const collisionList = ref([
+  { id: 1, shipNo: '浙海货001', shipName: '远航一号', passTime: '2026-06-08 08:15', triggerPos: '主通航孔北侧', status: '正常' },
+  { id: 2, shipNo: '浙海货012', shipName: '顺风二号', passTime: '2026-06-08 09:30', triggerPos: '主通航孔南侧', status: '超高' },
+  { id: 3, shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 10:45', triggerPos: '辅通航孔东侧', status: '偏航' },
+  { id: 4, shipNo: '浙海货023', shipName: '货运三号', passTime: '2026-06-08 11:20', triggerPos: '主通航孔北侧', status: '正常' },
+  { id: 5, shipNo: '浙海货034', shipName: '远洋四号', passTime: '2026-06-08 13:10', triggerPos: '主通航孔南侧', status: '正常' },
+  { id: 6, shipNo: '浙海客008', shipName: '客运快线', passTime: '2026-06-08 14:55', triggerPos: '辅通航孔西侧', status: '超高' },
+  { id: 7, shipNo: '浙海货045', shipName: '物流五号', passTime: '2026-06-08 15:30', triggerPos: '主通航孔北侧', status: '正常' },
+  { id: 8, shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 16:40', triggerPos: '主通航孔南侧', status: '偏航' },
+])
+
 // === 弹窗状态 ===
 const showDeviceModal = ref(false)
 const showMonitorModal = ref(false)
 const showAlarmModal = ref(false)
 const showMonitorDetailModal = ref(false)
+const showCollisionDetailModal = ref(false)
 
 // 分页
 const pageSize = 10
@@ -375,20 +459,18 @@ const alarmPage = ref(1)
 const monitorDetailPage = ref(1)
 
 // 设备在线详情
-const deviceFilter = reactive({ facilityName: '', deviceName: '', deviceType: '' })
+const deviceFilter = reactive({ area: '', facilityName: '', deviceName: '', online: '' })
 const deviceDetailList = ref([
-  { id: 1, area: '杭州市上城区', facId: 'BR-001', facName: '备塘河桥', devId: 'DV-001', devName: '应变计-S11', point: '第2跨北侧S11拉索', online: true, time: '2026-06-08 15:30', value: '4500.00 kN' },
-  { id: 2, area: '杭州市上城区', facId: 'BR-001', facName: '备塘河桥', devId: 'DV-002', devName: '加速度计-A01', point: '第3跨中部', online: true, time: '2026-06-08 15:28', value: '0.12 m/s²' },
-  { id: 3, area: '杭州市上城区', facId: 'BR-001', facName: '备塘河桥', devId: 'DV-003', devName: '位移传感器-D01', point: '第1跨南侧', online: false, time: '2026-06-07 23:45', value: '12.5 mm' },
-  { id: 4, area: '杭州市西湖区', facId: 'BR-002', facName: '武林桥', devId: 'DV-004', devName: '挠度计-F01', point: '主跨中分点', online: true, time: '2026-06-08 15:25', value: '8.2 mm' },
-  { id: 5, area: '杭州市西湖区', facId: 'BR-002', facName: '武林桥', devId: 'DV-005', devName: '应变计-S21', point: '第1跨北侧', online: true, time: '2026-06-08 15:30', value: '3800.00 kN' },
-  { id: 6, area: '杭州市拱墅区', facId: 'BR-003', facName: '登云桥', devId: 'DV-006', devName: '应变计-S31', point: '主跨北侧', online: true, time: '2026-06-08 15:20', value: '4100.00 kN' },
-  { id: 7, area: '杭州市拱墅区', facId: 'BR-003', facName: '登云桥', devId: 'DV-007', devName: '位移传感器-D02', point: '第2跨南侧', online: true, time: '2026-06-08 15:18', value: '9.8 mm' },
-  { id: 8, area: '杭州市滨江区', facId: 'BR-004', facName: '滨江大桥', devId: 'DV-008', devName: '加速度计-A02', point: '第1跨中部', online: false, time: '2026-06-07 20:30', value: '0.08 m/s²' },
-  { id: 9, area: '杭州市滨江区', facId: 'BR-004', facName: '滨江大桥', devId: 'DV-009', devName: '挠度计-F02', point: '主跨中分点', online: true, time: '2026-06-08 15:22', value: '7.5 mm' },
-  { id: 10, area: '杭州市余杭区', facId: 'BR-005', facName: '未来科技城桥', devId: 'DV-010', devName: '应变计-S41', point: '第3跨北侧', online: true, time: '2026-06-08 15:28', value: '4200.00 kN' },
-  { id: 11, area: '杭州市余杭区', facId: 'BR-005', facName: '未来科技城桥', devId: 'DV-011', devName: '位移传感器-D03', point: '第2跨中部', online: true, time: '2026-06-08 15:25', value: '11.2 mm' },
-  { id: 12, area: '杭州市萧山区', facId: 'BR-006', facName: '市心桥', devId: 'DV-012', devName: '加速度计-A03', point: '主跨南侧', online: false, time: '2026-06-06 18:00', value: '0.15 m/s²' },
+  { id: 1, index: 1, area: '绍兴市越城区', facName: '昌安立交桥', devName: '高频三轴', devType: '加速度', monitorItem: '加速度x,加速度y,加速度z', point: 'E-ZD-02', pointCode: '224543', location: '', online: true, latestTime: '2026-06-08 15:30' },
+  { id: 2, index: 2, area: '绍兴市越城区', facName: '昌安立交桥', devName: '机器视觉测量仪', devType: '位移', monitorItem: 'x轴位移,y轴位移', point: 'B-CJ-02', pointCode: '224214', location: '', online: true, latestTime: '2026-06-08 15:28' },
+  { id: 3, index: 3, area: '绍兴市越城区', facName: '昌安立交桥', devName: '高频三轴', devType: '加速度', monitorItem: '加速度x,加速度y,加速度z', point: 'B-ZD-01', pointCode: '224171', location: '', online: true, latestTime: '2026-06-08 15:25' },
+  { id: 4, index: 4, area: '绍兴市越城区', facName: '昌安立交桥', devName: '高频三轴', devType: '加速度', monitorItem: '加速度x,加速度y,加速度z', point: 'B-ZD-03', pointCode: '224177', location: '', online: true, latestTime: '2026-06-08 15:22' },
+  { id: 5, index: 5, area: '绍兴市越城区', facName: '昌安立交桥', devName: '高频三轴', devType: '加速度', monitorItem: '加速度x,加速度y,加速度z', point: 'F-ZD-01', pointCode: '224221', location: '', online: true, latestTime: '2026-06-08 15:20' },
+  { id: 6, index: 6, area: '绍兴市越城区', facName: '昌安立交桥', devName: '高频三轴', devType: '加速度', monitorItem: '加速度x,加速度y,加速度z', point: 'B-ZD-02', pointCode: '224174', location: '', online: true, latestTime: '2026-06-08 15:18' },
+  { id: 7, index: 7, area: '绍兴市越城区', facName: '昌安立交桥', devName: '机器视觉测量仪', devType: '位移', monitorItem: 'x轴位移,y轴位移', point: 'F-CJ-01', pointCode: '224252', location: '', online: true, latestTime: '2026-06-08 15:15' },
+  { id: 8, index: 8, area: '绍兴市越城区', facName: '昌安立交桥', devName: '机器视觉测量仪', devType: '位移', monitorItem: 'x轴位移,y轴位移', point: 'A-CJ-01', pointCode: '224509', location: '', online: true, latestTime: '2026-06-08 15:12' },
+  { id: 9, index: 9, area: '绍兴市越城区', facName: '昌安立交桥', devName: '8通道振弦采集仪', devType: '结构应变', monitorItem: '应变,温度', point: 'E-YB-04', pointCode: '224536', location: '', online: true, latestTime: '2026-06-08 15:10' },
+  { id: 10, index: 10, area: '绍兴市越城区', facName: '昌安立交桥', devName: '8通道振弦采集仪', devType: '结构应变', monitorItem: '应变,温度', point: 'B-YB-06', pointCode: '224164', location: '', online: true, latestTime: '2026-06-08 15:08' },
 ])
 const devicePageData = computed(() => {
   const start = (devicePage.value - 1) * pageSize
@@ -454,16 +536,16 @@ watch(monitorDetailPoint, () => nextTick(() => initDetailChart()))
 // 报警详情
 const alarmFilter = reactive({ devName: '', monitorPoint: '', monitorItem: '', level: '', done: '' })
 const alarmDetailList = ref([
-  { id: 1, index: 1, area: '绍兴市越城区', facName: '常禧桥', devName: '8通道振弦采集仪', monitorItem: '应变', point: '西侧吊杆-YB-04', startTime: '2026-09-03 12:20:00', warnValue: '159.24', level: 1, levelText: '一级报警', alarmContent: '发生累计值报警，...', done: true, doneTime: '2026-09-03 12:30:00', handler: '系统消警' },
-  { id: 2, index: 2, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-05 01:00:00', warnValue: '10.4', level: 3, levelText: '三级报警', alarmContent: '累计变化量报警等...', done: true, doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
-  { id: 3, index: 3, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-04 23:00:00', warnValue: '11.5', level: 2, levelText: '二级报警', alarmContent: '累计变化量报警等...', done: true, doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
-  { id: 4, index: 4, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-04 18:00:00', warnValue: '11.9', level: 1, levelText: '一级报警', alarmContent: '累计变化量报警等...', done: true, doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
-  { id: 5, index: 5, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-04 16:00:00', warnValue: '11', level: 2, levelText: '二级报警', alarmContent: '累计变化量报警等...', done: true, doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
-  { id: 6, index: 6, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-04 15:00:00', warnValue: '10.4', level: 3, levelText: '三级报警', alarmContent: '发生累计值报警，...', done: true, doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
-  { id: 7, index: 7, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-03 21:00:00', warnValue: '10.7', level: 3, levelText: '三级报警', alarmContent: '累计变化量报警等...', done: true, doneTime: '2026-08-04 02:00:00', handler: '系统消警' },
-  { id: 8, index: 8, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-03 19:00:00', warnValue: '10.8', level: 2, levelText: '二级报警', alarmContent: '累计变化量报警等...', done: true, doneTime: '2026-08-04 02:00:00', handler: '系统消警' },
-  { id: 9, index: 9, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-03 16:00:00', warnValue: '10.1', level: 3, levelText: '三级报警', alarmContent: '发生累计值报警，...', done: true, doneTime: '2026-08-04 02:00:00', handler: '系统消警' },
-  { id: 10, index: 10, area: '绍兴市越城区', facName: '常禧桥', devName: '8通道振弦采集仪', monitorItem: '应变', point: '西侧拱顶-YB', startTime: '2026-08-03 02:20:00', warnValue: '24658.36', level: 1, levelText: '一级报警', alarmContent: '发生累计值报警，...', done: true, doneTime: '2026-08-03 04:40:00', handler: '系统消警' },
+  { id: 1, index: 1, area: '绍兴市越城区', facName: '常禧桥', devName: '8通道振弦采集仪', monitorItem: '应变', point: '西侧吊杆-YB-04', startTime: '2026-09-03 12:20:00', warnValue: '159.24', level: 1, levelText: '一级报警', alarmContent: '发生累计值报警，...', done: true, disposalContent: '系统自动消警', doneTime: '2026-09-03 12:30:00', handler: '系统消警' },
+  { id: 2, index: 2, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-05 01:00:00', warnValue: '10.4', level: 3, levelText: '三级报警', alarmContent: '累计变化量报警等...', done: true, disposalContent: '系统自动消警', doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
+  { id: 3, index: 3, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-04 23:00:00', warnValue: '11.5', level: 2, levelText: '二级报警', alarmContent: '累计变化量报警等...', done: true, disposalContent: '系统自动消警', doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
+  { id: 4, index: 4, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-04 18:00:00', warnValue: '11.9', level: 1, levelText: '一级报警', alarmContent: '累计变化量报警等...', done: true, disposalContent: '系统自动消警', doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
+  { id: 5, index: 5, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-04 16:00:00', warnValue: '11', level: 2, levelText: '二级报警', alarmContent: '累计变化量报警等...', done: true, disposalContent: '系统自动消警', doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
+  { id: 6, index: 6, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-04 15:00:00', warnValue: '10.4', level: 3, levelText: '三级报警', alarmContent: '发生累计值报警，...', done: true, disposalContent: '系统自动消警', doneTime: '2026-08-05 03:00:00', handler: '系统消警' },
+  { id: 7, index: 7, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-03 21:00:00', warnValue: '10.7', level: 3, levelText: '三级报警', alarmContent: '累计变化量报警等...', done: true, disposalContent: '系统自动消警', doneTime: '2026-08-04 02:00:00', handler: '系统消警' },
+  { id: 8, index: 8, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-03 19:00:00', warnValue: '10.8', level: 2, levelText: '二级报警', alarmContent: '累计变化量报警等...', done: true, disposalContent: '系统自动消警', doneTime: '2026-08-04 02:00:00', handler: '系统消警' },
+  { id: 9, index: 9, area: '绍兴市越城区', facName: '常禧桥', devName: '新型GNSS', monitorItem: '北位移', point: '西侧拱顶-GNSS', startTime: '2026-08-03 16:00:00', warnValue: '10.1', level: 3, levelText: '三级报警', alarmContent: '发生累计值报警，...', done: true, disposalContent: '系统自动消警', doneTime: '2026-08-04 02:00:00', handler: '系统消警' },
+  { id: 10, index: 10, area: '绍兴市越城区', facName: '常禧桥', devName: '8通道振弦采集仪', monitorItem: '应变', point: '西侧拱顶-YB', startTime: '2026-08-03 02:20:00', warnValue: '24658.36', level: 1, levelText: '一级报警', alarmContent: '发生累计值报警，...', done: true, disposalContent: '系统自动消警', doneTime: '2026-08-03 04:40:00', handler: '系统消警' },
 ])
 const alarmPageData = computed(() => {
   const start = (alarmPage.value - 1) * pageSize
@@ -472,24 +554,21 @@ const alarmPageData = computed(() => {
 const alarmTotalPages = computed(() => Math.ceil(alarmDetailList.value.length / pageSize))
 
 // 监测详情列表
-const monitorDetailFilter = reactive({ status: '' })
+const monitorDetailFilter = reactive({ city: '', plateNo: '', status: '' })
 const monitorDetailList = ref([
-  { id: 1, plate: '浙A07781F', station: '备塘河桥北侧', time: '2026-06-08 08:32', weight: 46.14, overWeight: 6.14, overRate: '15.35%', speed: 45, status: '超重' },
-  { id: 2, plate: '浙A02780F', station: '备塘河桥南侧', time: '2026-06-08 10:15', weight: 46.14, overWeight: 6.14, overRate: '15.35%', speed: 52, status: '超重' },
-  { id: 3, plate: '浙A00981F', station: '备塘河桥北侧', time: '2026-06-08 11:20', weight: 38.2, overWeight: '/', overRate: '/', speed: 38, status: '正常' },
-  { id: 4, plate: '浙A00981F', station: '备塘河桥南侧', time: '2026-06-08 12:45', weight: 35.6, overWeight: '/', overRate: '/', speed: 42, status: '正常' },
-  { id: 5, plate: '浙A12345F', station: '备塘河桥北侧', time: '2026-06-08 14:30', weight: 36.8, overWeight: '/', overRate: '/', speed: 55, status: '正常' },
-  { id: 6, plate: '浙A67890F', station: '备塘河桥南侧', time: '2026-06-08 16:10', weight: 37.1, overWeight: '/', overRate: '/', speed: 48, status: '正常' },
-  { id: 7, plate: '浙B11111F', station: '备塘河桥北侧', time: '2026-06-08 07:05', weight: 42.5, overWeight: 2.5, overRate: '6.25%', speed: 60, status: '超重' },
-  { id: 8, plate: '浙B22222F', station: '备塘河桥南侧', time: '2026-06-08 09:40', weight: 33.2, overWeight: '/', overRate: '/', speed: 35, status: '正常' },
-  { id: 9, plate: '浙B33333F', station: '备塘河桥北侧', time: '2026-06-08 13:15', weight: 34.8, overWeight: '/', overRate: '/', speed: 40, status: '正常' },
-  { id: 10, plate: '浙B44444F', station: '备塘河桥南侧', time: '2026-06-08 15:50', weight: 48.2, overWeight: 8.2, overRate: '20.5%', speed: 58, status: '超重' },
-  { id: 11, plate: '浙B55555F', station: '备塘河桥北侧', time: '2026-06-08 17:20', weight: 31.5, overWeight: '/', overRate: '/', speed: 45, status: '正常' },
-  { id: 12, plate: '浙B66666F', station: '备塘河桥南侧', time: '2026-06-08 18:35', weight: 39.8, overWeight: '/', overRate: '/', speed: 50, status: '正常' },
+  { id: 1, city: '杭州市萧山区', plate: '浙A·12345', station: '景御桥', time: '2026-09-24 08:32:15', weight: 52.5, overWeight: 2.5, overRate: '5.0', speed: 65, status: '超重', disposalStatus: '已处置', disposalContent: '已通知车主整改', disposalTime: '2026-09-24 09:00', disposalHandler: '张三' },
+  { id: 2, city: '宁波市鄞州区', plate: '浙B·67890', station: '钱江二桥北向南', time: '2026-09-24 09:15:40', weight: 38.2, overWeight: 0, overRate: '0', speed: 72, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
+  { id: 3, city: '金华市婺城区', plate: '浙G·33211', station: '临丁桥东向西', time: '2026-09-24 10:05:22', weight: 61.8, overWeight: 11.8, overRate: '23.6', speed: 58, status: '超重', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
+  { id: 4, city: '湖州市吴兴区', plate: '浙E·55678', station: '秋石高架北向南', time: '2026-09-24 11:42:08', weight: 28.5, overWeight: 0, overRate: '0', speed: 80, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
+  { id: 5, city: '绍兴市越城区', plate: '浙D·88901', station: '复兴大桥南向北', time: '2026-09-24 13:28:55', weight: 48.0, overWeight: 0, overRate: '0', speed: 68, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
+  { id: 6, city: '嘉兴市南湖区', plate: '浙F·22345', station: '石祥路西向东', time: '2026-09-24 14:50:33', weight: 58.2, overWeight: 8.2, overRate: '16.4', speed: 55, status: '超重', disposalStatus: '已处置', disposalContent: '已记录并放行', disposalTime: '2026-09-24 15:30', disposalHandler: '李四' },
 ])
 const filteredMonitorDetail = computed(() => {
-  if (!monitorDetailFilter.status) return monitorDetailList.value
-  return monitorDetailList.value.filter(r => r.status === monitorDetailFilter.status)
+  let list = monitorDetailList.value
+  if (monitorDetailFilter.city) list = list.filter(r => r.city.includes(monitorDetailFilter.city))
+  if (monitorDetailFilter.plateNo) list = list.filter(r => r.plate.includes(monitorDetailFilter.plateNo))
+  if (monitorDetailFilter.status) list = list.filter(r => r.status === monitorDetailFilter.status)
+  return list
 })
 const monitorDetailPageData = computed(() => {
   const start = (monitorDetailPage.value - 1) * pageSize
@@ -500,6 +579,35 @@ const monitorDetailTotalPages = computed(() => Math.ceil(filteredMonitorDetail.v
 // 车辆详情弹窗
 const showVehicleDetailModal = ref(false)
 const currentVehicle = ref<any>(null)
+
+// 防撞详情弹窗
+const collisionFilter = reactive({ shipNo: '', shipName: '', status: '' })
+const collisionPage = ref(1)
+const collisionDetailList = ref([
+  { id: 1, index: 1, area: '绍兴市越城区', facName: '昌安立交桥', shipNo: '浙海货001', shipName: '远航一号', passTime: '2026-06-08 08:15:32', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { id: 2, index: 2, area: '绍兴市越城区', facName: '昌安立交桥', shipNo: '浙海货012', shipName: '顺风二号', passTime: '2026-06-08 09:30:18', triggerPos: '主通航孔南侧', status: '超高', disposalStatus: '已处置', disposalContent: '已通知船主整改', doneTime: '2026-06-08 10:00', handler: '张三' },
+  { id: 3, index: 3, area: '绍兴市越城区', facName: '常禧桥', shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 10:45:55', triggerPos: '辅通航孔东侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
+  { id: 4, index: 4, area: '绍兴市越城区', facName: '常禧桥', shipNo: '浙海货023', shipName: '货运三号', passTime: '2026-06-08 11:20:42', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { id: 5, index: 5, area: '杭州市上城区', facName: '武林桥', shipNo: '浙海货034', shipName: '远洋四号', passTime: '2026-06-08 13:10:28', triggerPos: '主通航孔南侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { id: 6, index: 6, area: '杭州市上城区', facName: '武林桥', shipNo: '浙海客008', shipName: '客运快线', passTime: '2026-06-08 14:55:16', triggerPos: '辅通航孔西侧', status: '超高', disposalStatus: '已处置', disposalContent: '已记录并放行', doneTime: '2026-06-08 15:30', handler: '李四' },
+  { id: 7, index: 7, area: '杭州市西湖区', facName: '文晖大桥', shipNo: '浙海货045', shipName: '物流五号', passTime: '2026-06-08 15:30:05', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { id: 8, index: 8, area: '杭州市西湖区', facName: '文晖大桥', shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 16:40:38', triggerPos: '主通航孔南侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
+  { id: 9, index: 9, area: '宁波市海曙区', facName: '灵桥', shipNo: '浙海货067', shipName: '商贸七号', passTime: '2026-06-07 08:20:15', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { id: 10, index: 10, area: '宁波市海曙区', facName: '灵桥', shipNo: '浙海客010', shipName: '观光八号', passTime: '2026-06-07 10:35:42', triggerPos: '辅通航孔东侧', status: '超高', disposalStatus: '已处置', disposalContent: '已劝返', doneTime: '2026-06-07 11:00', handler: '王五' },
+])
+const filteredCollisionList = computed(() => {
+  let list = collisionDetailList.value
+  if (collisionFilter.shipNo) list = list.filter(r => r.shipNo.includes(collisionFilter.shipNo))
+  if (collisionFilter.shipName) list = list.filter(r => r.shipName.includes(collisionFilter.shipName))
+  if (collisionFilter.status) list = list.filter(r => r.status === collisionFilter.status)
+  return list
+})
+const collisionPageData = computed(() => {
+  const start = (collisionPage.value - 1) * pageSize
+  return filteredCollisionList.value.slice(start, start + pageSize)
+})
+const collisionTotalPages = computed(() => Math.ceil(filteredCollisionList.value.length / pageSize))
+
 const vehicleDetailFields = computed(() => {
   const v = currentVehicle.value
   if (!v) return []
@@ -589,23 +697,6 @@ function initCharts() {
     charts.push(c)
   }
 
-  // 过车分时统计折线图
-  if (vehicleTimeRef.value) {
-    const c = echarts.init(vehicleTimeRef.value)
-    c.setOption({
-      tooltip: { trigger: 'axis' },
-      legend: { data: ['车流量', '超限'], textStyle: { color: 'rgba(255,255,255,0.6)', fontSize: 10 }, top: 0, right: 0 },
-      grid: { top: 28, right: 10, bottom: 24, left: 40 },
-      xAxis: { type: 'category', data: hours, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 9, interval: 3 }, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } } },
-      yAxis: { type: 'value', axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } } },
-      series: [
-        { name: '车流量', type: 'line', smooth: true, data: [20,35,15,8,5,12,45,180,320,280,260,240,220,250,280,300,350,380,320,280,200,150,80,40], lineStyle: { color: '#5b8ff9' }, itemStyle: { color: '#5b8ff9' }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(91,143,249,0.3)' }, { offset: 1, color: 'rgba(91,143,249,0)' }]) } },
-        { name: '超限', type: 'line', smooth: true, data: [0,0,0,0,0,0,2,8,15,12,10,8,6,10,12,14,18,20,15,10,5,3,1,0], lineStyle: { color: '#e86452' }, itemStyle: { color: '#e86452' } },
-      ],
-    })
-    charts.push(c)
-  }
-
   // 过车超限率占比圆环图
   if (overlimitRateRingRef.value) {
     const c = echarts.init(overlimitRateRingRef.value)
@@ -625,16 +716,17 @@ function initCharts() {
     charts.push(c)
   }
 
-  // 今日超限占比圆环图
-  if (todayRingRef.value) {
-    const c = echarts.init(todayRingRef.value)
+  // 通航报警占比圆环图
+  if (collisionRingRef.value) {
+    const c = echarts.init(collisionRingRef.value)
     c.setOption({
       series: [{
         type: 'pie', radius: ['55%', '78%'], center: ['50%', '50%'],
-        label: { show: true, position: 'center', formatter: '11.9%', fontSize: 16, fontWeight: 700, color: '#f6bd16' },
+        label: { show: true, position: 'center', formatter: '839', fontSize: 18, fontWeight: 700, color: '#fff' },
         data: [
-          { name: '超限', value: 11.9, itemStyle: { color: '#e86452' } },
-          { name: '未超限', value: 88.1, itemStyle: { color: 'rgba(91,143,249,0.25)' } },
+          { name: '正常通航', value: 839, itemStyle: { color: '#5ad8a6' } },
+          { name: '超高', value: 12, itemStyle: { color: '#f6bd16' } },
+          { name: '偏航', value: 5, itemStyle: { color: '#e86452' } },
         ],
       }],
     })
@@ -696,6 +788,9 @@ const handleResize = () => charts.forEach(c => c.resize())
   background: rgba(255,255,255,0.04); border: 1px solid rgba(100,160,255,0.12);
   border-radius: 8px; padding: 10px 12px; flex-shrink: 0;
 }
+.collision-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.collision-ring-chart { height: 120px; margin-bottom: 6px; }
+.overlimit-ring-chart { height: 120px; margin-bottom: 6px; }
 .pm-card-title { color: rgba(255,255,255,0.85); font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 .pm-card-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .pm-map-card { flex: 1; position: relative; border-radius: 8px; overflow: hidden; min-height: 200px; }
@@ -730,7 +825,7 @@ const handleResize = () => charts.forEach(c => c.resize())
 }
 .device-stats-row { display: flex; gap: 10px; margin-bottom: 8px; }
 .ds-item { display: flex; flex-direction: column; align-items: center; flex: 1; }
-.ds-val { font-size: 20px; font-weight: 700; &.blue { color: #5b8ff9; } &.green { color: #5ad8a6; } &.cyan { color: #2fc9d4; } &.orange { color: #f6a816; } &.red { color: #e86452; } &.yellow { color: #f6bd16; } }
+.ds-val { font-size: 20px; font-weight: 700; &.blue { color: #5b8ff9; } &.green { color: #5ad8a6; } &.cyan { color: #2fc9d4; } &.orange { color: #f6a816; } &.red { color: #e86452; } &.yellow { color: #f6bd16; } &.purple { color: #945fb9; } }
 .ds-lbl { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 2px; }
 .device-bar-chart { height: 100px; }
 .point-select {
@@ -761,6 +856,8 @@ const handleResize = () => charts.forEach(c => c.resize())
 }
 .status-red { color: #e86452; font-weight: 600; }
 .status-blue { color: #5b8ff9; }
+.status-orange { color: #f6a816; font-weight: 600; }
+.status-green { color: #5ad8a6; }
 .table-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 11px; color: rgba(255,255,255,0.5); }
 .link-btn { color: #5b8ff9; cursor: pointer; &:hover { text-decoration: underline; } }
 
@@ -899,6 +996,9 @@ const handleResize = () => charts.forEach(c => c.resize())
   font-size: 28px; color: rgba(255,255,255,0.2);
 }
 .vd-photo-label { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 6px; }
+.vd-disposal-section { padding: 0 20px 16px; }
+.vd-val-green { color: #5ad8a6; font-weight: 600; }
+.vd-val-orange { color: #f6a816; font-weight: 600; }
 .filter-btn {
   background: #5b8ff9; color: #fff; border: none; border-radius: 4px;
   padding: 4px 16px; font-size: 13px; cursor: pointer; height: 30px;

@@ -76,7 +76,7 @@ const columns = [
       { title: '已提交数', dataIndex: 'roadPublished', key: 'roadPublished', width: 120 },
       { title: '完成率', dataIndex: 'roadRate', key: 'roadRate', width: 100 },
       { title: '总长度(km)', dataIndex: 'roadMileage', key: 'roadMileage', width: 120 },
-      { title: '已标绘长度(km)', dataIndex: 'roadPublishedMileage', key: 'roadPublishedMileage', width: 140 },
+      { title: '已汇交长度(km)', dataIndex: 'roadPublishedMileage', key: 'roadPublishedMileage', width: 140 },
       { title: '长度完成率', dataIndex: 'roadMileageRate', key: 'roadMileageRate', width: 120 },
     ],
   },

@@ -45,6 +45,11 @@
           <template v-if="column.key === 'status'">
             <a-tag :color="(record as DataRow).status === '超重' ? 'red' : 'green'">{{ (record as DataRow).status }}</a-tag>
           </template>
+          <template v-if="column.key === 'disposalStatus'">
+            <a-tag :color="(record as DataRow).disposalStatus === '已处置' ? 'green' : (record as DataRow).disposalStatus === '待处置' ? 'orange' : 'default'">
+              {{ (record as DataRow).disposalStatus }}
+            </a-tag>
+          </template>
           <template v-if="column.key === 'action'">
             <a-button type="link" size="small" @click="viewDetail(record as DataRow)">查看</a-button>
           </template>
@@ -74,6 +79,14 @@
         <a-descriptions-item label="状态">
           <a-tag :color="viewRecord.status === '超重' ? 'red' : 'green'">{{ viewRecord.status }}</a-tag>
         </a-descriptions-item>
+        <a-descriptions-item label="处置状态">
+          <a-tag :color="viewRecord.disposalStatus === '已处置' ? 'green' : viewRecord.disposalStatus === '待处置' ? 'orange' : 'default'">
+            {{ viewRecord.disposalStatus }}
+          </a-tag>
+        </a-descriptions-item>
+        <a-descriptions-item label="处置内容">{{ viewRecord.disposalContent }}</a-descriptions-item>
+        <a-descriptions-item label="处置完成时间">{{ viewRecord.disposalTime }}</a-descriptions-item>
+        <a-descriptions-item label="处置人">{{ viewRecord.disposalHandler }}</a-descriptions-item>
       </a-descriptions>
       <!-- 抓拍照片区域 -->
       <div class="photo-section">
@@ -135,6 +148,10 @@ interface DataRow {
   frontPhoto: string
   sidePhoto: string
   rearPhoto: string
+  disposalStatus?: string
+  disposalContent?: string
+  disposalTime?: string
+  disposalHandler?: string
 }
 
 const cityDistrictMap: Record<string, string[]> = {
@@ -171,18 +188,22 @@ const columns = [
   { title: '超重率（%）', dataIndex: 'overRate', key: 'overRate', width: 110 },
   { title: '速度（km/h）', dataIndex: 'speed', key: 'speed', width: 110 },
   { title: '状态', dataIndex: 'status', key: 'status', width: 80 },
+  { title: '处置状态', dataIndex: 'disposalStatus', key: 'disposalStatus', width: 100 },
+  { title: '处置内容', dataIndex: 'disposalContent', key: 'disposalContent', width: 160 },
+  { title: '处置完成时间', dataIndex: 'disposalTime', key: 'disposalTime', width: 160 },
+  { title: '处置人', dataIndex: 'disposalHandler', key: 'disposalHandler', width: 100 },
   { title: '操作', key: 'action', width: 110, fixed: 'right' as const },
 ]
 
 const today = dayjs().format('YYYY-MM-DD')
 
 const data = ref<DataRow[]>([
-  { id: 1, city: '杭州市萧山区', plateNo: '浙A·12345', station: '景御桥', passTime: `${today} 08:32:15`, totalWeight: '52.5', overWeight: '2.5', overRate: '5.0', speed: '65', status: '超重', vehicleColor: '蓝色', owner: '张建国', contact: '138****5521', vehicleType: '货车', axleCount: '6', length: '12000', width: '2500', height: '3800', address: '浙江省杭州市萧山区市心南路88号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: IMG.side, rearPhoto: IMG.rear },
-  { id: 2, city: '宁波市鄞州区', plateNo: '浙B·67890', station: '钱江二桥北向南', passTime: `${today} 09:15:40`, totalWeight: '38.2', overWeight: '0', overRate: '0', speed: '72', status: '正常', vehicleColor: '白色', owner: '李明辉', contact: '139****8832', vehicleType: '货车', axleCount: '4', length: '8500', width: '2400', height: '3200', address: '浙江省宁波市鄞州区中山东路120号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: IMG.side, rearPhoto: IMG.rear },
-  { id: 3, city: '金华市婺城区', plateNo: '浙G·33211', station: '临丁桥东向西', passTime: `${today} 10:05:22`, totalWeight: '61.8', overWeight: '11.8', overRate: '23.6', speed: '58', status: '超重', vehicleColor: '红色', owner: '王建军', contact: '137****4456', vehicleType: '货车', axleCount: '8', length: '16000', width: '2600', height: '4000', address: '浙江省金华市婺城区八一北街56号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: IMG.side, rearPhoto: '' },
-  { id: 4, city: '湖州市吴兴区', plateNo: '浙E·55678', station: '秋石高架北向南', passTime: `${today} 11:42:08`, totalWeight: '28.5', overWeight: '0', overRate: '0', speed: '80', status: '正常', vehicleColor: '银色', owner: '赵国强', contact: '136****7712', vehicleType: '货车', axleCount: '3', length: '6800', width: '2300', height: '2900', address: '浙江省湖州市吴兴区红旗路200号', platePhoto: '', frontPhoto: '', sidePhoto: '', rearPhoto: '' },
-  { id: 5, city: '绍兴市越城区', plateNo: '浙D·88901', station: '复兴大桥南向北', passTime: `${today} 13:28:55`, totalWeight: '48.0', overWeight: '0', overRate: '0', speed: '68', status: '正常', vehicleColor: '黄色', owner: '陈志远', contact: '135****2290', vehicleType: '货车', axleCount: '5', length: '10500', width: '2500', height: '3600', address: '浙江省绍兴市越城区解放南路188号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: IMG.side, rearPhoto: IMG.rear },
-  { id: 6, city: '嘉兴市南湖区', plateNo: '浙F·22345', station: '石祥路西向东', passTime: `${today} 14:50:33`, totalWeight: '58.2', overWeight: '8.2', overRate: '16.4', speed: '55', status: '超重', vehicleColor: '黑色', owner: '刘德华', contact: '133****6678', vehicleType: '货车', axleCount: '6', length: '13000', width: '2550', height: '3900', address: '浙江省嘉兴市南湖区勤俭路100号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: '', rearPhoto: IMG.rear },
+  { id: 1, city: '杭州市萧山区', plateNo: '浙A·12345', station: '景御桥', passTime: `${today} 08:32:15`, totalWeight: '52.5', overWeight: '2.5', overRate: '5.0', speed: '65', status: '超重', vehicleColor: '蓝色', owner: '张建国', contact: '138****5521', vehicleType: '货车', axleCount: '6', length: '12000', width: '2500', height: '3800', address: '浙江省杭州市萧山区市心南路88号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: IMG.side, rearPhoto: IMG.rear, disposalStatus: '已处置', disposalContent: '已通知车主整改', disposalTime: `${today} 09:00`, disposalHandler: '张三' },
+  { id: 2, city: '宁波市鄞州区', plateNo: '浙B·67890', station: '钱江二桥北向南', passTime: `${today} 09:15:40`, totalWeight: '38.2', overWeight: '0', overRate: '0', speed: '72', status: '正常', vehicleColor: '白色', owner: '李明辉', contact: '139****8832', vehicleType: '货车', axleCount: '4', length: '8500', width: '2400', height: '3200', address: '浙江省宁波市鄞州区中山东路120号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: IMG.side, rearPhoto: IMG.rear, disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
+  { id: 3, city: '金华市婺城区', plateNo: '浙G·33211', station: '临丁桥东向西', passTime: `${today} 10:05:22`, totalWeight: '61.8', overWeight: '11.8', overRate: '23.6', speed: '58', status: '超重', vehicleColor: '红色', owner: '王建军', contact: '137****4456', vehicleType: '货车', axleCount: '8', length: '16000', width: '2600', height: '4000', address: '浙江省金华市婺城区八一北街56号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: IMG.side, rearPhoto: '', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
+  { id: 4, city: '湖州市吴兴区', plateNo: '浙E·55678', station: '秋石高架北向南', passTime: `${today} 11:42:08`, totalWeight: '28.5', overWeight: '0', overRate: '0', speed: '80', status: '正常', vehicleColor: '银色', owner: '赵国强', contact: '136****7712', vehicleType: '货车', axleCount: '3', length: '6800', width: '2300', height: '2900', address: '浙江省湖州市吴兴区红旗路200号', platePhoto: '', frontPhoto: '', sidePhoto: '', rearPhoto: '', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
+  { id: 5, city: '绍兴市越城区', plateNo: '浙D·88901', station: '复兴大桥南向北', passTime: `${today} 13:28:55`, totalWeight: '48.0', overWeight: '0', overRate: '0', speed: '68', status: '正常', vehicleColor: '黄色', owner: '陈志远', contact: '135****2290', vehicleType: '货车', axleCount: '5', length: '10500', width: '2500', height: '3600', address: '浙江省绍兴市越城区解放南路188号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: IMG.side, rearPhoto: IMG.rear, disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
+  { id: 6, city: '嘉兴市南湖区', plateNo: '浙F·22345', station: '石祥路西向东', passTime: `${today} 14:50:33`, totalWeight: '58.2', overWeight: '8.2', overRate: '16.4', speed: '55', status: '超重', vehicleColor: '黑色', owner: '刘德华', contact: '133****6678', vehicleType: '货车', axleCount: '6', length: '13000', width: '2550', height: '3900', address: '浙江省嘉兴市南湖区勤俭路100号', platePhoto: IMG.plate, frontPhoto: IMG.front, sidePhoto: '', rearPhoto: IMG.rear, disposalStatus: '已处置', disposalContent: '已记录并放行', disposalTime: `${today} 15:30`, disposalHandler: '李四' },
 ])
 
 const filters = ref({

@@ -1418,8 +1418,12 @@
                 <div class="stat-value cyan">1,286<span class="stat-unit"> 台</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">超重设备数</div>
+                <div class="stat-label">称重设备数</div>
                 <div class="stat-value yellow">428<span class="stat-unit"> 台</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">防撞设备数</div>
+                <div class="stat-value purple">186<span class="stat-unit"> 台</span></div>
               </div>
             </div>
           </div>
@@ -13147,7 +13151,7 @@ const monitorBridgeColumns = [
   { title: '市区县', dataIndex: 'district', key: 'district', width: 150 },
   { title: '桥梁名称', dataIndex: 'name', key: 'name', width: 250 },
   { title: '结构设备安全数（台）', dataIndex: 'structureDevices', key: 'structureDevices', width: 180, align: 'right' },
-  { title: '超重设备数（台）', dataIndex: 'overloadDevices', key: 'overloadDevices', width: 180, align: 'right' },
+  { title: '称重设备数（台）', dataIndex: 'overloadDevices', key: 'overloadDevices', width: 180, align: 'right' },
 ]
 
 

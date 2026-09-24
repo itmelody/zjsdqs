@@ -28,7 +28,8 @@
                   <th>市区县</th>
                   <th>设施名称</th>
                   <th>结构安全设备数（台）</th>
-                  <th>超重设备数（台）</th>
+                  <th>称重设备数（台）</th>
+                  <th>防撞设备数（台）</th>
                 </tr>
               </thead>
               <tbody>
@@ -38,6 +39,7 @@
                   <td>{{ d.name }}</td>
                   <td>{{ d.structureSafeCount }}</td>
                   <td>{{ d.overweightCount }}</td>
+                  <td>{{ d.collisionAvoidanceCount }}</td>
                 </tr>
               </tbody>
             </table>
@@ -49,7 +51,7 @@
         </div>
         <div class="dark-card alarm-stats-card">
           <div class="card-title-row">
-            <div class="card-title">超限报警统计</div>
+            <div class="card-title">结构安全报警统计</div>
           </div>
           <div class="alarm-cards">
             <div class="alarm-card">
@@ -72,7 +74,7 @@
           </div>
           <div ref="alarmTrendChartRef" class="alarm-trend-chart"></div>
           <div class="alarm-footer">
-            <a class="link-btn" @click="showAlarmDetailModal = true">报警详情 &gt;</a>
+            <a class="link-btn" @click="showAlarmDetailModal = true">结构安全报警详情 &gt;</a>
           </div>
         </div>
       </div>
@@ -122,8 +124,12 @@
                   <div class="bridge-stat-value green">472<span class="bridge-stat-unit"> 台</span></div>
                 </div>
                 <div class="bridge-stat-item">
-                  <div class="bridge-stat-label">超重设备数</div>
+                  <div class="bridge-stat-label">称重设备数</div>
                   <div class="bridge-stat-value orange">128<span class="bridge-stat-unit"> 台</span></div>
+                </div>
+                <div class="bridge-stat-item">
+                  <div class="bridge-stat-label">防撞设备数</div>
+                  <div class="bridge-stat-value purple">86<span class="bridge-stat-unit"> 台</span></div>
                 </div>
               </div>
             </div>
@@ -163,58 +169,69 @@
         </div>
       </div>
 
-      <!-- 右侧：设施超限情况（仅桥梁图层显示） -->
-      <div class="panel monitor-right" v-show="monitorLayer === 'bridge'">
-        <div class="dark-card overlimit-card">
+      <!-- 右侧：称重统计 + 防撞统计 -->
+      <div class="panel monitor-right">
+        <div class="dark-card weigh-alarm-card">
           <div class="card-title-row">
-            <div class="card-title">设施超限情况</div>
+            <div class="card-title">称重统计</div>
           </div>
-          <div class="card-sub-title">今日超限现状</div>
-          <table class="dark-table">
-            <thead>
-              <tr>
-                <th>区域</th>
-                <th>设施名称</th>
-                <th style="text-align:center">今日超限量（辆）</th>
-                <th>在线情况</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="s in overlimitStats" :key="s.name">
-                <td>{{ s.area }}</td>
-                <td>{{ s.name }}</td>
-                <td style="text-align:center">{{ s.count }}</td>
-                <td><span class="online-tag" :class="s.online === '在线' ? 'online' : 'offline'">{{ s.online }}</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="weigh-alarm-cards">
+            <div class="weigh-alarm-card">
+              <div class="weigh-alarm-label">超重总数</div>
+              <div class="weigh-alarm-value blue">286</div>
+            </div>
+            <div class="weigh-alarm-card">
+              <div class="weigh-alarm-label">处置总数</div>
+              <div class="weigh-alarm-value cyan">248</div>
+            </div>
+            <div class="weigh-alarm-card">
+              <div class="weigh-alarm-label">处置率</div>
+              <div class="weigh-alarm-value green">86.7%</div>
+            </div>
+          </div>
+          <div class="weigh-alarm-chart-legend">
+            <span class="legend-dot red"></span>超重报警
+          </div>
+          <div ref="weighAlarmChartRef" class="weigh-alarm-trend-chart"></div>
+          <div class="alarm-footer">
+            <a class="link-btn" @click="showWeighAlarmDetailModal = true">称重详情 &gt;</a>
+          </div>
         </div>
-        <div class="dark-card time-chart-card">
+        
+        <div class="dark-card collision-alarm-card">
           <div class="card-title-row">
-            <div class="card-title" style="font-size:15px;font-weight:700">今日超限分时</div>
+            <div class="card-title">防撞统计</div>
           </div>
-          <div ref="timeFlowChartRef" class="time-flow-chart"></div>
-        </div>
-        <div class="dark-card max-overlimit-card">
-          <div class="card-title-row">
-            <div class="card-title">今日最高超重</div>
+          <div class="collision-alarm-cards">
+            <div class="collision-alarm-card">
+              <div class="collision-alarm-label">事件总数</div>
+              <div class="collision-alarm-value blue">156</div>
+            </div>
+            <div class="collision-alarm-card">
+              <div class="collision-alarm-label">偏航数</div>
+              <div class="collision-alarm-value orange">98</div>
+            </div>
+            <div class="collision-alarm-card">
+              <div class="collision-alarm-label">超高数</div>
+              <div class="collision-alarm-value cyan">58</div>
+            </div>
+            <div class="collision-alarm-card">
+              <div class="collision-alarm-label">处置总数</div>
+              <div class="collision-alarm-value green">142</div>
+            </div>
+            <div class="collision-alarm-card">
+              <div class="collision-alarm-label">处置率</div>
+              <div class="collision-alarm-value green">91.0%</div>
+            </div>
           </div>
-          <table class="dark-table">
-            <thead>
-              <tr>
-                <th>设施名称</th>
-                <th>车牌号</th>
-                <th>过车总重(吨)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="m in todayMaxOverlimit" :key="m.plate">
-                <td>{{ m.name }}</td>
-                <td>{{ m.plate }}</td>
-                <td class="weight-cell">{{ m.weight }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="collision-alarm-chart-legend">
+            <span class="legend-dot orange"></span>偏航数
+            <span class="legend-dot cyan"></span>超高数
+          </div>
+          <div ref="collisionAlarmChartRef" class="collision-alarm-trend-chart"></div>
+          <div class="alarm-footer">
+            <a class="link-btn" @click="showCollisionAlarmDetailModal = true">防撞详情 &gt;</a>
+          </div>
         </div>
       </div>
      </div><!-- end panel-row -->
@@ -390,8 +407,82 @@
     </a-modal>
 
     <!-- 报警详情弹窗 -->
-    <a-modal v-model:open="showAlarmDetailModal" :title="`${layerNameMap[monitorLayer]}报警详情`" width="1200px" :footer="null" class="alarm-detail-modal">
+    <a-modal v-model:open="showAlarmDetailModal" title="结构安全报警详情" width="1200px" :footer="null" class="alarm-detail-modal">
       <a-table :columns="alarmDetailColumns" :data-source="alarmDetailData" :pagination="{ pageSize: 15, showTotal: (t: number) => `共${t}条` }" size="small" :scroll="{ x: 'max-content', y: 460 }" bordered />
+    </a-modal>
+
+    <!-- 称重报警详情弹窗 -->
+    <a-modal v-model:open="showWeighAlarmDetailModal" title="称重详情" width="1200px" :footer="null" class="alarm-detail-modal">
+      <a-table :columns="weighAlarmDetailColumns" :data-source="weighAlarmDetailData" :pagination="{ pageSize: 15, showTotal: (t: number) => `共${t}条` }" size="small" :scroll="{ x: 'max-content', y: 460 }" bordered>
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'status'">
+            <a-tag :color="(record as any).status === '超重' ? 'red' : 'green'">{{ (record as any).status }}</a-tag>
+          </template>
+          <template v-if="column.key === 'disposalStatus'">
+            <a-tag v-if="(record as any).disposalStatus && (record as any).disposalStatus !== '/'" :color="(record as any).disposalStatus === '已处置' ? 'green' : 'orange'">
+              {{ (record as any).disposalStatus }}
+            </a-tag>
+            <span v-else>/</span>
+          </template>
+          <template v-if="column.key === 'action'">
+            <a-button type="link" size="small" @click="viewWeighDetail(record as any)">查看</a-button>
+          </template>
+        </template>
+      </a-table>
+    </a-modal>
+
+    <!-- 查看称重监测详情弹窗 -->
+    <a-modal v-model:open="weighDetailVisible" title="查看称重监测详情" width="700px" :footer="null">
+      <a-descriptions :column="2" bordered size="small" style="margin-top: 12px">
+        <a-descriptions-item label="车牌号">{{ weighDetailRecord.plateNo }}</a-descriptions-item>
+        <a-descriptions-item label="车辆颜色">{{ weighDetailRecord.vehicleColor }}</a-descriptions-item>
+        <a-descriptions-item label="车辆所有人">{{ weighDetailRecord.owner }}</a-descriptions-item>
+        <a-descriptions-item label="联系人">{{ weighDetailRecord.contact }}</a-descriptions-item>
+        <a-descriptions-item label="车型">{{ weighDetailRecord.vehicleType }}</a-descriptions-item>
+        <a-descriptions-item label="车轴数">{{ weighDetailRecord.axleCount }}</a-descriptions-item>
+        <a-descriptions-item label="线路站点">{{ weighDetailRecord.station }}</a-descriptions-item>
+        <a-descriptions-item label="过车时间">{{ weighDetailRecord.passTime }}</a-descriptions-item>
+        <a-descriptions-item label="总重（吨）">{{ weighDetailRecord.totalWeight }}</a-descriptions-item>
+        <a-descriptions-item label="超限量（吨）">{{ weighDetailRecord.overWeight }}</a-descriptions-item>
+        <a-descriptions-item label="超限率">{{ weighDetailRecord.overRate }}</a-descriptions-item>
+        <a-descriptions-item label="速度（km/h）">{{ weighDetailRecord.speed }}</a-descriptions-item>
+        <a-descriptions-item label="长（MM）">{{ weighDetailRecord.length }}</a-descriptions-item>
+        <a-descriptions-item label="宽（MM）">{{ weighDetailRecord.width }}</a-descriptions-item>
+        <a-descriptions-item label="高（MM）">{{ weighDetailRecord.height }}</a-descriptions-item>
+        <a-descriptions-item label="联系地址">{{ weighDetailRecord.address }}</a-descriptions-item>
+        <a-descriptions-item label="状态">
+          <a-tag :color="weighDetailRecord.status === '超重' ? 'red' : 'green'">{{ weighDetailRecord.status }}</a-tag>
+        </a-descriptions-item>
+        <a-descriptions-item label="处置状态">
+          <a-tag :color="weighDetailRecord.disposalStatus === '已处置' ? 'green' : weighDetailRecord.disposalStatus === '待处置' ? 'orange' : 'default'">
+            {{ weighDetailRecord.disposalStatus }}
+          </a-tag>
+        </a-descriptions-item>
+        <a-descriptions-item label="处置内容">{{ weighDetailRecord.disposalContent }}</a-descriptions-item>
+        <a-descriptions-item label="处置完成时间">{{ weighDetailRecord.disposalTime }}</a-descriptions-item>
+        <a-descriptions-item label="处置人">{{ weighDetailRecord.disposalHandler }}</a-descriptions-item>
+      </a-descriptions>
+      <!-- 抓拍照片区域 -->
+      <div class="photo-section" style="margin-top: 20px;">
+        <div class="photo-title" style="font-size: 15px; font-weight: 500; margin-bottom: 14px;">抓拍照片</div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;">
+          <div style="text-align: center;" v-for="p in weighPhotoList" :key="p.label">
+            <div style="width: 100%; height: 120px; border-radius: 6px; overflow: hidden; border: 1px solid #e8e8e8; background: #f5f5f5; display: flex; align-items: center; justify-content: center;">
+              <img v-if="p.url" :src="p.url" :alt="p.label" style="width: 100%; height: 100%; object-fit: cover;" />
+              <span v-else style="color: #bbb; font-size: 13px;">暂无照片</span>
+            </div>
+            <div style="margin-top: 6px; font-size: 13px; color: #1a3a6d; font-weight: 500; background: #e8f0fe; border-radius: 4px; padding: 2px 0;">{{ p.label }}</div>
+          </div>
+        </div>
+      </div>
+      <div style="text-align: right; margin-top: 16px">
+        <a-button @click="weighDetailVisible = false">关闭</a-button>
+      </div>
+    </a-modal>
+
+    <!-- 防撞报警详情弹窗 -->
+    <a-modal v-model:open="showCollisionAlarmDetailModal" title="防撞报警详情" width="1200px" :footer="null" class="alarm-detail-modal">
+      <a-table :columns="collisionAlarmDetailColumns" :data-source="collisionAlarmDetailData" :pagination="{ pageSize: 15, showTotal: (t: number) => `共${t}条` }" size="small" :scroll="{ x: 'max-content', y: 460 }" bordered />
     </a-modal>
   </div>
 </template>
@@ -434,11 +525,11 @@ function goBack() {
 
 // 设备列表数据
 const monitorDevices = ref([
-  { key: 1, district: '杭州市', name: '钱塘江大桥', structureSafeCount: 48, overweightCount: 12 },
-  { key: 2, district: '杭州市', name: '复兴大桥', structureSafeCount: 36, overweightCount: 8 },
-  { key: 3, district: '宁波市', name: '灵桥', structureSafeCount: 24, overweightCount: 5 },
-  { key: 4, district: '温州市', name: '瓯江大桥', structureSafeCount: 52, overweightCount: 15 },
-  { key: 5, district: '绍兴市', name: '鉴湖大桥', structureSafeCount: 30, overweightCount: 6 },
+  { key: 1, district: '杭州市', name: '钱塘江大桥', structureSafeCount: 48, overweightCount: 12, collisionAvoidanceCount: 8 },
+  { key: 2, district: '杭州市', name: '复兴大桥', structureSafeCount: 36, overweightCount: 8, collisionAvoidanceCount: 6 },
+  { key: 3, district: '宁波市', name: '灵桥', structureSafeCount: 24, overweightCount: 5, collisionAvoidanceCount: 4 },
+  { key: 4, district: '温州市', name: '瓯江大桥', structureSafeCount: 52, overweightCount: 15, collisionAvoidanceCount: 10 },
+  { key: 5, district: '绍兴市', name: '鉴湖大桥', structureSafeCount: 30, overweightCount: 6, collisionAvoidanceCount: 5 },
 ])
 
 const deviceSuffix = ref('监测设备')
@@ -447,6 +538,8 @@ const monitorItemLabel = ref('结构安全监测')
 // 模态框控制
 const showDeviceDetailModal = ref(false)
 const showAlarmDetailModal = ref(false)
+const showWeighAlarmDetailModal = ref(false)
+const showCollisionAlarmDetailModal = ref(false)
 const showRoadDeviceDetail = ref(false)
 const showBridgeDeviceDetail = ref(false)
 const showTunnelDeviceDetail = ref(false)
@@ -488,6 +581,7 @@ const monitorTypeLegend = [
   { key: 'interchange', name: '立交桥', color: '#5ad8a6' },
   { key: 'specialStructure', name: '特殊结构', color: '#ff9845' },
   { key: 'other', name: '其他', color: '#96a6ca' },
+  { key: 'pedestrianBridge', name: '人行天桥', color: '#6dc8ec' },
 ]
 
 // 桥梁/道路/隧道评价图例
@@ -502,7 +596,7 @@ const monitorEvalLegend = [
 ]
 
 // 复选框状态
-const monitorTypeChecked = ref({ special: true, large: true, medium: true, small: true, elevated: true, interchange: true, specialStructure: true, other: true })
+const monitorTypeChecked = ref({ special: true, large: true, medium: true, small: true, elevated: true, interchange: true, specialStructure: true, other: true, pedestrianBridge: true })
 const monitorEvalChecked = ref({ pass: true, fail: true, A: true, B: true, C: true, D: true, E: true })
 
 function toggleMapType() {
@@ -511,24 +605,11 @@ function toggleMapType() {
 
 // 图表引用
 const alarmTrendChartRef = ref<HTMLDivElement>()
-const timeFlowChartRef = ref<HTMLDivElement>()
+const weighAlarmChartRef = ref<HTMLDivElement>()
+const collisionAlarmChartRef = ref<HTMLDivElement>()
 let alarmTrendChart: echarts.ECharts | null = null
-let timeFlowChart: echarts.ECharts | null = null
-
-// 超限统计数据
-const overlimitStats = ref([
-  { area: '杭州市', name: '钱塘江大桥', count: 12, online: '在线' },
-  { area: '杭州市', name: '复兴大桥', count: 8, online: '在线' },
-  { area: '宁波市', name: '灵桥', count: 5, online: '在线' },
-  { area: '温州市', name: '瓯江大桥', count: 3, online: '离线' },
-])
-
-// 今日最高超重
-const todayMaxOverlimit = ref([
-  { name: '钱塘江大桥', plate: '浙A·12345', weight: 55.8 },
-  { name: '复兴大桥', plate: '浙A·67890', weight: 48.2 },
-  { name: '灵桥', plate: '浙B·11111', weight: 42.5 },
-])
+let weighAlarmChart: echarts.ECharts | null = null
+let collisionAlarmChart: echarts.ECharts | null = null
 
 // 初始化高德地图
 onMounted(() => {
@@ -543,7 +624,8 @@ onMounted(() => {
 onUnmounted(() => {
   if (monitorMap) monitorMap.destroy()
   if (alarmTrendChart) alarmTrendChart.dispose()
-  if (timeFlowChart) timeFlowChart.dispose()
+  if (weighAlarmChart) weighAlarmChart.dispose()
+  if (collisionAlarmChart) collisionAlarmChart.dispose()
   delete (window as any).__goBridgePointMonitor
 })
 
@@ -677,25 +759,26 @@ const deviceDetailColumns: TableColumnsType = [
   { title: '市区县', dataIndex: 'area', key: 'area', width: 140 },
   { title: '设施名称', dataIndex: 'facName', key: 'facName', width: 160 },
   { title: '结构安全设备数（台）', dataIndex: 'structureSafeCount', key: 'structureSafeCount', width: 160 },
-  { title: '超重设备数（台）', dataIndex: 'overweightCount', key: 'overweightCount', width: 140 },
+  { title: '称重设备数（台）', dataIndex: 'overweightCount', key: 'overweightCount', width: 140 },
+  { title: '防撞设备数（台）', dataIndex: 'collisionAvoidanceCount', key: 'collisionAvoidanceCount', width: 140 },
 ]
 const deviceDetailData = computed(() => {
   if (monitorLayer.value === 'road') {
     return [
-      { key: 1, index: 1, area: '杭州市上城区', facName: '石贯子巷', structureSafeCount: 12, overweightCount: 3 },
-      { key: 2, index: 2, area: '杭州市滨江区', facName: '复兴大道', structureSafeCount: 8, overweightCount: 2 },
-      { key: 3, index: 3, area: '杭州市西湖区', facName: '环城西路', structureSafeCount: 10, overweightCount: 1 },
+      { key: 1, index: 1, area: '杭州市上城区', facName: '石贯子巷', structureSafeCount: 12, overweightCount: 3, collisionAvoidanceCount: 2 },
+      { key: 2, index: 2, area: '杭州市滨江区', facName: '复兴大道', structureSafeCount: 8, overweightCount: 2, collisionAvoidanceCount: 1 },
+      { key: 3, index: 3, area: '杭州市西湖区', facName: '环城西路', structureSafeCount: 10, overweightCount: 1, collisionAvoidanceCount: 1 },
     ]
   }
   if (monitorLayer.value === 'tunnel') {
     return [
-      { key: 1, index: 1, area: '杭州市西湖区', facName: '紫金港北路下穿道', structureSafeCount: 15, overweightCount: 0 },
-      { key: 2, index: 2, area: '杭州市上城区', facName: '苏嘉路下穿道', structureSafeCount: 12, overweightCount: 0 },
+      { key: 1, index: 1, area: '杭州市西湖区', facName: '紫金港北路下穿道', structureSafeCount: 15, overweightCount: 0, collisionAvoidanceCount: 0 },
+      { key: 2, index: 2, area: '杭州市上城区', facName: '苏嘉路下穿道', structureSafeCount: 12, overweightCount: 0, collisionAvoidanceCount: 0 },
     ]
   }
   return [
-    { key: 1, index: 1, area: '绍兴市越城区', facName: '沪德立交桥', structureSafeCount: 20, overweightCount: 5 },
-    { key: 2, index: 2, area: '杭州市滨江区', facName: '复兴大桥', structureSafeCount: 18, overweightCount: 4 },
+    { key: 1, index: 1, area: '绍兴市越城区', facName: '沪德立交桥', structureSafeCount: 20, overweightCount: 5, collisionAvoidanceCount: 3 },
+    { key: 2, index: 2, area: '杭州市滨江区', facName: '复兴大桥', structureSafeCount: 18, overweightCount: 4, collisionAvoidanceCount: 3 },
   ]
 })
 
@@ -777,6 +860,7 @@ const alarmDetailColumns: TableColumnsType = [
   { title: '报警等级', dataIndex: 'alarmLevel', key: 'alarmLevel', width: 100 },
   { title: '报警内容', dataIndex: 'alarmContent', key: 'alarmContent', width: 180 },
   { title: '处置状态', dataIndex: 'handleStatus', key: 'handleStatus', width: 100 },
+  { title: '处置内容', dataIndex: 'handleContent', key: 'handleContent', width: 180 },
   { title: '处置完成时间', dataIndex: 'completeTime', key: 'completeTime', width: 160 },
   { title: '处置人', dataIndex: 'handler', key: 'handler', width: 100 },
 ]
@@ -795,6 +879,7 @@ const alarmDetailData = computed(() => {
       alarmLevel: '一级报警', 
       alarmContent: '发生累计值报警，...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-09-03 12:30:00', 
       handler: '系统消警' 
     },
@@ -810,6 +895,7 @@ const alarmDetailData = computed(() => {
       alarmLevel: '三级报警', 
       alarmContent: '累计变化量报警等...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-08-05 03:00:00', 
       handler: '系统消警' 
     },
@@ -825,6 +911,7 @@ const alarmDetailData = computed(() => {
       alarmLevel: '二级报警', 
       alarmContent: '累计变化量报警等...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-08-05 03:00:00', 
       handler: '系统消警' 
     },
@@ -840,6 +927,7 @@ const alarmDetailData = computed(() => {
       alarmLevel: '一级报警', 
       alarmContent: '累计变化量报警等...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-08-05 03:00:00', 
       handler: '系统消警' 
     },
@@ -855,6 +943,7 @@ const alarmDetailData = computed(() => {
       alarmLevel: '二级报警', 
       alarmContent: '累计变化量报警等...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-08-05 03:00:00', 
       handler: '系统消警' 
     },
@@ -870,6 +959,7 @@ const alarmDetailData = computed(() => {
       alarmLevel: '三级报警', 
       alarmContent: '发生累计值报警，...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-08-05 03:00:00', 
       handler: '系统消警' 
     },
@@ -885,6 +975,7 @@ const alarmDetailData = computed(() => {
       alarmLevel: '三级报警', 
       alarmContent: '累计变化量报警等...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-08-04 02:00:00', 
       handler: '系统消警' 
     },
@@ -900,6 +991,7 @@ const alarmDetailData = computed(() => {
       alarmLevel: '二级报警', 
       alarmContent: '累计变化量报警等...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-08-04 02:00:00', 
       handler: '系统消警' 
     },
@@ -915,6 +1007,7 @@ const alarmDetailData = computed(() => {
       alarmLevel: '三级报警', 
       alarmContent: '发生累计值报警，...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-08-04 02:00:00', 
       handler: '系统消警' 
     },
@@ -930,47 +1023,208 @@ const alarmDetailData = computed(() => {
       alarmLevel: '一级报警', 
       alarmContent: '发生累计值报警，...', 
       handleStatus: '已处置', 
+      handleContent: '累计变化量报警消除',
       completeTime: '2026-08-03 04:40:00', 
       handler: '系统消警' 
     },
   ]
 })
 
+// 称重报警详情数据
+const weighAlarmDetailColumns: TableColumnsType = [
+  { title: '市区县', dataIndex: 'city', key: 'city', width: 120 },
+  { title: '车牌号', dataIndex: 'plateNo', key: 'plateNo', width: 120 },
+  { title: '线路站点', dataIndex: 'station', key: 'station', width: 160 },
+  { title: '过车时间', dataIndex: 'passTime', key: 'passTime', width: 180 },
+  { title: '总重（吨）', dataIndex: 'totalWeight', key: 'totalWeight', width: 100 },
+  { title: '超限量（吨）', dataIndex: 'overWeight', key: 'overWeight', width: 110 },
+  { title: '超重率（%）', dataIndex: 'overRate', key: 'overRate', width: 110 },
+  { title: '速度（km/h）', dataIndex: 'speed', key: 'speed', width: 110 },
+  { title: '状态', dataIndex: 'status', key: 'status', width: 80 },
+  { title: '处置状态', dataIndex: 'disposalStatus', key: 'disposalStatus', width: 100 },
+  { title: '处置内容', dataIndex: 'disposalContent', key: 'disposalContent', width: 160 },
+  { title: '处置完成时间', dataIndex: 'disposalTime', key: 'disposalTime', width: 160 },
+  { title: '处置人', dataIndex: 'disposalHandler', key: 'disposalHandler', width: 100 },
+  { title: '操作', key: 'action', width: 80 },
+]
+
+const weighAlarmDetailData = ref([
+  { city: '杭州市萧山区', plateNo: '浙A·12345', station: '景御桥', passTime: '2026-09-24 08:32:15', totalWeight: 52.5, overWeight: 2.5, overRate: '5.0', speed: 65, status: '超重', disposalStatus: '已处置', disposalContent: '已通知车主整改', disposalTime: '2026-09-24 09:00', disposalHandler: '张三', vehicleColor: '蓝色', owner: '张建国', contact: '138****5521', vehicleType: '货车', axleCount: '6', length: '12000', width: '2500', height: '3800', address: '浙江省杭州市萧山区市心南路88号' },
+  { city: '宁波市鄞州区', plateNo: '浙B·67890', station: '钱江二桥北向南', passTime: '2026-09-24 09:15:40', totalWeight: 38.2, overWeight: 0, overRate: '0', speed: 72, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '白色', owner: '李明辉', contact: '139****8832', vehicleType: '货车', axleCount: '4', length: '8500', width: '2400', height: '3200', address: '浙江省宁波市鄞州区中山东路120号' },
+  { city: '金华市婺城区', plateNo: '浙G·33211', station: '临丁桥东向西', passTime: '2026-09-24 10:05:22', totalWeight: 61.8, overWeight: 11.8, overRate: '23.6', speed: 58, status: '超重', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '红色', owner: '王建军', contact: '137****4456', vehicleType: '货车', axleCount: '8', length: '16000', width: '2600', height: '4000', address: '浙江省金华市婺城区八一北街56号' },
+  { city: '湖州市吴兴区', plateNo: '浙E·55678', station: '秋石高架北向南', passTime: '2026-09-24 11:42:08', totalWeight: 28.5, overWeight: 0, overRate: '0', speed: 80, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '银色', owner: '赵国强', contact: '136****7712', vehicleType: '货车', axleCount: '3', length: '6800', width: '2300', height: '2900', address: '浙江省湖州市吴兴区红旗路200号' },
+  { city: '绍兴市越城区', plateNo: '浙D·88901', station: '复兴大桥南向北', passTime: '2026-09-24 13:28:55', totalWeight: 48.0, overWeight: 0, overRate: '0', speed: 68, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '黄色', owner: '陈志远', contact: '135****2290', vehicleType: '货车', axleCount: '5', length: '10500', width: '2500', height: '3600', address: '浙江省绍兴市越城区解放南路188号' },
+  { city: '嘉兴市南湖区', plateNo: '浙F·22345', station: '石祥路西向东', passTime: '2026-09-24 14:50:33', totalWeight: 58.2, overWeight: 8.2, overRate: '16.4', speed: 55, status: '超重', disposalStatus: '已处置', disposalContent: '已记录并放行', disposalTime: '2026-09-24 15:30', disposalHandler: '李四', vehicleColor: '黑色', owner: '刘德华', contact: '133****6678', vehicleType: '货车', axleCount: '6', length: '13000', width: '2550', height: '3900', address: '浙江省嘉兴市南湖区勤俭路100号' },
+])
+
+// 称重详情查看弹窗
+const weighDetailVisible = ref(false)
+const weighDetailRecord = ref<any>({})
+const IMG = {
+  plate: 'https://picsum.photos/seed/plate1/500/300',
+  front: 'https://picsum.photos/seed/front1/500/300',
+  side: 'https://picsum.photos/seed/side1/500/300',
+  rear: 'https://picsum.photos/seed/rear1/500/300',
+}
+const weighPhotoList = computed(() => [
+  { label: '车牌', url: weighDetailRecord.value.platePhoto },
+  { label: '前抓拍', url: weighDetailRecord.value.frontPhoto },
+  { label: '侧抓拍', url: weighDetailRecord.value.sidePhoto },
+  { label: '尾抓拍', url: weighDetailRecord.value.rearPhoto },
+])
+function viewWeighDetail(record: any) {
+  weighDetailRecord.value = record
+  weighDetailVisible.value = true
+}
+
+// 防撞报警详情数据
+const collisionAlarmDetailColumns: TableColumnsType = [
+  { title: '序号', dataIndex: 'index', key: 'index', width: 60 },
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '设施名称', dataIndex: 'facilityName', key: 'facilityName', width: 120 },
+  { title: '船号', dataIndex: 'shipNo', key: 'shipNo', width: 120 },
+  { title: '船舶名称', dataIndex: 'shipName', key: 'shipName', width: 120 },
+  { title: '通航时间', dataIndex: 'passTime', key: 'passTime', width: 180 },
+  { title: '触发位置', dataIndex: 'triggerPos', key: 'triggerPos', width: 140 },
+  { title: '状态', dataIndex: 'status', key: 'status', width: 80 },
+  { title: '处置状态', dataIndex: 'disposalStatus', key: 'disposalStatus', width: 100 },
+  { title: '处置内容', dataIndex: 'disposalContent', key: 'disposalContent', width: 160 },
+  { title: '处置完成时间', dataIndex: 'doneTime', key: 'doneTime', width: 160 },
+  { title: '处置人', dataIndex: 'handler', key: 'handler', width: 100 },
+]
+
+const collisionAlarmDetailData = ref([
+  { index: 1, region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货001', shipName: '远航一号', passTime: '2026-06-08 08:15:32', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { index: 2, region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货012', shipName: '顺风二号', passTime: '2026-06-08 09:30:18', triggerPos: '主通航孔南侧', status: '超高', disposalStatus: '已处置', disposalContent: '已通知船主整改', doneTime: '2026-06-08 10:00', handler: '张三' },
+  { index: 3, region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 10:45:55', triggerPos: '辅通航孔东侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
+  { index: 4, region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙海货023', shipName: '货运三号', passTime: '2026-06-08 11:20:42', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { index: 5, region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海货034', shipName: '远洋四号', passTime: '2026-06-08 13:10:28', triggerPos: '主通航孔南侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { index: 6, region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海客008', shipName: '客运快线', passTime: '2026-06-08 14:55:16', triggerPos: '辅通航孔西侧', status: '超高', disposalStatus: '已处置', disposalContent: '已记录并放行', doneTime: '2026-06-08 15:30', handler: '李四' },
+  { index: 7, region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货045', shipName: '物流五号', passTime: '2026-06-08 15:30:05', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { index: 8, region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 16:40:38', triggerPos: '主通航孔南侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
+  { index: 9, region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海货067', shipName: '商贸七号', passTime: '2026-06-07 08:20:15', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
+  { index: 10, region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海客010', shipName: '观光八号', passTime: '2026-06-07 10:35:42', triggerPos: '辅通航孔东侧', status: '超高', disposalStatus: '已处置', disposalContent: '已劝返', doneTime: '2026-06-07 11:00', handler: '王五' },
+])
+
 function initMonitorCharts() {
-  // 超限报警趋势折线图
+  // 结构安全报警趋势折线图（一周数据）
   if (alarmTrendChartRef.value) {
     if (alarmTrendChart) alarmTrendChart.dispose()
     alarmTrendChart = echarts.init(alarmTrendChartRef.value)
+    
+    // 生成最近7天的日期
+    const today = new Date()
+    const weekDates = []
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(today)
+      date.setDate(date.getDate() - i)
+      const month = date.getMonth() + 1
+      const day = date.getDate()
+      weekDates.push(`${month}月${day}日`)
+    }
+    
     alarmTrendChart.setOption({
       tooltip: { trigger: 'axis', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 12 } },
       grid: { top: 10, right: 10, bottom: 24, left: 36 },
-      xAxis: { type: 'category', data: ['5月13日', '5月14日', '5月15日'], axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      xAxis: { type: 'category', data: weekDates, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
       yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
       series: [
-        { name: '一级', type: 'line', smooth: true, data: [3, 1, 2], lineStyle: { color: '#e86452' }, itemStyle: { color: '#e86452' }, symbol: 'circle', symbolSize: 6 },
-        { name: '二级', type: 'line', smooth: true, data: [5, 2, 4], lineStyle: { color: '#f6a816' }, itemStyle: { color: '#f6a816' }, symbol: 'circle', symbolSize: 6 },
-        { name: '三级', type: 'line', smooth: true, data: [2, 0, 1], lineStyle: { color: '#5ad8a6' }, itemStyle: { color: '#5ad8a6' }, symbol: 'circle', symbolSize: 6 },
+        { name: '一级', type: 'line', smooth: true, data: [3, 1, 2, 4, 2, 3, 1], lineStyle: { color: '#e86452' }, itemStyle: { color: '#e86452' }, symbol: 'circle', symbolSize: 6 },
+        { name: '二级', type: 'line', smooth: true, data: [5, 2, 4, 3, 5, 2, 4], lineStyle: { color: '#f6a816' }, itemStyle: { color: '#f6a816' }, symbol: 'circle', symbolSize: 6 },
+        { name: '三级', type: 'line', smooth: true, data: [2, 0, 1, 3, 1, 2, 0], lineStyle: { color: '#5ad8a6' }, itemStyle: { color: '#5ad8a6' }, symbol: 'circle', symbolSize: 6 },
       ],
     })
   }
-  // 今日超限分时曲线
-  if (timeFlowChartRef.value) {
-    if (timeFlowChart) timeFlowChart.dispose()
-    timeFlowChart = echarts.init(timeFlowChartRef.value)
-    const hours = Array.from({ length: 25 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
-    const flowData = [13, 0, 0, 0, 0, 0, 0, 0, 2, 5, 8, 10, 6, 4, 3, 15, 20, 12, 8, 5, 3, 2, 1, 0, 0]
-    timeFlowChart.setOption({
+  
+  // 称重报警趋势折线图（近七天）
+  if (weighAlarmChartRef.value) {
+    if (weighAlarmChart) weighAlarmChart.dispose()
+    weighAlarmChart = echarts.init(weighAlarmChartRef.value)
+    
+    // 生成最近7天的日期
+    const today = new Date()
+    const weekDates = []
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(today)
+      date.setDate(date.getDate() - i)
+      const month = date.getMonth() + 1
+      const day = date.getDate()
+      weekDates.push(`${month}月${day}日`)
+    }
+    
+    weighAlarmChart.setOption({
       tooltip: { trigger: 'axis', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 12 } },
-      grid: { top: 16, right: 12, bottom: 24, left: 36 },
-      xAxis: { type: 'category', data: hours, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 9, interval: 5 } },
-      yAxis: { type: 'value', name: '件', nameTextStyle: { color: 'rgba(255,255,255,0.4)', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
-      series: [{
-        name: '超限总数',
-        type: 'line', smooth: true, data: flowData,
-        lineStyle: { color: '#5ad8a6', width: 2 },
-        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(90,216,166,0.3)' }, { offset: 1, color: 'rgba(90,216,166,0)' }] } },
-        itemStyle: { color: '#5ad8a6' }, symbol: 'circle', symbolSize: 4,
-      }],
+      grid: { top: 10, right: 10, bottom: 24, left: 36 },
+      xAxis: { type: 'category', data: weekDates, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      series: [
+        { 
+          name: '超重总数', 
+          type: 'line', 
+          smooth: true, 
+          data: [45, 38, 52, 41, 36, 48, 26], 
+          lineStyle: { color: '#e86452', width: 2 }, 
+          itemStyle: { color: '#e86452' }, 
+          symbol: 'circle', 
+          symbolSize: 6,
+          areaStyle: { 
+            color: { 
+              type: 'linear', 
+              x: 0, y: 0, x2: 0, y2: 1, 
+              colorStops: [
+                { offset: 0, color: 'rgba(232,100,82,0.3)' }, 
+                { offset: 1, color: 'rgba(232,100,82,0)' }
+              ] 
+            } 
+          }
+        },
+      ],
+    })
+  }
+  
+  // 防撞报警趋势折线图（近七天）
+  if (collisionAlarmChartRef.value) {
+    if (collisionAlarmChart) collisionAlarmChart.dispose()
+    collisionAlarmChart = echarts.init(collisionAlarmChartRef.value)
+    
+    // 生成最近7天的日期
+    const today = new Date()
+    const weekDates = []
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(today)
+      date.setDate(date.getDate() - i)
+      const month = date.getMonth() + 1
+      const day = date.getDate()
+      weekDates.push(`${month}月${day}日`)
+    }
+    
+    collisionAlarmChart.setOption({
+      tooltip: { trigger: 'axis', backgroundColor: 'rgba(13,31,60,0.95)', borderColor: 'rgba(91,143,249,0.4)', textStyle: { color: '#fff', fontSize: 12 } },
+      grid: { top: 10, right: 10, bottom: 24, left: 36 },
+      xAxis: { type: 'category', data: weekDates, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      series: [
+        { 
+          name: '偏航报警', 
+          type: 'line', 
+          smooth: true, 
+          data: [18, 12, 15, 20, 14, 11, 8], 
+          lineStyle: { color: '#f6a816', width: 2 }, 
+          itemStyle: { color: '#f6a816' }, 
+          symbol: 'circle', 
+          symbolSize: 6 
+        },
+        { 
+          name: '超高报警', 
+          type: 'line', 
+          smooth: true, 
+          data: [10, 8, 12, 9, 7, 6, 6], 
+          lineStyle: { color: '#6dc8ec', width: 2 }, 
+          itemStyle: { color: '#6dc8ec' }, 
+          symbol: 'circle', 
+          symbolSize: 6 
+        },
+      ],
     })
   }
 }
@@ -1074,9 +1328,6 @@ function initMonitorCharts() {
 .monitor-device-card { flex: 0 1 auto; display: flex; flex-direction: column; overflow: hidden; }
 .alarm-stats-card { flex: 1; min-height: 0; overflow: hidden; }
 .monitor-map-card { flex: 1; min-height: 200px; display: flex; flex-direction: column; position: relative; }
-.overlimit-card { flex-shrink: 0; }
-.time-chart-card { flex-shrink: 0; }
-.max-overlimit-card { flex-shrink: 0; }
 
 .device-list {
   flex: 1; overflow-y: auto; margin-top: 8px;
@@ -1096,7 +1347,6 @@ function initMonitorCharts() {
     border-bottom: 1px solid rgba(100,160,255,0.08);
   }
   tr:hover td { background: rgba(91,143,249,0.06); }
-  .weight-cell { color: #f6a816; font-weight: 600; }
 }
 
 .device-footer {
@@ -1133,6 +1383,60 @@ function initMonitorCharts() {
     &.green { background: #5ad8a6; }
   }
 }
+
+/* 称重统计样式 */
+.weigh-alarm-card { flex: 1; min-height: 0; overflow: hidden; }
+.weigh-alarm-cards {
+  display: flex; gap: 12px; margin: 8px 0;
+}
+.weigh-alarm-card {
+  flex: 1; padding: 10px; border-radius: 6px;
+  background: rgba(91,143,249,0.06); border: 1px solid rgba(100,160,255,0.1);
+  text-align: center;
+}
+.weigh-alarm-label { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+.weigh-alarm-value {
+  font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums;
+  &.blue { color: #5b8ff9; }
+  &.cyan { color: #6dc8ec; }
+  &.green { color: #5ad8a6; }
+}
+.weigh-alarm-chart-legend {
+  display: flex; gap: 16px; font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 6px;
+  .legend-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle;
+    &.red { background: #e86452; }
+  }
+}
+.weigh-alarm-trend-chart { height: 140px; }
+
+/* 防撞统计样式 */
+.collision-alarm-card { flex: 1; min-height: 0; overflow: hidden; margin-top: 12px; }
+.collision-alarm-cards {
+  display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap;
+}
+.collision-alarm-card {
+  flex: 1; min-width: 80px; padding: 8px; border-radius: 6px;
+  background: rgba(91,143,249,0.06); border: 1px solid rgba(100,160,255,0.1);
+  text-align: center;
+}
+.collision-alarm-label { font-size: 10px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+.collision-alarm-value {
+  font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums;
+  &.blue { color: #5b8ff9; }
+  &.orange { color: #f6a816; }
+  &.cyan { color: #6dc8ec; }
+  &.green { color: #5ad8a6; }
+}
+.collision-alarm-chart-legend {
+  display: flex; gap: 16px; font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 6px;
+  .legend-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle;
+    &.orange { background: #f6a816; }
+    &.cyan { background: #6dc8ec; }
+  }
+}
+.collision-alarm-trend-chart { height: 140px; }
 .alarm-trend-chart { height: 140px; }
 .alarm-footer {
   display: flex; justify-content: flex-end; margin-top: 6px;
@@ -1318,6 +1622,7 @@ function initMonitorCharts() {
       &.cyan { color: #5ad8a6; }
       &.green { color: #5ad8a6; }
       &.orange { color: #f6a816; }
+      &.purple { color: #c477eb; }
     }
     .bridge-stat-unit { font-size: 12px; font-weight: 400; opacity: 0.7; }
   }
@@ -1340,13 +1645,6 @@ function initMonitorCharts() {
 }
 
 .time-flow-chart { height: 130px; }
-
-.online-tag {
-  display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 11px;
-  &.online { background: rgba(90,216,166,0.15); color: #5ad8a6; }
-  &.offline { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.45); }
-}
-.card-sub-title { font-size: 12px; color: rgba(255,255,255,0.5); margin: 6px 0 4px; }
 
 /* 地图图例覆盖层（在地图右上角内部展示） */
 .map-legend-overlay {

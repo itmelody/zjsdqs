@@ -154,6 +154,12 @@ const routes = [
         meta: { title: '桥梁称重监测' },
       },
       {
+        path: 'collision-monitor',
+        name: 'CollisionMonitor',
+        component: () => import('@/views/CollisionMonitor.vue'),
+        meta: { title: '桥梁防撞监测' },
+      },
+      {
         path: 'tunnel-monitor-data',
         name: 'TunnelMonitorData',
         component: () => import('@/views/TunnelMonitorData.vue'),
