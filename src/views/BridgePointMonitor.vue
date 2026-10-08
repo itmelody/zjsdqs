@@ -83,7 +83,7 @@
           <div class="overlimit-table-wrap">
             <table class="dark-table">
               <thead>
-                <tr><th>车牌号</th><th>过车时间</th><th>总重(吨)</th><th>超限量(吨)</th><th>超重率(%)</th><th>状态</th></tr>
+                <tr><th>车牌号</th><th>过车时间</th><th>总重(吨)</th><th>超重量(吨)</th><th>超重率(%)</th><th>状态</th></tr>
               </thead>
               <tbody>
                 <tr v-for="row in overlimitList" :key="row.id">
@@ -254,7 +254,7 @@
         </div>
         <div class="pm-modal-table-wrap">
           <table class="dark-table pm-bordered">
-            <thead><tr><th>市区县</th><th>车牌号</th><th>线路站点</th><th>过车时间</th><th>总重（吨）</th><th>超限量（吨）</th><th>超重率（%）</th><th>速度（km/h）</th><th>状态</th><th>处置状态</th><th>处置内容</th><th>处置完成时间</th><th>处置人</th><th>操作</th></tr></thead>
+            <thead><tr><th>市区县</th><th>车牌号</th><th>线路站点</th><th>过车时间</th><th>总重（吨）</th><th>超重量（吨）</th><th>超重率（%）</th><th>速度（km/h）</th><th>状态</th><th>处置状态</th><th>处置内容</th><th>处置完成时间</th><th>处置人</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="row in monitorDetailPageData" :key="row.id">
                 <td>{{ row.city }}</td><td>{{ row.plate }}</td><td>{{ row.station }}</td><td>{{ row.time }}</td>
@@ -621,7 +621,7 @@ const vehicleDetailFields = computed(() => {
     { label: '线路站点', value: v.station },
     { label: '过车时间', value: v.time },
     { label: '总重（吨）', value: v.weight },
-    { label: '超限量（吨）', value: v.overWeight },
+    { label: '超重量（吨）', value: v.overWeight },
     { label: '超限率（%）', value: v.overRate },
     { label: '速度（KM/h）', value: v.speed },
     { label: '长（MM）', value: '/' },
@@ -684,14 +684,14 @@ function initCharts() {
     const c = echarts.init(alarmLineRef.value)
     c.setOption({
       tooltip: { trigger: 'axis' },
-      legend: { data: ['一级预警', '二级预警', '三级预警'], textStyle: { color: 'rgba(255,255,255,0.6)', fontSize: 10 }, top: 0, right: 0 },
+      legend: { data: ['一级报警', '二级报警', '三级报警'], textStyle: { color: 'rgba(255,255,255,0.6)', fontSize: 10 }, top: 0, right: 0 },
       grid: { top: 28, right: 10, bottom: 24, left: 40 },
       xAxis: { type: 'category', data: weekDays, axisLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 10 }, axisLine: { lineStyle: { color: 'rgba(100,160,255,0.2)' } } },
       yAxis: { type: 'value', axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(100,160,255,0.1)' } } },
       series: [
-        { name: '一级预警', type: 'line', smooth: true, data: [2, 1, 3, 1, 0, 1, 0], lineStyle: { color: '#e86452' }, itemStyle: { color: '#e86452' } },
-        { name: '二级预警', type: 'line', smooth: true, data: [3, 2, 4, 2, 3, 1, 1], lineStyle: { color: '#f6bd16' }, itemStyle: { color: '#f6bd16' } },
-        { name: '三级预警', type: 'line', smooth: true, data: [1, 2, 1, 3, 2, 2, 1], lineStyle: { color: '#5ad8a6' }, itemStyle: { color: '#5ad8a6' } },
+        { name: '一级报警', type: 'line', smooth: true, data: [2, 1, 3, 1, 0, 1, 0], lineStyle: { color: '#e86452' }, itemStyle: { color: '#e86452' } },
+        { name: '二级报警', type: 'line', smooth: true, data: [3, 2, 4, 2, 3, 1, 1], lineStyle: { color: '#f6bd16' }, itemStyle: { color: '#f6bd16' } },
+        { name: '三级报警', type: 'line', smooth: true, data: [1, 2, 1, 3, 2, 2, 1], lineStyle: { color: '#5ad8a6' }, itemStyle: { color: '#5ad8a6' } },
       ],
     })
     charts.push(c)

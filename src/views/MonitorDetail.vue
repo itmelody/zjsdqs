@@ -443,8 +443,8 @@
         <a-descriptions-item label="线路站点">{{ weighDetailRecord.station }}</a-descriptions-item>
         <a-descriptions-item label="过车时间">{{ weighDetailRecord.passTime }}</a-descriptions-item>
         <a-descriptions-item label="总重（吨）">{{ weighDetailRecord.totalWeight }}</a-descriptions-item>
-        <a-descriptions-item label="超限量（吨）">{{ weighDetailRecord.overWeight }}</a-descriptions-item>
-        <a-descriptions-item label="超限率">{{ weighDetailRecord.overRate }}</a-descriptions-item>
+        <a-descriptions-item label="超重量（吨）">{{ weighDetailRecord.overWeight }}</a-descriptions-item>
+        <a-descriptions-item label="超重率（%）">{{ weighDetailRecord.overRate }}</a-descriptions-item>
         <a-descriptions-item label="速度（km/h）">{{ weighDetailRecord.speed }}</a-descriptions-item>
         <a-descriptions-item label="长（MM）">{{ weighDetailRecord.length }}</a-descriptions-item>
         <a-descriptions-item label="宽（MM）">{{ weighDetailRecord.width }}</a-descriptions-item>
@@ -1037,7 +1037,7 @@ const weighAlarmDetailColumns: TableColumnsType = [
   { title: '线路站点', dataIndex: 'station', key: 'station', width: 160 },
   { title: '过车时间', dataIndex: 'passTime', key: 'passTime', width: 180 },
   { title: '总重（吨）', dataIndex: 'totalWeight', key: 'totalWeight', width: 100 },
-  { title: '超限量（吨）', dataIndex: 'overWeight', key: 'overWeight', width: 110 },
+  { title: '超重量（吨）', dataIndex: 'overWeight', key: 'overWeight', width: 110 },
   { title: '超重率（%）', dataIndex: 'overRate', key: 'overRate', width: 110 },
   { title: '速度（km/h）', dataIndex: 'speed', key: 'speed', width: 110 },
   { title: '状态', dataIndex: 'status', key: 'status', width: 80 },

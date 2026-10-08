@@ -12373,6 +12373,7 @@ const tunnelTypeLegend = [
   { key: 'long' as const, name: '长隧道(1000m<L≤3000m)', color: '#5ad8a6' },
   { key: 'medium' as const, name: '中隧道(500m<L≤1000m)', color: '#f6bd16' },
   { key: 'short' as const, name: '短隧道(L≤500m)', color: '#e86452' },
+  { key: 'unknown' as const, name: '未知', color: '#cccccc' },
   { key: 'pedUnderpass' as const, name: '人行地道', color: '#6dc8ec' },
   { key: 'underCrossing' as const, name: '下穿通道', color: '#945fb9' },
 ]
@@ -12450,13 +12451,18 @@ const ringCardGroups = computed(() => {
   if (activeLayer.value === 'road') {
     return [{ title: '道路等级', items: roadCategories }]
   } else if (activeLayer.value === 'bridge') {
+    // 桥梁概览时,结构类型中删除"人行天桥"
+    const filteredStructure = bridgeStructureCategories.filter(c => c.name !== '人行天桥')
     return [
       { title: '桥梁规模', items: bridgeScaleCategories },
-      { title: '结构类型', items: bridgeStructureCategories },
+      { title: '结构类型', items: filteredStructure },
     ]
   } else {
+    // 隧道概览时,删除"人行地道"和"下穿通道",新增"未知"
+    const filteredTunnel = tunnelCategories.filter(c => c.name !== '人行地道' && c.name !== '下穿通道')
+    const withUnknown = [...filteredTunnel, { name: '未知', value: '85 座', num: 85, color: '#cccccc' }]
     return [
-      { title: '隧道规模', items: tunnelCategories },
+      { title: '隧道规模', items: withUnknown },
       { title: '施工方法', items: tunnelMethodCategories },
     ]
   }
