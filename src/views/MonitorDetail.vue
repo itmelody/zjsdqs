@@ -1050,10 +1050,7 @@ const weighAlarmDetailColumns: TableColumnsType = [
 
 const weighAlarmDetailData = ref([
   { city: '杭州市萧山区', plateNo: '浙A·12345', station: '景御桥', passTime: '2026-09-24 08:32:15', totalWeight: 52.5, overWeight: 2.5, overRate: '5.0', speed: 65, status: '超重', disposalStatus: '已处置', disposalContent: '已通知车主整改', disposalTime: '2026-09-24 09:00', disposalHandler: '张三', vehicleColor: '蓝色', owner: '张建国', contact: '138****5521', vehicleType: '货车', axleCount: '6', length: '12000', width: '2500', height: '3800', address: '浙江省杭州市萧山区市心南路88号' },
-  { city: '宁波市鄞州区', plateNo: '浙B·67890', station: '钱江二桥北向南', passTime: '2026-09-24 09:15:40', totalWeight: 38.2, overWeight: 0, overRate: '0', speed: 72, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '白色', owner: '李明辉', contact: '139****8832', vehicleType: '货车', axleCount: '4', length: '8500', width: '2400', height: '3200', address: '浙江省宁波市鄞州区中山东路120号' },
   { city: '金华市婺城区', plateNo: '浙G·33211', station: '临丁桥东向西', passTime: '2026-09-24 10:05:22', totalWeight: 61.8, overWeight: 11.8, overRate: '23.6', speed: 58, status: '超重', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '红色', owner: '王建军', contact: '137****4456', vehicleType: '货车', axleCount: '8', length: '16000', width: '2600', height: '4000', address: '浙江省金华市婺城区八一北街56号' },
-  { city: '湖州市吴兴区', plateNo: '浙E·55678', station: '秋石高架北向南', passTime: '2026-09-24 11:42:08', totalWeight: 28.5, overWeight: 0, overRate: '0', speed: 80, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '银色', owner: '赵国强', contact: '136****7712', vehicleType: '货车', axleCount: '3', length: '6800', width: '2300', height: '2900', address: '浙江省湖州市吴兴区红旗路200号' },
-  { city: '绍兴市越城区', plateNo: '浙D·88901', station: '复兴大桥南向北', passTime: '2026-09-24 13:28:55', totalWeight: 48.0, overWeight: 0, overRate: '0', speed: 68, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '黄色', owner: '陈志远', contact: '135****2290', vehicleType: '货车', axleCount: '5', length: '10500', width: '2500', height: '3600', address: '浙江省绍兴市越城区解放南路188号' },
   { city: '嘉兴市南湖区', plateNo: '浙F·22345', station: '石祥路西向东', passTime: '2026-09-24 14:50:33', totalWeight: 58.2, overWeight: 8.2, overRate: '16.4', speed: 55, status: '超重', disposalStatus: '已处置', disposalContent: '已记录并放行', disposalTime: '2026-09-24 15:30', disposalHandler: '李四', vehicleColor: '黑色', owner: '刘德华', contact: '133****6678', vehicleType: '货车', axleCount: '6', length: '13000', width: '2550', height: '3900', address: '浙江省嘉兴市南湖区勤俭路100号' },
 ])
 
@@ -1094,15 +1091,10 @@ const collisionAlarmDetailColumns: TableColumnsType = [
 ]
 
 const collisionAlarmDetailData = ref([
-  { index: 1, region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货001', shipName: '远航一号', passTime: '2026-06-08 08:15:32', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
   { index: 2, region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货012', shipName: '顺风二号', passTime: '2026-06-08 09:30:18', triggerPos: '主通航孔南侧', status: '超高', disposalStatus: '已处置', disposalContent: '已通知船主整改', doneTime: '2026-06-08 10:00', handler: '张三' },
   { index: 3, region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 10:45:55', triggerPos: '辅通航孔东侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
-  { index: 4, region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙海货023', shipName: '货运三号', passTime: '2026-06-08 11:20:42', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
-  { index: 5, region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海货034', shipName: '远洋四号', passTime: '2026-06-08 13:10:28', triggerPos: '主通航孔南侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
   { index: 6, region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海客008', shipName: '客运快线', passTime: '2026-06-08 14:55:16', triggerPos: '辅通航孔西侧', status: '超高', disposalStatus: '已处置', disposalContent: '已记录并放行', doneTime: '2026-06-08 15:30', handler: '李四' },
-  { index: 7, region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货045', shipName: '物流五号', passTime: '2026-06-08 15:30:05', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
   { index: 8, region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 16:40:38', triggerPos: '主通航孔南侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
-  { index: 9, region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海货067', shipName: '商贸七号', passTime: '2026-06-07 08:20:15', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
   { index: 10, region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海客010', shipName: '观光八号', passTime: '2026-06-07 10:35:42', triggerPos: '辅通航孔东侧', status: '超高', disposalStatus: '已处置', disposalContent: '已劝返', doneTime: '2026-06-07 11:00', handler: '王五' },
 ])
 

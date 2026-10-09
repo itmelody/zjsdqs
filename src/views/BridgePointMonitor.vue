@@ -427,21 +427,13 @@ const hours = Array.from({ length: 24 }, (_, i) => `${i}:00`)
 const overlimitList = ref([
   { id: 1, plate: '浙A07781F', time: '2026-06-08 08:32', weight: 46.14, overWeight: 6.14, overRate: '15.35%', status: '超重' },
   { id: 2, plate: '浙A02780F', time: '2026-06-08 10:15', weight: 46.14, overWeight: 6.14, overRate: '15.35%', status: '超重' },
-  { id: 3, plate: '浙A00981F', time: '2026-06-08 11:20', weight: 38.2, overWeight: '/', overRate: '/', status: '正常' },
-  { id: 4, plate: '浙A00981F', time: '2026-06-08 12:45', weight: 35.6, overWeight: '/', overRate: '/', status: '正常' },
-  { id: 5, plate: '浙A12345F', time: '2026-06-08 14:30', weight: 36.8, overWeight: '/', overRate: '/', status: '正常' },
-  { id: 6, plate: '浙A67890F', time: '2026-06-08 16:10', weight: 37.1, overWeight: '/', overRate: '/', status: '正常' },
 ])
 
 // 防撞监测列表
 const collisionList = ref([
-  { id: 1, shipNo: '浙海货001', shipName: '远航一号', passTime: '2026-06-08 08:15', triggerPos: '主通航孔北侧', status: '正常' },
   { id: 2, shipNo: '浙海货012', shipName: '顺风二号', passTime: '2026-06-08 09:30', triggerPos: '主通航孔南侧', status: '超高' },
   { id: 3, shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 10:45', triggerPos: '辅通航孔东侧', status: '偏航' },
-  { id: 4, shipNo: '浙海货023', shipName: '货运三号', passTime: '2026-06-08 11:20', triggerPos: '主通航孔北侧', status: '正常' },
-  { id: 5, shipNo: '浙海货034', shipName: '远洋四号', passTime: '2026-06-08 13:10', triggerPos: '主通航孔南侧', status: '正常' },
   { id: 6, shipNo: '浙海客008', shipName: '客运快线', passTime: '2026-06-08 14:55', triggerPos: '辅通航孔西侧', status: '超高' },
-  { id: 7, shipNo: '浙海货045', shipName: '物流五号', passTime: '2026-06-08 15:30', triggerPos: '主通航孔北侧', status: '正常' },
   { id: 8, shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 16:40', triggerPos: '主通航孔南侧', status: '偏航' },
 ])
 
@@ -557,10 +549,7 @@ const alarmTotalPages = computed(() => Math.ceil(alarmDetailList.value.length / 
 const monitorDetailFilter = reactive({ city: '', plateNo: '', status: '' })
 const monitorDetailList = ref([
   { id: 1, city: '杭州市萧山区', plate: '浙A·12345', station: '景御桥', time: '2026-09-24 08:32:15', weight: 52.5, overWeight: 2.5, overRate: '5.0', speed: 65, status: '超重', disposalStatus: '已处置', disposalContent: '已通知车主整改', disposalTime: '2026-09-24 09:00', disposalHandler: '张三' },
-  { id: 2, city: '宁波市鄞州区', plate: '浙B·67890', station: '钱江二桥北向南', time: '2026-09-24 09:15:40', weight: 38.2, overWeight: 0, overRate: '0', speed: 72, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
   { id: 3, city: '金华市婺城区', plate: '浙G·33211', station: '临丁桥东向西', time: '2026-09-24 10:05:22', weight: 61.8, overWeight: 11.8, overRate: '23.6', speed: 58, status: '超重', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
-  { id: 4, city: '湖州市吴兴区', plate: '浙E·55678', station: '秋石高架北向南', time: '2026-09-24 11:42:08', weight: 28.5, overWeight: 0, overRate: '0', speed: 80, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
-  { id: 5, city: '绍兴市越城区', plate: '浙D·88901', station: '复兴大桥南向北', time: '2026-09-24 13:28:55', weight: 48.0, overWeight: 0, overRate: '0', speed: 68, status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
   { id: 6, city: '嘉兴市南湖区', plate: '浙F·22345', station: '石祥路西向东', time: '2026-09-24 14:50:33', weight: 58.2, overWeight: 8.2, overRate: '16.4', speed: 55, status: '超重', disposalStatus: '已处置', disposalContent: '已记录并放行', disposalTime: '2026-09-24 15:30', disposalHandler: '李四' },
 ])
 const filteredMonitorDetail = computed(() => {
@@ -584,15 +573,10 @@ const currentVehicle = ref<any>(null)
 const collisionFilter = reactive({ shipNo: '', shipName: '', status: '' })
 const collisionPage = ref(1)
 const collisionDetailList = ref([
-  { id: 1, index: 1, area: '绍兴市越城区', facName: '昌安立交桥', shipNo: '浙海货001', shipName: '远航一号', passTime: '2026-06-08 08:15:32', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
   { id: 2, index: 2, area: '绍兴市越城区', facName: '昌安立交桥', shipNo: '浙海货012', shipName: '顺风二号', passTime: '2026-06-08 09:30:18', triggerPos: '主通航孔南侧', status: '超高', disposalStatus: '已处置', disposalContent: '已通知船主整改', doneTime: '2026-06-08 10:00', handler: '张三' },
   { id: 3, index: 3, area: '绍兴市越城区', facName: '常禧桥', shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 10:45:55', triggerPos: '辅通航孔东侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
-  { id: 4, index: 4, area: '绍兴市越城区', facName: '常禧桥', shipNo: '浙海货023', shipName: '货运三号', passTime: '2026-06-08 11:20:42', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
-  { id: 5, index: 5, area: '杭州市上城区', facName: '武林桥', shipNo: '浙海货034', shipName: '远洋四号', passTime: '2026-06-08 13:10:28', triggerPos: '主通航孔南侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
   { id: 6, index: 6, area: '杭州市上城区', facName: '武林桥', shipNo: '浙海客008', shipName: '客运快线', passTime: '2026-06-08 14:55:16', triggerPos: '辅通航孔西侧', status: '超高', disposalStatus: '已处置', disposalContent: '已记录并放行', doneTime: '2026-06-08 15:30', handler: '李四' },
-  { id: 7, index: 7, area: '杭州市西湖区', facName: '文晖大桥', shipNo: '浙海货045', shipName: '物流五号', passTime: '2026-06-08 15:30:05', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
   { id: 8, index: 8, area: '杭州市西湖区', facName: '文晖大桥', shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 16:40:38', triggerPos: '主通航孔南侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
-  { id: 9, index: 9, area: '宁波市海曙区', facName: '灵桥', shipNo: '浙海货067', shipName: '商贸七号', passTime: '2026-06-07 08:20:15', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', doneTime: '/', handler: '/' },
   { id: 10, index: 10, area: '宁波市海曙区', facName: '灵桥', shipNo: '浙海客010', shipName: '观光八号', passTime: '2026-06-07 10:35:42', triggerPos: '辅通航孔东侧', status: '超高', disposalStatus: '已处置', disposalContent: '已劝返', doneTime: '2026-06-07 11:00', handler: '王五' },
 ])
 const filteredCollisionList = computed(() => {
