@@ -367,8 +367,8 @@
               <!-- 安全评估 -->
               <div class="hazard-module-title">安全评估</div>
               <div class="stat-grid">
-                <div class="stat-block"><div class="stat-label">应评单元数</div><div class="stat-value blue">3,908<span class="stat-unit"> 个</span></div></div>
-                <div class="stat-block"><div class="stat-label">已评单元数</div><div class="stat-value green">3,878<span class="stat-unit"> 个</span></div></div>
+                <div class="stat-block"><div class="stat-label">应评数</div><div class="stat-value blue">3,908</div></div>
+                <div class="stat-block"><div class="stat-label">已评数</div><div class="stat-value green">3,878</div></div>
                 <div class="stat-block"><div class="stat-label">重要风险源</div><div class="stat-value orange">128<span class="stat-unit"> 处</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中重大隐患数</div><div class="stat-value red">15<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中隐患数</div><div class="stat-value yellow">33<span class="stat-unit"> 个</span></div></div>
@@ -402,8 +402,8 @@
               <!-- 安全评估 -->
               <div class="hazard-module-title">安全评估</div>
               <div class="stat-grid">
-                <div class="stat-block"><div class="stat-label">应评单元数</div><div class="stat-value blue">1,256<span class="stat-unit"> 个</span></div></div>
-                <div class="stat-block"><div class="stat-label">已评单元数</div><div class="stat-value green">1,198<span class="stat-unit"> 个</span></div></div>
+                <div class="stat-block"><div class="stat-label">应评数</div><div class="stat-value blue">1,256</div></div>
+                <div class="stat-block"><div class="stat-label">已评数</div><div class="stat-value green">1,198</div></div>
                 <div class="stat-block"><div class="stat-label">重要风险源</div><div class="stat-value orange">86<span class="stat-unit"> 处</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中重大隐患数</div><div class="stat-value red">8<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中隐患数</div><div class="stat-value yellow">22<span class="stat-unit"> 个</span></div></div>
@@ -437,8 +437,8 @@
               <!-- 安全评估 -->
               <div class="hazard-module-title">安全评估</div>
               <div class="stat-grid">
-                <div class="stat-block"><div class="stat-label">应评单元数</div><div class="stat-value blue">436<span class="stat-unit"> 个</span></div></div>
-                <div class="stat-block"><div class="stat-label">已评单元数</div><div class="stat-value green">418<span class="stat-unit"> 个</span></div></div>
+                <div class="stat-block"><div class="stat-label">应评数</div><div class="stat-value blue">436</div></div>
+                <div class="stat-block"><div class="stat-label">已评数</div><div class="stat-value green">418</div></div>
                 <div class="stat-block"><div class="stat-label">重要风险源</div><div class="stat-value orange">42<span class="stat-unit"> 处</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中重大隐患数</div><div class="stat-value red">5<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中隐患数</div><div class="stat-value yellow">12<span class="stat-unit"> 个</span></div></div>
@@ -1670,12 +1670,12 @@
                    :style="{ left: assessTooltipX + 'px', top: assessTooltipY + 'px', position: 'fixed' }">
                 <button class="tooltip-close-btn" @click="hideAssessTooltip">×</button>
                 <div class="tooltip-item-box evaluated-box">
-                  <div class="item-label">已评单元数</div>
+                  <div class="item-label">已评数</div>
                   <div class="item-value">{{ currentAssessTooltipData?.evaluated || 0 }}</div>
                   <div class="item-bar evaluated-bar"></div>
                 </div>
                 <div class="tooltip-item-box total-box">
-                  <div class="item-label">应评单元数</div>
+                  <div class="item-label">应评数</div>
                   <div class="item-value">{{ currentAssessTooltipData?.total || 0 }}</div>
                   <div class="item-bar total-bar"></div>
                 </div>
@@ -1684,11 +1684,11 @@
               <div class="bar-legend">
                 <div class="legend-item">
                   <span class="legend-color legend-assess-evaluated"></span>
-                  <span class="legend-text">已评单元数（个）</span>
+                  <span class="legend-text">已评数（个）</span>
                 </div>
                 <div class="legend-item">
                   <span class="legend-color legend-assess-total"></span>
-                  <span class="legend-text">应评单元数（个）</span>
+                  <span class="legend-text">应评数（个）</span>
                 </div>
               </div>
             </div>
@@ -1750,12 +1750,12 @@
             <a-button type="link" size="small" class="detail-btn" @click.stop="openAssessmentDetailModal">详情 &gt;</a-button>
           </div>
           <div class="hazard-section">
-            <div class="hazard-sub-title">应评单元数</div>
-            <div class="stat-value blue">3,908<span class="stat-unit"> 个</span></div>
+            <div class="hazard-sub-title">应评数</div>
+            <div class="stat-value blue">3,908</div>
           </div>
           <div class="hazard-section">
-            <div class="hazard-sub-title">已评单元数</div>
-            <div class="stat-value green">3,878<span class="stat-unit"> 个</span></div>
+            <div class="hazard-sub-title">已评数</div>
+            <div class="stat-value green">3,878</div>
           </div>
           <div class="hazard-section">
             <div class="hazard-sub-title">评估覆盖率</div>
@@ -2877,14 +2877,13 @@
             <div ref="projectMapRef" class="amap-container" style="height: calc(100% - 80px); margin-top: 8px;"></div>
             <!-- 项目点位图例 -->
             <div class="project-map-legend">
-              <div class="legend-title">项目点位</div>
               <div class="legend-items">
-                <div class="legend-item"><span class="legend-dot road-ops"></span>道路运维项目</div>
-                <div class="legend-item"><span class="legend-dot bridge-ops"></span>桥梁运维项目</div>
-                <div class="legend-item"><span class="legend-dot tunnel-ops"></span>隧道运维项目</div>
-                <div class="legend-item"><span class="legend-dot road-new"></span>道路新建项目</div>
-                <div class="legend-item"><span class="legend-dot bridge-new"></span>桥梁新建项目</div>
-                <div class="legend-item"><span class="legend-dot tunnel-new"></span>隧道新建项目</div>
+                <div class="legend-item"><span class="legend-line road-ops"></span>道路运维项目</div>
+                <div class="legend-item"><span class="legend-line bridge-ops"></span>桥梁运维项目</div>
+                <div class="legend-item"><span class="legend-line tunnel-ops"></span>隧道运维项目</div>
+                <div class="legend-item"><span class="legend-line road-new"></span>道路新建项目</div>
+                <div class="legend-item"><span class="legend-line bridge-new"></span>桥梁新建项目</div>
+                <div class="legend-item"><span class="legend-line tunnel-new"></span>隧道新建项目</div>
               </div>
             </div>
         </template>
@@ -5410,15 +5409,60 @@
       width="1200px"
       :footer="null"
       class="dark-modal assessment-detail-modal">
+      <div class="modal-filter-bar assessment-filter-bar">
+        <a-form layout="inline" :model="assessmentDetailFilters" style="margin-bottom: 12px;">
+          <a-form-item label="归属地区" :label-style="{ color: '#fff' }">
+            <a-select v-model:value="assessmentDetailFilters.region" placeholder="请选择" allow-clear style="width: 160px" :dropdown-class-name="'assessment-dark-dropdown'">
+              <a-select-option v-for="r in assessmentRegionOptions" :key="r" :value="r">{{ r }}</a-select-option>
+            </a-select>
+          </a-form-item>
+          <a-form-item label="年份" :label-style="{ color: '#fff' }">
+            <a-select v-model:value="assessmentDetailFilters.year" placeholder="请选择" allow-clear style="width: 120px" :dropdown-class-name="'assessment-dark-dropdown'">
+              <a-select-option v-for="y in assessmentYearOptions" :key="y" :value="y">{{ y }}</a-select-option>
+            </a-select>
+          </a-form-item>
+          <a-form-item label="技术安评机构名称" :label-style="{ color: '#fff' }">
+            <a-select v-model:value="assessmentDetailFilters.unitName" placeholder="请选择" allow-clear style="width: 220px" :dropdown-class-name="'assessment-dark-dropdown'">
+              <a-select-option v-for="u in assessmentUnitOptions" :key="u" :value="u">{{ u }}</a-select-option>
+            </a-select>
+          </a-form-item>
+          <a-form-item>
+            <a-space>
+              <a-button @click="resetAssessmentDetailFilters">重置</a-button>
+              <a-button type="primary" @click="handleAssessmentDetailSearch">搜索</a-button>
+            </a-space>
+          </a-form-item>
+        </a-form>
+      </div>
+      <div class="assessment-stat-row">
+        <div class="assessment-stat-item">
+          <span class="assessment-stat-label">应评数</span>
+          <span class="assessment-stat-value blue">3,908</span>
+        </div>
+        <div class="assessment-stat-item">
+          <span class="assessment-stat-label">已评数</span>
+          <span class="assessment-stat-value green">3,878</span>
+        </div>
+        <div class="assessment-stat-item">
+          <span class="assessment-stat-label">评估覆盖率</span>
+          <span class="assessment-stat-value cyan">99.2%</span>
+        </div>
+      </div>
       <a-table 
         :columns="assessmentDetailColumns" 
-        :data-source="assessmentDetailData"
+        :data-source="filteredAssessmentDetailData"
         :pagination="{ pageSize: 10, showTotal: (t: number) => `共${t}条` }"
         size="small"
         bordered>
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'region'">
             <span>{{ record.region }}</span>
+          </template>
+          <template v-if="column.key === 'year'">
+            <span>{{ record.year }}</span>
+          </template>
+          <template v-if="column.key === 'entrustUnit'">
+            <span>{{ record.entrustUnit }}</span>
           </template>
           <template v-if="column.key === 'unitName'">
             <span>{{ record.unitName }}</span>
@@ -5440,6 +5484,13 @@
           </template>
           <template v-if="column.key === 'rectifiedHazards'">
             <span class="text-green">{{ record.rectifiedHazards }}</span>
+          </template>
+          <template v-if="column.key === 'action'">
+            <span class="action-links">
+              <a class="action-link">查看</a>
+              <span class="action-divider">|</span>
+              <a class="action-link">下载</a>
+            </span>
           </template>
         </template>
       </a-table>
@@ -6419,6 +6470,7 @@
       <div class="project-detail-content">
         <!-- 基本信息 -->
         <div class="detail-section">
+          <h4 class="section-title">基本信息</h4>
           <div class="detail-row">
             <div class="detail-field"><span class="field-label">项目名称：</span><span class="field-value">{{ currentProjectDetail?.name }}</span></div>
             <div class="detail-field"><span class="field-label">归属地区：</span><span class="field-value">{{ currentProjectDetail?.region }}</span></div>
@@ -6444,6 +6496,14 @@
             <div class="detail-field"><span class="field-label">计划完工时间：</span><span class="field-value">2024-12-31</span></div>
           </div>
           <div class="detail-row">
+            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2024-03-15</span></div>
+            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">开工报告.pdf</span></div>
+            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          </div>
+          <div class="detail-row">
             <div class="detail-field"><span class="field-label">关联设施：</span><span class="field-value link">文一路</span></div>
           </div>
         </div>
@@ -6455,6 +6515,7 @@
             <table class="detail-table">
               <thead>
                 <tr>
+                  <th style="width: 40px;"></th>
                   <th>道路名称</th>
                   <th>需改造长度(m)</th>
                   <th>已改造长度(m)</th>
@@ -6466,6 +6527,9 @@
               </thead>
               <tbody>
                 <tr>
+                  <td class="expand-cell" @click="progressExpanded = !progressExpanded">
+                    <span class="expand-toggle">{{ progressExpanded ? '−' : '+' }}</span>
+                  </td>
                   <td>文一路</td>
                   <td>1800</td>
                   <td>1200</td>
@@ -6477,18 +6541,53 @@
               </tbody>
             </table>
           </div>
-        </div>
 
-        <!-- 实际开完工信息 -->
-        <div class="detail-section">
-          <h4 class="section-title">实际开完工信息</h4>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2024-03-15</span></div>
-            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
-          </div>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">开工报告.pdf</span></div>
-            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          <!-- 展开的年份明细 -->
+          <div v-if="progressExpanded" class="progress-sub-table">
+            <div class="progress-table-wrapper">
+              <table class="detail-table">
+                <thead>
+                  <tr>
+                    <th>年份</th>
+                    <th>需改造长度(m)</th>
+                    <th>已改造长度(m)</th>
+                    <th>形象进度</th>
+                    <th>状态描述</th>
+                    <th>计划投资额(万元)</th>
+                    <th>累计完成投资(万元)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2024</td>
+                    <td>1800</td>
+                    <td>200</td>
+                    <td>16.67</td>
+                    <td>施工中</td>
+                    <td>1000</td>
+                    <td>1000</td>
+                  </tr>
+                  <tr>
+                    <td>2025</td>
+                    <td>0</td>
+                    <td>200</td>
+                    <td>16.67</td>
+                    <td>施工中</td>
+                    <td>1000</td>
+                    <td>1000</td>
+                  </tr>
+                  <tr>
+                    <td>2026</td>
+                    <td>0</td>
+                    <td>800</td>
+                    <td>66.66</td>
+                    <td>已完工</td>
+                    <td>3000</td>
+                    <td>3000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -6499,6 +6598,7 @@
       <div class="project-detail-content">
         <!-- 基本信息 -->
         <div class="detail-section">
+          <h4 class="section-title">基本信息</h4>
           <div class="detail-row">
             <div class="detail-field"><span class="field-label">项目名称：</span><span class="field-value">{{ currentProjectDetail?.name }}</span></div>
             <div class="detail-field"><span class="field-label">归属地区：</span><span class="field-value">{{ currentProjectDetail?.region }}</span></div>
@@ -6524,6 +6624,14 @@
             <div class="detail-field"><span class="field-label">计划完工时间：</span><span class="field-value">2025-04-30</span></div>
           </div>
           <div class="detail-row">
+            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2024-05-15</span></div>
+            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">施工方案.pdf</span></div>
+            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          </div>
+          <div class="detail-row">
             <div class="detail-field"><span class="field-label">关联设施：</span><span class="field-value link">秋石高架桥</span></div>
           </div>
         </div>
@@ -6535,6 +6643,7 @@
             <table class="detail-table">
               <thead>
                 <tr>
+                  <th style="width: 40px;"></th>
                   <th>桥梁名称</th>
                   <th>形象进度</th>
                   <th>状态描述</th>
@@ -6544,27 +6653,57 @@
               </thead>
               <tbody>
                 <tr>
+                  <td class="expand-cell" @click="progressExpanded = !progressExpanded">
+                    <span class="expand-toggle">{{ progressExpanded ? '−' : '+' }}</span>
+                  </td>
                   <td>秋石高架桥</td>
-                  <td>如：66.7%</td>
-                  <td>请输入状态描述</td>
-                  <td>0</td>
-                  <td>0</td>
+                  <td>66.7%</td>
+                  <td>施工中</td>
+                  <td>5000</td>
+                  <td>3500</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
 
-        <!-- 实际开完工信息 -->
-        <div class="detail-section">
-          <h4 class="section-title">实际开完工信息</h4>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2024-05-15</span></div>
-            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
-          </div>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">施工方案.pdf</span></div>
-            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          <!-- 展开的年份明细 -->
+          <div v-if="progressExpanded" class="progress-sub-table">
+            <div class="progress-table-wrapper">
+              <table class="detail-table">
+                <thead>
+                  <tr>
+                    <th>年份</th>
+                    <th>形象进度</th>
+                    <th>状态描述</th>
+                    <th>计划投资额(万元)</th>
+                    <th>累计完成投资(万元)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2024</td>
+                    <td>16.67</td>
+                    <td>施工中</td>
+                    <td>1000</td>
+                    <td>1000</td>
+                  </tr>
+                  <tr>
+                    <td>2025</td>
+                    <td>16.67</td>
+                    <td>施工中</td>
+                    <td>1000</td>
+                    <td>1000</td>
+                  </tr>
+                  <tr>
+                    <td>2026</td>
+                    <td>66.66</td>
+                    <td>已完工</td>
+                    <td>3000</td>
+                    <td>3000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -6575,6 +6714,7 @@
       <div class="project-detail-content">
         <!-- 基本信息 -->
         <div class="detail-section">
+          <h4 class="section-title">基本信息</h4>
           <div class="detail-row">
             <div class="detail-field"><span class="field-label">项目名称：</span><span class="field-value">{{ currentProjectDetail?.name }}</span></div>
             <div class="detail-field"><span class="field-label">归属地区：</span><span class="field-value">{{ currentProjectDetail?.region }}</span></div>
@@ -6600,6 +6740,14 @@
             <div class="detail-field"><span class="field-label">计划完工时间：</span><span class="field-value">2025-05-31</span></div>
           </div>
           <div class="detail-row">
+            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2024-06-10</span></div>
+            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">安全评估报告.pdf</span></div>
+            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          </div>
+          <div class="detail-row">
             <div class="detail-field"><span class="field-label">关联设施：</span><span class="field-value link">萧山机场隧道</span></div>
           </div>
         </div>
@@ -6611,6 +6759,7 @@
             <table class="detail-table">
               <thead>
                 <tr>
+                  <th style="width: 40px;"></th>
                   <th>隧道名称</th>
                   <th>形象进度</th>
                   <th>状态描述</th>
@@ -6620,27 +6769,57 @@
               </thead>
               <tbody>
                 <tr>
+                  <td class="expand-cell" @click="progressExpanded = !progressExpanded">
+                    <span class="expand-toggle">{{ progressExpanded ? '−' : '+' }}</span>
+                  </td>
                   <td>萧山机场隧道</td>
-                  <td>如：66.7%</td>
-                  <td>请输入状态描述</td>
-                  <td>0</td>
-                  <td>0</td>
+                  <td>66.7%</td>
+                  <td>施工中</td>
+                  <td>5000</td>
+                  <td>3500</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
 
-        <!-- 实际开完工信息 -->
-        <div class="detail-section">
-          <h4 class="section-title">实际开完工信息</h4>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2024-06-10</span></div>
-            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
-          </div>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">安全评估报告.pdf</span></div>
-            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          <!-- 展开的年份明细 -->
+          <div v-if="progressExpanded" class="progress-sub-table">
+            <div class="progress-table-wrapper">
+              <table class="detail-table">
+                <thead>
+                  <tr>
+                    <th>年份</th>
+                    <th>形象进度</th>
+                    <th>状态描述</th>
+                    <th>计划投资额(万元)</th>
+                    <th>累计完成投资(万元)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2024</td>
+                    <td>16.67</td>
+                    <td>施工中</td>
+                    <td>1000</td>
+                    <td>1000</td>
+                  </tr>
+                  <tr>
+                    <td>2025</td>
+                    <td>16.67</td>
+                    <td>施工中</td>
+                    <td>1000</td>
+                    <td>1000</td>
+                  </tr>
+                  <tr>
+                    <td>2026</td>
+                    <td>66.66</td>
+                    <td>已完工</td>
+                    <td>3000</td>
+                    <td>3000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -6651,6 +6830,7 @@
       <div class="project-detail-content">
         <!-- 基本信息 -->
         <div class="detail-section">
+          <h4 class="section-title">基本信息</h4>
           <div class="detail-row">
             <div class="detail-field"><span class="field-label">项目名称：</span><span class="field-value">{{ currentProjectDetail?.name }}</span></div>
             <div class="detail-field"><span class="field-label">归属地区：</span><span class="field-value">{{ currentProjectDetail?.region }}</span></div>
@@ -6676,6 +6856,14 @@
             <div class="detail-field"><span class="field-label">计划完工时间：</span><span class="field-value">2025-02-28</span></div>
           </div>
           <div class="detail-row">
+            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2024-03-10</span></div>
+            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">施工许可证.pdf</span></div>
+            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          </div>
+          <div class="detail-row">
             <div class="detail-field"><span class="field-label">关联设施：</span><span class="field-value link">文一路延伸段、钱江新城道路</span></div>
           </div>
         </div>
@@ -6687,8 +6875,8 @@
             <table class="detail-table">
               <thead>
                 <tr>
+                  <th style="width: 40px;"></th>
                   <th>道路名称</th>
-                  <th>道路长度(m)</th>
                   <th>目标建设长度(m)</th>
                   <th>已建设长度(m)</th>
                   <th>形象进度</th>
@@ -6699,30 +6887,67 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>文一路延伸段</td>
-                  <td>6500</td>
-                  <td>6500</td>
-                  <td>0</td>
-                  <td>如：6...</td>
-                  <td>请输入状...</td>
-                  <td>0</td>
-                  <td>0</td>
+                  <td class="expand-cell" @click="progressExpanded = !progressExpanded">
+                    <span class="expand-toggle">{{ progressExpanded ? '−' : '+' }}</span>
+                  </td>
+                  <td>文一路</td>
+                  <td><input class="editable-input" value="1800" /></td>
+                  <td>1200</td>
+                  <td><input class="editable-input" value="66.7%" /></td>
+                  <td><input class="editable-input" value="施工中" /></td>
+                  <td><input class="editable-input" value="5000" /></td>
+                  <td>5000</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
-
-        <!-- 实际开完工信息 -->
-        <div class="detail-section">
-          <h4 class="section-title">实际开完工信息</h4>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2024-03-10</span></div>
-            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
-          </div>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">施工许可证.pdf</span></div>
-            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          
+          <!-- 展开的年份明细 -->
+          <div v-if="progressExpanded" class="progress-sub-table">
+            <div class="progress-table-wrapper">
+              <table class="detail-table">
+                <thead>
+                  <tr>
+                    <th>年份</th>
+                    <th>目标建设长度(m)</th>
+                    <th>已建设长度(m)</th>
+                    <th>形象进度</th>
+                    <th>状态描述</th>
+                    <th>计划投资额(万元)</th>
+                    <th>累计完成投资(万元)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2024</td>
+                    <td><input class="editable-input" value="1800" /></td>
+                    <td><input class="editable-input" value="200" /></td>
+                    <td><input class="editable-input" value="16.67" /></td>
+                    <td><input class="editable-input" value="施工中" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                  </tr>
+                  <tr>
+                    <td>2025</td>
+                    <td><input class="editable-input" value="0" /></td>
+                    <td><input class="editable-input" value="200" /></td>
+                    <td><input class="editable-input" value="16.67" /></td>
+                    <td><input class="editable-input" value="施工中" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                  </tr>
+                  <tr>
+                    <td>2026</td>
+                    <td><input class="editable-input" value="0" /></td>
+                    <td><input class="editable-input" value="800" /></td>
+                    <td><input class="editable-input" value="66.66" /></td>
+                    <td><input class="editable-input" value="已完工" /></td>
+                    <td><input class="editable-input" value="3000" /></td>
+                    <td><input class="editable-input" value="3000" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -6733,6 +6958,7 @@
       <div class="project-detail-content">
         <!-- 基本信息 -->
         <div class="detail-section">
+          <h4 class="section-title">基本信息</h4>
           <div class="detail-row">
             <div class="detail-field"><span class="field-label">项目名称：</span><span class="field-value">{{ currentProjectDetail?.name }}</span></div>
             <div class="detail-field"><span class="field-label">归属地区：</span><span class="field-value">{{ currentProjectDetail?.region }}</span></div>
@@ -6758,6 +6984,14 @@
             <div class="detail-field"><span class="field-label">计划完工时间：</span><span class="field-value">2024-12-31</span></div>
           </div>
           <div class="detail-row">
+            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2023-01-15</span></div>
+            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">2024-11-30</span></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">开工报告.pdf</span></div>
+            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value link">竣工验收报告.pdf</span></div>
+          </div>
+          <div class="detail-row">
             <div class="detail-field"><span class="field-label">关联设施：</span><span class="field-value link">钱江新城大桥</span></div>
           </div>
         </div>
@@ -6769,6 +7003,7 @@
             <table class="detail-table">
               <thead>
                 <tr>
+                  <th style="width: 40px;"></th>
                   <th>桥梁名称</th>
                   <th>形象进度</th>
                   <th>状态描述</th>
@@ -6778,27 +7013,57 @@
               </thead>
               <tbody>
                 <tr>
+                  <td class="expand-cell" @click="progressExpanded = !progressExpanded">
+                    <span class="expand-toggle">{{ progressExpanded ? '−' : '+' }}</span>
+                  </td>
                   <td>钱江新城大桥</td>
-                  <td>如：66.7%</td>
-                  <td>请输入状态描述</td>
-                  <td>0</td>
-                  <td>0</td>
+                  <td><input class="editable-input" value="如：66.7%" /></td>
+                  <td><input class="editable-input" value="请输入状态描述" /></td>
+                  <td><input class="editable-input" value="0" /></td>
+                  <td><input class="editable-input" value="0" /></td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
-
-        <!-- 实际开完工信息 -->
-        <div class="detail-section">
-          <h4 class="section-title">实际开完工信息</h4>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">2023-01-15</span></div>
-            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">2024-11-30</span></div>
-          </div>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">开工报告.pdf</span></div>
-            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value link">竣工验收报告.pdf</span></div>
+          
+          <!-- 展开的年份明细 -->
+          <div v-if="progressExpanded" class="progress-sub-table">
+            <div class="progress-table-wrapper">
+              <table class="detail-table">
+                <thead>
+                  <tr>
+                    <th>年份</th>
+                    <th>形象进度</th>
+                    <th>状态描述</th>
+                    <th>计划投资额(万元)</th>
+                    <th>累计完成投资(万元)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2024</td>
+                    <td><input class="editable-input" value="16.67" /></td>
+                    <td><input class="editable-input" value="施工中" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                  </tr>
+                  <tr>
+                    <td>2025</td>
+                    <td><input class="editable-input" value="16.67" /></td>
+                    <td><input class="editable-input" value="施工中" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                  </tr>
+                  <tr>
+                    <td>2026</td>
+                    <td><input class="editable-input" value="66.66" /></td>
+                    <td><input class="editable-input" value="已完工" /></td>
+                    <td><input class="editable-input" value="3000" /></td>
+                    <td><input class="editable-input" value="3000" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -6809,6 +7074,7 @@
       <div class="project-detail-content">
         <!-- 基本信息 -->
         <div class="detail-section">
+          <h4 class="section-title">基本信息</h4>
           <div class="detail-row">
             <div class="detail-field"><span class="field-label">项目名称：</span><span class="field-value">{{ currentProjectDetail?.name }}</span></div>
             <div class="detail-field"><span class="field-label">归属地区：</span><span class="field-value">{{ currentProjectDetail?.region }}</span></div>
@@ -6834,6 +7100,14 @@
             <div class="detail-field"><span class="field-label">计划完工时间：</span><span class="field-value">2026-05-31</span></div>
           </div>
           <div class="detail-row">
+            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">请选择实际开工日期</span></div>
+            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">可行性研究.pdf</span></div>
+            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          </div>
+          <div class="detail-row">
             <div class="detail-field"><span class="field-label">关联设施：</span><span class="field-value link">萧山新建隧道</span></div>
           </div>
         </div>
@@ -6845,6 +7119,7 @@
             <table class="detail-table">
               <thead>
                 <tr>
+                  <th style="width: 40px;"></th>
                   <th>隧道名称</th>
                   <th>形象进度</th>
                   <th>状态描述</th>
@@ -6854,27 +7129,57 @@
               </thead>
               <tbody>
                 <tr>
+                  <td class="expand-cell" @click="progressExpanded = !progressExpanded">
+                    <span class="expand-toggle">{{ progressExpanded ? '−' : '+' }}</span>
+                  </td>
                   <td>萧山新建隧道</td>
-                  <td>如：66.7%</td>
-                  <td>请输入状态描述</td>
-                  <td>0</td>
-                  <td>0</td>
+                  <td><input class="editable-input" value="如：66.7%" /></td>
+                  <td><input class="editable-input" value="请输入状态描述" /></td>
+                  <td><input class="editable-input" value="0" /></td>
+                  <td><input class="editable-input" value="0" /></td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
-
-        <!-- 实际开完工信息 -->
-        <div class="detail-section">
-          <h4 class="section-title">实际开完工信息</h4>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">实际开工时间：</span><span class="field-value">请选择实际开工日期</span></div>
-            <div class="detail-field"><span class="field-label">实际完工时间：</span><span class="field-value">选填</span></div>
-          </div>
-          <div class="detail-row">
-            <div class="detail-field"><span class="field-label">开工相关附件：</span><span class="field-value link">可行性研究.pdf</span></div>
-            <div class="detail-field"><span class="field-label">完工相关附件：</span><span class="field-value">无附件</span></div>
+          
+          <!-- 展开的年份明细 -->
+          <div v-if="progressExpanded" class="progress-sub-table">
+            <div class="progress-table-wrapper">
+              <table class="detail-table">
+                <thead>
+                  <tr>
+                    <th>年份</th>
+                    <th>形象进度</th>
+                    <th>状态描述</th>
+                    <th>计划投资额(万元)</th>
+                    <th>累计完成投资(万元)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2024</td>
+                    <td><input class="editable-input" value="16.67" /></td>
+                    <td><input class="editable-input" value="施工中" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                  </tr>
+                  <tr>
+                    <td>2025</td>
+                    <td><input class="editable-input" value="16.67" /></td>
+                    <td><input class="editable-input" value="施工中" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                    <td><input class="editable-input" value="1000" /></td>
+                  </tr>
+                  <tr>
+                    <td>2026</td>
+                    <td><input class="editable-input" value="66.66" /></td>
+                    <td><input class="editable-input" value="已完工" /></td>
+                    <td><input class="editable-input" value="3000" /></td>
+                    <td><input class="editable-input" value="3000" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -9493,26 +9798,26 @@ function toggleProjectView() {
 
 // 项目管理页面 - 运维项目列表数据
 const opsProjectList = ref([
-  { id: 1, region: '杭州市', name: '文一路改造工程', type: '道路运维', status: '已开工', lng: 120.1538, lat: 30.2741 },
-  { id: 2, region: '杭州市', name: '秋石高架桥加固工程', type: '桥梁运维', status: '前期', lng: 120.1695, lat: 30.2865 },
-  { id: 3, region: '宁波市', name: '中山路快速化改造', type: '道路运维', status: '已完工', lng: 121.5440, lat: 29.8683 },
-  { id: 4, region: '温州市', name: '瓯江大桥维修工程', type: '桥梁运维', status: '已开工', lng: 120.6994, lat: 28.0006 },
-  { id: 5, region: '绍兴市', name: '萧山机场隧道修缮工程', type: '隧道运维', status: '前期', lng: 120.5822, lat: 30.2285 },
-  { id: 6, region: '湖州市', name: '杭宁高速路面养护', type: '道路运维', status: '已完工', lng: 120.0933, lat: 30.8946 },
-  { id: 7, region: '嘉兴市', name: '钱江三桥加固', type: '桥梁运维', status: '已开工', lng: 120.7555, lat: 30.7467 },
-  { id: 8, region: '金华市', name: '义乌隧道维护', type: '隧道运维', status: '前期', lng: 120.0759, lat: 29.3089 },
+  { id: 1, region: '杭州市', name: '文一路改造工程', type: '道路运维', status: '已开工', lng: 120.1538, lat: 30.2741, path: [[120.1438, 30.2641], [120.1538, 30.2741], [120.1638, 30.2841]] },
+  { id: 2, region: '杭州市', name: '秋石高架桥加固工程', type: '桥梁运维', status: '前期', lng: 120.1695, lat: 30.2865, path: [[120.1595, 30.2765], [120.1695, 30.2865], [120.1795, 30.2965]] },
+  { id: 3, region: '宁波市', name: '中山路快速化改造', type: '道路运维', status: '已完工', lng: 121.5440, lat: 29.8683, path: [[121.5340, 29.8583], [121.5440, 29.8683], [121.5540, 29.8783]] },
+  { id: 4, region: '温州市', name: '江大桥维修工程', type: '桥梁运维', status: '已开工', lng: 120.6994, lat: 28.0006, path: [[120.6894, 27.9906], [120.6994, 28.0006], [120.7094, 28.0106]] },
+  { id: 5, region: '绍兴市', name: '萧山机场隧道修缮工程', type: '隧道运维', status: '前期', lng: 120.5822, lat: 30.2285, path: [[120.5722, 30.2185], [120.5822, 30.2285], [120.5922, 30.2385]] },
+  { id: 6, region: '湖州市', name: '杭宁高速路面养护', type: '道路运维', status: '已完工', lng: 120.0933, lat: 30.8946, path: [[120.0833, 30.8846], [120.0933, 30.8946], [120.1033, 30.9046]] },
+  { id: 7, region: '嘉兴市', name: '钱江三桥加固', type: '桥梁运维', status: '已开工', lng: 120.7555, lat: 30.7467, path: [[120.7455, 30.7367], [120.7555, 30.7467], [120.7655, 30.7567]] },
+  { id: 8, region: '金华市', name: '义乌隧道维护', type: '隧道运维', status: '前期', lng: 120.0759, lat: 29.3089, path: [[120.0659, 29.2989], [120.0759, 29.3089], [120.0859, 29.3189]] },
 ])
 
 // 项目管理页面 - 新建项目列表数据
 const newProjectList = ref([
-  { id: 1, region: '杭州市', name: '文一路延伸工程', type: '道路新建', status: '已开工', lng: 120.1420, lat: 30.2680 },
-  { id: 2, region: '杭州市', name: '秋石高架桥新建工程', type: '桥梁新建', status: '已完工', lng: 120.1750, lat: 30.2920 },
-  { id: 3, region: '宁波市', name: '环城南路快速路', type: '道路新建', status: '前期', lng: 121.5580, lat: 29.8520 },
-  { id: 4, region: '温州市', name: '瓯江新城大桥', type: '桥梁新建', status: '已开工', lng: 120.7150, lat: 28.0180 },
-  { id: 5, region: '绍兴市', name: '萧山新建隧道', type: '隧道新建', status: '前期', lng: 120.5980, lat: 30.2450 },
-  { id: 6, region: '湖州市', name: '湖杭高速连接线', type: '道路新建', status: '已完工', lng: 120.1080, lat: 30.9120 },
-  { id: 7, region: '嘉兴市', name: '钱江新城大桥', type: '桥梁新建', status: '已开工', lng: 120.7720, lat: 30.7620 },
-  { id: 8, region: '金华市', name: '金义东市域铁路隧道', type: '隧道新建', status: '前期', lng: 120.0920, lat: 29.3250 },
+  { id: 1, region: '杭州市', name: '文一路延伸工程', type: '道路新建', status: '已开工', lng: 120.1420, lat: 30.2680, path: [[120.1320, 30.2580], [120.1420, 30.2680], [120.1520, 30.2780]] },
+  { id: 2, region: '杭州市', name: '秋石高架桥新建工程', type: '桥梁新建', status: '已完工', lng: 120.1750, lat: 30.2920, path: [[120.1650, 30.2820], [120.1750, 30.2920], [120.1850, 30.3020]] },
+  { id: 3, region: '宁波市', name: '环城南路快速路', type: '道路新建', status: '前期', lng: 121.5580, lat: 29.8520, path: [[121.5480, 29.8420], [121.5580, 29.8520], [121.5680, 29.8620]] },
+  { id: 4, region: '温州市', name: '瓯江新城大桥', type: '桥梁新建', status: '已开工', lng: 120.7150, lat: 28.0180, path: [[120.7050, 28.0080], [120.7150, 28.0180], [120.7250, 28.0280]] },
+  { id: 5, region: '绍兴市', name: '萧山新建隧道', type: '隧道新建', status: '前期', lng: 120.5980, lat: 30.2450, path: [[120.5880, 30.2350], [120.5980, 30.2450], [120.6080, 30.2550]] },
+  { id: 6, region: '湖州市', name: '湖杭高速连接线', type: '道路新建', status: '已完工', lng: 120.1080, lat: 30.9120, path: [[120.0980, 30.9020], [120.1080, 30.9120], [120.1180, 30.9220]] },
+  { id: 7, region: '嘉兴市', name: '钱江新城大桥', type: '桥梁新建', status: '已开工', lng: 120.7720, lat: 30.7620, path: [[120.7620, 30.7520], [120.7720, 30.7620], [120.7820, 30.7720]] },
+  { id: 8, region: '金华市', name: '金义东市域铁路隧道', type: '隧道新建', status: '前期', lng: 120.0920, lat: 29.3250, path: [[120.0820, 29.3150], [120.0920, 29.3250], [120.1020, 30.3350]] },
 ])
 
 // 项目管理页面 - 运维项目统计
@@ -9551,6 +9856,7 @@ const showNewRoadDetail = ref(false)
 const showNewBridgeDetail = ref(false)
 const showNewTunnelDetail = ref(false)
 const currentProjectDetail = ref<any>(null)
+const progressExpanded = ref(true) // 进度信息默认展开
 
 // 查看运维项目详情
 function viewOpsProjectDetail(item: any) {
@@ -10436,35 +10742,75 @@ const assessmentDetailData = ref<any[]>([])
 // 安全评估详情表格列定义
 const assessmentDetailColumns = [
   { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
-  { title: '评估单元名称', dataIndex: 'unitName', key: 'unitName', width: 180 },
+  { title: '年份', dataIndex: 'year', key: 'year', width: 90 },
+  { title: '委托单位名称', dataIndex: 'entrustUnit', key: 'entrustUnit', width: 200 },
+  { title: '技术安评机构名称', dataIndex: 'unitName', key: 'unitName', width: 200 },
   { title: '隐患总数', dataIndex: 'totalHazards', key: 'totalHazards', width: 100 },
   { title: '一般隐患数', dataIndex: 'generalHazards', key: 'generalHazards', width: 100 },
   { title: '较大隐患数', dataIndex: 'largerHazards', key: 'largerHazards', width: 100 },
   { title: '重大隐患数', dataIndex: 'majorHazards', key: 'majorHazards', width: 100 },
   { title: '整改中重大隐患数', dataIndex: 'rectifyingMajorHazards', key: 'rectifyingMajorHazards', width: 140 },
   { title: '已整改隐患数', dataIndex: 'rectifiedHazards', key: 'rectifiedHazards', width: 120 },
+  { title: '操作', key: 'action', width: 110, fixed: 'right' as const },
 ]
 
 // 打开安全评估详情弹窗
 function openAssessmentDetailModal() {
   // 模拟数据：生成安全评估详情列表
   const mockAssessmentData = [
-    { region: '杭州市', unitName: '杭州湾跨海大桥', totalHazards: 6, generalHazards: 4, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 5 },
-    { region: '温州市', unitName: '温州瓯江大桥', totalHazards: 7, generalHazards: 5, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 5 },
-    { region: '湖州市', unitName: '湖州南浔古镇桥梁群', totalHazards: 5, generalHazards: 4, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 4 },
-    { region: '舟山市', unitName: '舟山朱家尖大桥', totalHazards: 3, generalHazards: 2, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 2 },
-    { region: '宁波市', unitName: '宁波甬江大桥', totalHazards: 4, generalHazards: 3, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 3 },
-    { region: '嘉兴市', unitName: '嘉兴南湖大桥', totalHazards: 3, generalHazards: 2, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 2 },
-    { region: '绍兴市', unitName: '绍兴迎恩门大桥', totalHazards: 5, generalHazards: 3, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 4 },
-    { region: '金华市', unitName: '金华婺江大桥', totalHazards: 4, generalHazards: 3, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 3 },
-    { region: '衢州市', unitName: '衢州信安湖大桥', totalHazards: 6, generalHazards: 4, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 0, rectifiedHazards: 5 },
-    { region: '台州市', unitName: '台州椒江大桥', totalHazards: 5, generalHazards: 4, largerHazards: 0, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 4 },
-    { region: '丽水市', unitName: '丽水南明湖大桥', totalHazards: 7, generalHazards: 5, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 0, rectifiedHazards: 5 },
-    { region: '宁波市', unitName: '宁波象山港大桥', totalHazards: 8, generalHazards: 5, largerHazards: 2, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 6 },
+    { region: '杭州市', year: 2023, entrustUnit: '杭州市市政设施管理中心', unitName: '杭州市城乡建设设计院股份有限公司', totalHazards: 6, generalHazards: 4, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 5 },
+    { region: '温州市', year: 2023, entrustUnit: '温州市市政设施管理中心', unitName: '温州市建筑设计研究院有限公司', totalHazards: 7, generalHazards: 5, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 5 },
+    { region: '湖州市', year: 2023, entrustUnit: '湖州市市政设施管理中心', unitName: '湖州市规划设计研究院有限公司', totalHazards: 5, generalHazards: 4, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 4 },
+    { region: '舟山市', year: 2024, entrustUnit: '舟山市市政设施管理中心', unitName: '舟山市建筑设计有限公司', totalHazards: 3, generalHazards: 2, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 2 },
+    { region: '宁波市', year: 2024, entrustUnit: '宁波市市政设施管理中心', unitName: '宁波市城建设计研究院有限公司', totalHazards: 4, generalHazards: 3, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 3 },
+    { region: '嘉兴市', year: 2024, entrustUnit: '嘉兴市市政设施管理中心', unitName: '嘉兴市建筑设计研究院有限公司', totalHazards: 3, generalHazards: 2, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 2 },
+    { region: '绍兴市', year: 2024, entrustUnit: '绍兴市市政设施管理中心', unitName: '绍兴市建筑设计研究院有限公司', totalHazards: 5, generalHazards: 3, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 4 },
+    { region: '金华市', year: 2025, entrustUnit: '金华市市政设施管理中心', unitName: '金华市市政设计院有限公司', totalHazards: 4, generalHazards: 3, largerHazards: 1, majorHazards: 0, rectifyingMajorHazards: 0, rectifiedHazards: 3 },
+    { region: '衢州市', year: 2025, entrustUnit: '衢州市市政设施管理中心', unitName: '衢州市规划设计院有限公司', totalHazards: 6, generalHazards: 4, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 0, rectifiedHazards: 5 },
+    { region: '台州市', year: 2025, entrustUnit: '台州市市政设施管理中心', unitName: '台州市城乡规划设计研究院有限公司', totalHazards: 5, generalHazards: 4, largerHazards: 0, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 4 },
+    { region: '丽水市', year: 2025, entrustUnit: '丽水市市政设施管理中心', unitName: '丽水市城市建设设计院有限公司', totalHazards: 7, generalHazards: 5, largerHazards: 1, majorHazards: 1, rectifyingMajorHazards: 0, rectifiedHazards: 5 },
+    { region: '宁波市', year: 2023, entrustUnit: '宁波市市政设施管理中心', unitName: '宁波华东安全科技有限公司', totalHazards: 8, generalHazards: 5, largerHazards: 2, majorHazards: 1, rectifyingMajorHazards: 1, rectifiedHazards: 6 },
   ]
   assessmentDetailData.value = mockAssessmentData
+  assessmentDetailFilters.value = { region: undefined, year: undefined, unitName: undefined }
   showAssessmentDetailModalNew.value = true
 }
+
+// 安全评估详情弹窗筛选
+interface AssessmentDetailFilters {
+  region?: string
+  year?: number
+  unitName?: string
+}
+
+const assessmentDetailFilters = ref<AssessmentDetailFilters>({
+  region: undefined,
+  year: undefined,
+  unitName: undefined,
+})
+
+// 筛选选项（从数据去重生成）
+const assessmentRegionOptions = computed(() => Array.from(new Set(assessmentDetailData.value.map(item => item.region))) as string[])
+const assessmentYearOptions = computed(() => Array.from(new Set(assessmentDetailData.value.map(item => item.year))).sort((a: number, b: number) => b - a) as number[])
+const assessmentUnitOptions = computed(() => Array.from(new Set(assessmentDetailData.value.map(item => item.unitName))) as string[])
+
+function resetAssessmentDetailFilters() {
+  assessmentDetailFilters.value = { region: undefined, year: undefined, unitName: undefined }
+}
+
+function handleAssessmentDetailSearch() {
+  // 搜索逻辑由computed自动处理
+}
+
+// 过滤后的安全评估详情数据
+const filteredAssessmentDetailData = computed(() => {
+  return assessmentDetailData.value.filter(row => {
+    if (assessmentDetailFilters.value.region && row.region !== assessmentDetailFilters.value.region) return false
+    if (assessmentDetailFilters.value.year && row.year !== assessmentDetailFilters.value.year) return false
+    if (assessmentDetailFilters.value.unitName && row.unitName !== assessmentDetailFilters.value.unitName) return false
+    return true
+  })
+})
 
 // 道路详情弹窗
 const showRoadDetailModal = ref(false)
@@ -10828,37 +11174,37 @@ function addProjectMarkers() {
     projectMapOverlays = []
   }
   
-  // 定义不同项目类型的颜色和图标
-  const typeConfig: Record<string, { color: string; icon: string }> = {
-    '道路运维': { color: '#5b8ff9', icon: 'road' },
-    '桥梁运维': { color: '#5ad8a6', icon: 'bridge' },
-    '隧道运维': { color: '#f6bd16', icon: 'tunnel' },
-    '道路新建': { color: '#e86452', icon: 'road-new' },
-    '桥梁新建': { color: '#6dc8ec', icon: 'bridge-new' },
-    '隧道新建': { color: '#945fb9', icon: 'tunnel-new' },
+  // 定义不同项目类型的颜色
+  const typeConfig: Record<string, { color: string }> = {
+    '道路运维': { color: '#5b8ff9' },
+    '桥梁运维': { color: '#5ad8a6' },
+    '隧道运维': { color: '#f6bd16' },
+    '道路新建': { color: '#e86452' },
+    '桥梁新建': { color: '#6dc8ec' },
+    '隧道新建': { color: '#945fb9' },
   }
   
   // 合并所有项目数据
   const allProjects = [...opsProjectList.value, ...newProjectList.value]
   
   allProjects.forEach(project => {
-    if (!project.lng || !project.lat) return
+    if (!project.path || project.path.length < 2) return
     
-    const config = typeConfig[project.type] || { color: '#5b8ff9', icon: 'default' }
+    const config = typeConfig[project.type] || { color: '#5b8ff9' }
     
-    // 创建自定义标记内容
-    const markerContent = `<div class="project-marker" style="display:flex;align-items:center;gap:4px;pointer-events:none">
-      <div style="width:12px;height:12px;border-radius:50%;background:${config.color};box-shadow:0 0 10px ${config.color};border:2px solid #fff"></div>
-    </div>`
-    
-    const marker = new AMap.Marker({
-      position: [project.lng, project.lat],
-      content: markerContent,
-      offset: new AMap.Pixel(-6, -6),
+    // 创建折线
+    const polyline = new AMap.Polyline({
+      path: project.path.map((p: [number, number]) => new AMap.LngLat(p[0], p[1])),
+      strokeColor: config.color,
+      strokeWeight: 5,
+      strokeOpacity: 0.9,
+      lineJoin: 'round',
+      lineCap: 'round',
+      cursor: 'pointer',
     })
     
     // 点击事件：显示详情弹窗
-    marker.on('click', () => {
+    polyline.on('click', () => {
       if (project.type.includes('运维')) {
         viewOpsProjectDetail(project)
       } else {
@@ -10866,8 +11212,8 @@ function addProjectMarkers() {
       }
     })
     
-    projectMap.add(marker)
-    projectMapOverlays.push(marker)
+    projectMap.add(polyline)
+    projectMapOverlays.push(polyline)
   })
 }
 
@@ -13091,7 +13437,7 @@ function hidePatrolTooltip() {
   currentPatrolTooltipData.value = null
 }
 
-// 安全评估地图 - 各市应评单元数和已评单元数统计
+// 安全评估地图 - 各市应评数和已评数统计
 const cityAssessStats = computed(() => {
   const stats: Record<string, { total: number; evaluated: number }> = {}
   cities.forEach(city => {
@@ -18619,7 +18965,7 @@ watch(riskType, (val) => {
 </style>
 
 <!-- 全局深色弹窗样式（非scoped，用于覆盖Ant Design默认样式） -->
-<style>
+<style lang="scss">
 /* 城市道路列表弹窗 - 全局样式 */
 .city-road-list-modal .ant-modal-content {
   background: linear-gradient(180deg, #0b1a2e 0%, #0f2442 50%, #0b1a2e 100%) !important;
@@ -18677,23 +19023,23 @@ watch(riskType, (val) => {
   white-space: nowrap !important;
 }
 
-.city-road-list-modal .filter-section :deep(.ant-select-selector) {
+.city-road-list-modal .filter-section .ant-select-selector {
   background: rgba(11,26,46,0.8) !important;
   border-color: rgba(64,158,255,0.3) !important;
   color: #fff !important;
 }
 
-.city-road-list-modal .filter-section :deep(.ant-select-arrow) {
+.city-road-list-modal .filter-section .ant-select-arrow {
   color: rgba(255,255,255,0.7) !important;
 }
 
-.city-road-list-modal .filter-section :deep(.ant-input) {
+.city-road-list-modal .filter-section .ant-input {
   background: rgba(11,26,46,0.8) !important;
   border-color: rgba(64,158,255,0.3) !important;
   color: #fff !important;
 }
 
-.city-road-list-modal .filter-section :deep(.ant-input::placeholder) {
+.city-road-list-modal .filter-section .ant-input::placeholder {
   color: rgba(255,255,255,0.5) !important;
 }
 
@@ -19293,6 +19639,66 @@ watch(riskType, (val) => {
 .enterprise-detail-modal .ant-modal-body {
   background: #0d1b33 !important;
   padding: 20px 24px !important;
+}
+/* 安全评估详情弹窗操作链接样式 */
+.assessment-detail-modal .action-links {
+  white-space: nowrap;
+}
+.assessment-detail-modal .action-link {
+  color: #5b8ff9 !important;
+  cursor: pointer;
+  text-decoration: none;
+}
+.assessment-detail-modal .action-link:hover {
+  color: #7ba7ff !important;
+  text-decoration: underline;
+}
+.assessment-detail-modal .action-divider {
+  color: rgba(255, 255, 255, 0.25);
+  margin: 0 6px;
+}
+/* 安全评估详情弹窗指标行（应评数/已评数/评估覆盖率） */
+.assessment-detail-modal .assessment-stat-row {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  background: rgba(13, 31, 60, 0.9);
+  border: 1px solid rgba(100, 160, 255, 0.25);
+  border-radius: 6px;
+}
+.assessment-detail-modal .assessment-stat-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.assessment-detail-modal .assessment-stat-label {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-shadow: 0 0 6px rgba(0, 180, 255, 0.4);
+}
+.assessment-detail-modal .assessment-stat-value {
+  font-size: 26px;
+  font-weight: 700;
+  font-family: 'DIN Alternate', 'Bahnschrift', 'Arial', sans-serif;
+  text-shadow: 0 0 10px rgba(0, 180, 255, 0.35);
+  &.blue { color: #6ea6ff; }
+  &.green { color: #6fe0b2; }
+  &.cyan { color: #33e6ff; }
+}
+/* 安全评估详情弹窗下拉弹层深色样式 */
+.assessment-dark-dropdown {
+  background: #0d1f3c !important;
+  .ant-select-item {
+    color: rgba(255, 255, 255, 0.75) !important;
+    &:hover { background: rgba(91, 143, 249, 0.12) !important; }
+    &.ant-select-item-active { background: rgba(91, 143, 249, 0.15) !important; }
+    &.ant-select-item-selected { color: #5b8ff9 !important; background: rgba(91, 143, 249, 0.08) !important; }
+  }
+  .ant-select-item-option-content { color: rgba(255, 255, 255, 0.75) !important; }
+  .ant-empty-description { color: rgba(255, 255, 255, 0.45) !important; }
 }
 /* 详情弹窗中的Tag标签 */
 .enterprise-detail-modal .ant-tag {
@@ -20033,6 +20439,30 @@ watch(riskType, (val) => {
   background: transparent !important;
 }
 
+/* 项目详情弹窗中的可编辑输入框（高优先级） */
+.project-detail-modal .editable-input {
+  width: 100% !important;
+  padding: 6px 10px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(91, 143, 249, 0.4) !important;
+  border-radius: 4px !important;
+  color: #e0e8f5 !important;
+  font-size: 14px !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+}
+
+.project-detail-modal .editable-input:focus {
+  outline: none !important;
+  border-color: #5b8ff9 !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 0 8px rgba(91, 143, 249, 0.3) !important;
+}
+
+.project-detail-modal .editable-input::placeholder {
+  color: rgba(255, 255, 255, 0.35) !important;
+}
+
 .project-detail-content {
   color: rgba(255, 255, 255, 0.9);
 }
@@ -20045,6 +20475,35 @@ watch(riskType, (val) => {
   }
 }
 
+// 深色底区块样式
+.detail-section-dark {
+  background: rgba(13, 31, 60, 0.8);
+  border: 1px solid rgba(91, 143, 249, 0.3);
+  border-radius: 6px;
+  padding: 20px;
+  
+  .section-title {
+    color: #8ab4f8;
+    border-left-color: #8ab4f8;
+    text-shadow: 0 0 10px rgba(138, 180, 248, 0.5);
+  }
+  
+  .detail-table {
+    thead th {
+      background: rgba(91, 143, 249, 0.15);
+      color: #8ab4f8;
+    }
+    
+    tbody tr {
+      background: rgba(13, 31, 60, 0.5);
+      
+      &:hover {
+        background: rgba(91, 143, 249, 0.1);
+      }
+    }
+  }
+}
+
 .section-title {
   font-size: 18px;
   font-weight: bold;
@@ -20053,6 +20512,81 @@ watch(riskType, (val) => {
   padding-left: 12px;
   border-left: 3px solid #5b8ff9;
   text-shadow: 0 0 10px rgba(91, 143, 249, 0.5);
+}
+
+// 可折叠的section标题（已废弃，改用表格内展开）
+.section-title-collapsible {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+  
+  &:hover {
+    color: #8ab4f8;
+  }
+  
+  .expand-icon {
+    font-size: 20px;
+    font-weight: bold;
+    color: #5b8ff9;
+    margin-left: 8px;
+  }
+}
+
+// 展开/收起单元格
+.expand-cell {
+  cursor: pointer;
+  text-align: center;
+  vertical-align: middle;
+  user-select: none;
+  
+  &:hover {
+    background: rgba(91, 143, 249, 0.1);
+  }
+  
+  .expand-toggle {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    color: #5b8ff9;
+    border: 1px solid rgba(91, 143, 249, 0.5);
+    border-radius: 3px;
+    background: rgba(91, 143, 249, 0.1);
+    
+    &:hover {
+      background: rgba(91, 143, 249, 0.2);
+      border-color: #5b8ff9;
+    }
+  }
+}
+
+// 进度子表格（深色底）
+.progress-sub-table {
+  margin-top: 16px;
+  background: rgba(13, 31, 60, 0.8);
+  border: 1px solid rgba(91, 143, 249, 0.3);
+  border-radius: 6px;
+  padding: 16px;
+  
+  .detail-table {
+    thead th {
+      background: rgba(91, 143, 249, 0.15);
+      color: #8ab4f8;
+    }
+    
+    tbody tr {
+      background: rgba(13, 31, 60, 0.5);
+      
+      &:hover {
+        background: rgba(91, 143, 249, 0.1);
+      }
+    }
+  }
 }
 
 .detail-row {
@@ -20177,21 +20711,19 @@ watch(riskType, (val) => {
   white-space: nowrap;
 }
 
-.legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  box-shadow: 0 0 6px currentColor;
+.legend-line {
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
   flex-shrink: 0;
 }
 
-.legend-dot.road-ops { background: #5b8ff9; color: #5b8ff9; }
-.legend-dot.bridge-ops { background: #5ad8a6; color: #5ad8a6; }
-.legend-dot.tunnel-ops { background: #f6bd16; color: #f6bd16; }
-.legend-dot.road-new { background: #e86452; color: #e86452; }
-.legend-dot.bridge-new { background: #6dc8ec; color: #6dc8ec; }
-.legend-dot.tunnel-new { background: #945fb9; color: #945fb9; }
+.legend-line.road-ops { background: #5b8ff9; }
+.legend-line.bridge-ops { background: #5ad8a6; }
+.legend-line.tunnel-ops { background: #f6bd16; }
+.legend-line.road-new { background: #e86452; }
+.legend-line.bridge-new { background: #6dc8ec; }
+.legend-line.tunnel-new { background: #945fb9; }
 
 /* 复盘案例详情弹窗样式（全局，不使用scoped） */
 .case-detail-modal .ant-modal-content {
@@ -20255,8 +20787,8 @@ watch(riskType, (val) => {
   flex: 1;
 }
 
-.case-form-input :deep(.ant-input),
-.case-form-input :deep(.ant-input-affix-wrapper) {
+.case-form-input .ant-input,
+.case-form-input .ant-input-affix-wrapper {
   background: rgba(26, 58, 92, 0.3);
   border-color: rgba(91, 143, 249, 0.3);
   color: #fff;
@@ -20269,17 +20801,17 @@ watch(riskType, (val) => {
   }
 }
 
-.case-form-select :deep(.ant-select-selector) {
+.case-form-select .ant-select-selector {
   background: rgba(26, 58, 92, 0.3) !important;
   border-color: rgba(91, 143, 249, 0.3) !important;
   color: #fff !important;
 }
 
-.case-form-select :deep(.ant-select-arrow) {
+.case-form-select .ant-select-arrow {
   color: #8ab4f8 !important;
 }
 
-.case-form-textarea :deep(.ant-input) {
+.case-form-textarea .ant-input {
   background: rgba(26, 58, 92, 0.3);
   border-color: rgba(91, 143, 249, 0.3);
   color: #fff;
@@ -20308,8 +20840,8 @@ watch(riskType, (val) => {
   width: 120px;
 }
 
-.timeline-add-row :deep(.ant-input),
-.timeline-add-row :deep(.ant-input-affix-wrapper) {
+.timeline-add-row .ant-input,
+.timeline-add-row .ant-input-affix-wrapper {
   background: rgba(26, 58, 92, 0.3);
   border-color: rgba(91, 143, 249, 0.3);
   color: #fff;
@@ -20321,13 +20853,13 @@ watch(riskType, (val) => {
   }
 }
 
-.timeline-add-status :deep(.ant-select-selector) {
+.timeline-add-status .ant-select-selector {
   background: rgba(26, 58, 92, 0.3) !important;
   border-color: rgba(91, 143, 249, 0.3) !important;
   color: #fff !important;
 }
 
-.timeline-add-status :deep(.ant-select-arrow) {
+.timeline-add-status .ant-select-arrow {
   color: #8ab4f8 !important;
 }
 

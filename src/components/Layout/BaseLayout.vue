@@ -282,9 +282,15 @@ watch(
     } else if (path.includes('monitor-data')) {
       siderSelectedKeys.value = ['monitor-data']
       openKeys.value = ['iot-data']
+    } else if (path.includes('weigh-monitor-alert')) {
+      siderSelectedKeys.value = ['weigh-monitor-alert']
+      openKeys.value = ['iot-alert']
     } else if (path.includes('weigh-monitor')) {
       siderSelectedKeys.value = ['weigh-monitor']
       openKeys.value = ['iot-data']
+    } else if (path.includes('collision-monitor-alert')) {
+      siderSelectedKeys.value = ['collision-monitor-alert']
+      openKeys.value = ['iot-alert']
     } else if (path.includes('collision-monitor')) {
       siderSelectedKeys.value = ['collision-monitor']
       openKeys.value = ['iot-data']
@@ -401,7 +407,9 @@ const iotMenuItems = ref<MenuProps['items']>([
     label: '监测报警',
     children: [
       { key: 'road-monitor-alert', label: '道路监测报警' },
-      { key: 'monitor-alert', label: '桥梁监测报警' },
+      { key: 'monitor-alert', label: '桥梁结构监测报警' },
+      { key: 'weigh-monitor-alert', label: '桥梁称重监测报警' },
+      { key: 'collision-monitor-alert', label: '桥梁防撞监测报警' },
       { key: 'tunnel-monitor-alert', label: '隧道监测报警' },
     ],
   },
@@ -576,6 +584,10 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/road-monitor-alert')
   } else if (info.key === 'monitor-alert') {
     router.push('/monitor-alert')
+  } else if (info.key === 'weigh-monitor-alert') {
+    router.push('/weigh-monitor-alert')
+  } else if (info.key === 'collision-monitor-alert') {
+    router.push('/collision-monitor-alert')
   } else if (info.key === 'tunnel-monitor-alert') {
     router.push('/tunnel-monitor-alert')
   } else if (info.key === 'flood-monitor-device') {

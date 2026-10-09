@@ -175,7 +175,19 @@ const routes = [
         path: 'monitor-alert',
         name: 'MonitorAlert',
         component: () => import('@/views/MonitorAlert.vue'),
-        meta: { title: '桥梁监测报警' }
+        meta: { title: '桥梁结构监测报警' }
+      },
+      {
+        path: 'weigh-monitor-alert',
+        name: 'WeighMonitorAlert',
+        component: () => import('@/views/WeighMonitorAlert.vue'),
+        meta: { title: '桥梁称重监测报警' }
+      },
+      {
+        path: 'collision-monitor-alert',
+        name: 'CollisionMonitorAlert',
+        component: () => import('@/views/CollisionMonitorAlert.vue'),
+        meta: { title: '桥梁防撞监测报警' }
       },
       {
         path: 'tunnel-monitor-alert',

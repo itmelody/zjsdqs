@@ -35,14 +35,6 @@
         <a-form-item label="通航时间">
           <a-date-picker v-model:value="filters.passDate" placeholder="选择日期" style="width: 160px" format="YYYY-MM-DD" value-format="YYYY-MM-DD" />
         </a-form-item>
-        <a-form-item label="状态">
-          <a-select v-model:value="filters.status" placeholder="请选择" allow-clear style="width: 120px">
-            <a-select-option value="">全部</a-select-option>
-            <a-select-option value="正常">正常</a-select-option>
-            <a-select-option value="超高">超高</a-select-option>
-            <a-select-option value="偏航">偏航</a-select-option>
-          </a-select>
-        </a-form-item>
         <a-form-item>
           <a-space>
             <a-button @click="resetFilters">重置</a-button>
@@ -64,17 +56,6 @@
         :scroll="{ x: 'max-content' }"
       >
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'">
-            <a-tag :color="getStatusColor((record as DataRow).status)">
-              {{ (record as DataRow).status }}
-            </a-tag>
-          </template>
-          <template v-if="column.key === 'disposalStatus'">
-            <a-tag v-if="(record as DataRow).disposalStatus && (record as DataRow).disposalStatus !== '/'" :color="(record as DataRow).disposalStatus === '已处置' ? 'green' : 'orange'">
-              {{ (record as DataRow).disposalStatus }}
-            </a-tag>
-            <span v-else>/</span>
-          </template>
           <template v-if="column.key === 'action'">
             <a-button type="link" size="small" @click="viewDetail(record as DataRow)">查看</a-button>
           </template>
@@ -91,17 +72,6 @@
         <a-descriptions-item label="船舶名称">{{ viewRecord.shipName }}</a-descriptions-item>
         <a-descriptions-item label="通航时间">{{ viewRecord.passTime }}</a-descriptions-item>
         <a-descriptions-item label="触发位置">{{ viewRecord.triggerPos }}</a-descriptions-item>
-        <a-descriptions-item label="状态">
-          <a-tag :color="getStatusColor(viewRecord.status)">{{ viewRecord.status }}</a-tag>
-        </a-descriptions-item>
-        <a-descriptions-item label="处置状态">
-          <a-tag :color="viewRecord.disposalStatus === '已处置' ? 'green' : 'orange'">
-            {{ viewRecord.disposalStatus }}
-          </a-tag>
-        </a-descriptions-item>
-        <a-descriptions-item label="处置内容">{{ viewRecord.disposalContent }}</a-descriptions-item>
-        <a-descriptions-item label="处置完成时间">{{ viewRecord.disposalTime }}</a-descriptions-item>
-        <a-descriptions-item label="处置人">{{ viewRecord.disposalHandler }}</a-descriptions-item>
       </a-descriptions>
       <div style="text-align: right; margin-top: 16px">
         <a-button @click="viewVisible = false">关闭</a-button>
@@ -136,21 +106,20 @@ const filters = ref({
   shipNo: '',
   shipName: '',
   passDate: '' as string | null,
-  status: '',
 })
 
 // 模拟数据
 const dataSource = ref<DataRow[]>([
-  { id: 1, region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货001', shipName: '远航一号', passTime: '2026-06-08 08:15:32', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
-  { id: 2, region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货012', shipName: '顺风二号', passTime: '2026-06-08 09:30:18', triggerPos: '主通航孔南侧', status: '超高', disposalStatus: '已处置', disposalContent: '已通知船主整改', disposalTime: '2026-06-08 10:00', disposalHandler: '张三' },
-  { id: 3, region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 10:45:55', triggerPos: '辅通航孔东侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
-  { id: 4, region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙海货023', shipName: '货运三号', passTime: '2026-06-08 11:20:42', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
-  { id: 5, region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海货034', shipName: '远洋四号', passTime: '2026-06-08 13:10:28', triggerPos: '主通航孔南侧', status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
-  { id: 6, region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海客008', shipName: '客运快线', passTime: '2026-06-08 14:55:16', triggerPos: '辅通航孔西侧', status: '超高', disposalStatus: '已处置', disposalContent: '已记录并放行', disposalTime: '2026-06-08 15:30', disposalHandler: '李四' },
-  { id: 7, region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货045', shipName: '物流五号', passTime: '2026-06-08 15:30:05', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
-  { id: 8, region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 16:40:38', triggerPos: '主通航孔南侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
-  { id: 9, region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海货067', shipName: '商贸七号', passTime: '2026-06-07 08:20:15', triggerPos: '主通航孔北侧', status: '正常', disposalStatus: '/', disposalContent: '/', disposalTime: '/', disposalHandler: '/' },
-  { id: 10, region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海客010', shipName: '观光八号', passTime: '2026-06-07 10:35:42', triggerPos: '辅通航孔东侧', status: '超高', disposalStatus: '已处置', disposalContent: '已劝返', disposalTime: '2026-06-07 11:00', disposalHandler: '王五' },
+  { id: 1, region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货001', shipName: '远航一号', passTime: '2026-06-08 08:15:32', triggerPos: '主通航孔北侧', status: '正常' },
+  { id: 2, region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货012', shipName: '顺风二号', passTime: '2026-06-08 09:30:18', triggerPos: '主通航孔南侧', status: '超高' },
+  { id: 3, region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 10:45:55', triggerPos: '辅通航孔东侧', status: '偏航' },
+  { id: 4, region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙海货023', shipName: '货运三号', passTime: '2026-06-08 11:20:42', triggerPos: '主通航孔北侧', status: '正常' },
+  { id: 5, region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海货034', shipName: '远洋四号', passTime: '2026-06-08 13:10:28', triggerPos: '主通航孔南侧', status: '正常' },
+  { id: 6, region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海客008', shipName: '客运快线', passTime: '2026-06-08 14:55:16', triggerPos: '辅通航孔西侧', status: '超高' },
+  { id: 7, region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货045', shipName: '物流五号', passTime: '2026-06-08 15:30:05', triggerPos: '主通航孔北侧', status: '正常' },
+  { id: 8, region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 16:40:38', triggerPos: '主通航孔南侧', status: '偏航' },
+  { id: 9, region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海货067', shipName: '商贸七号', passTime: '2026-06-07 08:20:15', triggerPos: '主通航孔北侧', status: '正常' },
+  { id: 10, region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海客010', shipName: '观光八号', passTime: '2026-06-07 10:35:42', triggerPos: '辅通航孔东侧', status: '超高' },
 ])
 
 const columns = [
@@ -161,11 +130,6 @@ const columns = [
   { title: '船舶名称', dataIndex: 'shipName', key: 'shipName', width: 120 },
   { title: '通航时间', dataIndex: 'passTime', key: 'passTime', width: 180 },
   { title: '触发位置', dataIndex: 'triggerPos', key: 'triggerPos', width: 160 },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 80 },
-  { title: '处置状态', dataIndex: 'disposalStatus', key: 'disposalStatus', width: 100 },
-  { title: '处置内容', dataIndex: 'disposalContent', key: 'disposalContent', width: 160 },
-  { title: '处置完成时间', dataIndex: 'disposalTime', key: 'disposalTime', width: 160 },
-  { title: '处置人', dataIndex: 'disposalHandler', key: 'disposalHandler', width: 100 },
   { title: '操作', key: 'action', width: 80, fixed: 'right' as const },
 ]
 
@@ -186,9 +150,6 @@ const filteredData = computed(() => {
   if (filters.value.passDate) {
     data = data.filter(r => r.passTime.startsWith(filters.value.passDate!))
   }
-  if (filters.value.status) {
-    data = data.filter(r => r.status === filters.value.status)
-  }
   return data
 })
 
@@ -199,7 +160,6 @@ function resetFilters() {
     shipNo: '',
     shipName: '',
     passDate: null,
-    status: '',
   }
 }
 

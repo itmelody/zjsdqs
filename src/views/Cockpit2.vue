@@ -88,7 +88,7 @@
           <div class="road-detail compact">
             <div ref="bridgeStatsChartRef" class="chart-small"></div>
             <div class="road-categories">
-              <div class="cat-item" v-for="c in bridgeCategories" :key="c.name">
+              <div class="cat-item" v-for="c in currentCategories" :key="c.name">
                 <span class="cat-dot" :style="{ background: c.color }"></span>
                 <span class="cat-name">{{ c.name }}</span>
                 <span class="cat-val">{{ c.value }}</span>
@@ -126,7 +126,7 @@
           <div class="road-detail compact">
             <div ref="tunnelStatsChartRef" class="chart-small"></div>
             <div class="road-categories">
-              <div class="cat-item" v-for="c in tunnelCategories" :key="c.name">
+              <div class="cat-item" v-for="c in currentCategories" :key="c.name">
                 <span class="cat-dot" :style="{ background: c.color }"></span>
                 <span class="cat-name">{{ c.name }}</span>
                 <span class="cat-val">{{ c.value }}</span>
@@ -7672,6 +7672,7 @@ const bridgeEvalLegend = [
 ]
 const tunnelTypeLegend = [
   { key: 'cityRoadTunnel' as const, name: '城市道路隧道', color: '#5b8ff9' },
+  { key: 'unknown' as const, name: '未知', color: '#945fb9' },
   { key: 'pedestrian' as const, name: '人行地道', color: '#5ad8a6' },
 ]
 const tunnelEvalLegend = [
@@ -7710,14 +7711,25 @@ const bridgeCategories = [
   { name: '立交桥', value: '289 座', num: 289, color: '#5ad8a6' },
   { name: '特殊结构', value: '128 座', num: 128, color: '#ff9845' },
   { name: '其他', value: '495 座', num: 495, color: '#945fb9' },
+  { name: '人行天桥', value: '85 座', num: 85, color: '#6dc8ec' },
 ]
 const tunnelCategories = [
   { name: '特长隧道', value: '28 座', num: 28, color: '#e86452' },
   { name: '长隧道', value: '96 座', num: 96, color: '#5b8ff9' },
   { name: '中隧道', value: '312 座', num: 312, color: '#5ad8a6' },
   { name: '短隧道', value: '256 座', num: 256, color: '#f6bd16' },
+  { name: '人行地道', value: '38 座', num: 38, color: '#5ad8a6' },
+  { name: '下穿通道', value: '52 座', num: 52, color: '#f6bd16' },
+  { name: '未知', value: '85 座', num: 85, color: '#945fb9' },
 ]
-const currentCategories = computed(() => activeLayer.value === 'bridge' ? bridgeCategories : activeLayer.value === 'tunnel' ? tunnelCategories : roadCategories)
+const currentCategories = computed(() => {
+  if (activeLayer.value === 'bridge') {
+    return bridgeCategories.filter(c => c.name !== '人行天桥')
+  } else if (activeLayer.value === 'tunnel') {
+    return tunnelCategories.filter(c => c.name !== '人行地道' && c.name !== '下穿通道')
+  }
+  return roadCategories
+})
 
 const riskCategories = [
   { name: '一级预警', color: '#945fb9' },
@@ -8410,24 +8422,30 @@ function updateStatsChart() {
 
 function updateBridgeStatsChart() {
   if (!bridgeStatsChart) return
+  const filteredCategories = activeLayer.value === 'bridge' 
+    ? bridgeCategories.filter(c => c.name !== '人行天桥')
+    : bridgeCategories
   bridgeStatsChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c}座 ({d}%)' },
     series: [{
       type: 'pie', radius: ['50%', '75%'], center: ['50%', '50%'],
       label: { show: false },
-      data: bridgeCategories.map(c => ({ name: c.name, value: c.num, itemStyle: { color: c.color } })),
+      data: filteredCategories.map(c => ({ name: c.name, value: c.num, itemStyle: { color: c.color } })),
     }],
   })
 }
 
 function updateTunnelStatsChart() {
   if (!tunnelStatsChart) return
+  const filteredCategories = activeLayer.value === 'tunnel'
+    ? tunnelCategories.filter(c => c.name !== '人行地道' && c.name !== '下穿通道')
+    : tunnelCategories
   tunnelStatsChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c}座 ({d}%)' },
     series: [{
       type: 'pie', radius: ['50%', '75%'], center: ['50%', '50%'],
       label: { show: false },
-      data: tunnelCategories.map(c => ({ name: c.name, value: c.num, itemStyle: { color: c.color } })),
+      data: filteredCategories.map(c => ({ name: c.name, value: c.num, itemStyle: { color: c.color } })),
     }],
   })
 }
