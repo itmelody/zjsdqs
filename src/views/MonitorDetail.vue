@@ -72,6 +72,7 @@
             <span class="legend-dot orange"></span>二级报警
             <span class="legend-dot green"></span>三级报警
           </div>
+          <div class="chart-section-title">近七天报警统计</div>
           <div ref="alarmTrendChartRef" class="alarm-trend-chart"></div>
           <div class="alarm-footer">
             <a class="link-btn" @click="showAlarmDetailModal = true">结构安全报警详情 &gt;</a>
@@ -1374,6 +1375,10 @@ function initMonitorCharts() {
     &.orange { background: #f6a816; }
     &.green { background: #5ad8a6; }
   }
+}
+
+.chart-section-title {
+  font-size: 13px; color: rgba(255,255,255,0.7); font-weight: 500; margin: 10px 0 6px;
 }
 
 /* 称重统计样式 */
