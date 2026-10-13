@@ -26,15 +26,21 @@
         <div class="pm-card point-data-card">
           <div class="pm-card-title-row">
             <span class="pm-card-title">结构安全监测数据</span>
-            <select v-model="selectedPoint" class="point-select">
-              <option v-for="p in pointList" :key="p" :value="p">{{ p }}</option>
-            </select>
+            <div class="point-filter-row">
+              <select v-model="selectedPoint" class="point-select">
+                <option v-for="p in pointList" :key="p" :value="p">{{ p }}</option>
+              </select>
+              <select v-model="selectedMonitorType" class="point-select">
+                <option v-for="m in filterMonitorTypes" :key="m" :value="m">{{ m }}</option>
+              </select>
+            </div>
           </div>
           <div class="point-stats-row">
-            <div class="ds-item"><span class="ds-val orange">12.6</span><span class="ds-lbl">今日最大值</span></div>
-            <div class="ds-item"><span class="ds-val cyan">-3.2</span><span class="ds-lbl">今日最小值</span></div>
-            <div class="ds-item"><span class="ds-val blue">4.8</span><span class="ds-lbl">今日平均值</span></div>
+            <div class="ds-item"><span class="ds-val orange">12.6</span><span class="ds-lbl">当日最大值</span></div>
+            <div class="ds-item"><span class="ds-val cyan">-3.2</span><span class="ds-lbl">当日最小值</span></div>
+            <div class="ds-item"><span class="ds-val blue">4.8</span><span class="ds-lbl">当日平均值</span></div>
           </div>
+          <div class="chart-section-title">近七天监测数据</div>
           <div ref="pointLineRef" class="point-line-chart"></div>
           <div class="card-footer-btn"><a class="link-btn" @click="showMonitorModal = true">详细监测数据 &gt;</a></div>
         </div>
@@ -48,6 +54,7 @@
             <div class="ds-item"><span class="ds-val yellow">16</span><span class="ds-lbl">二级报警</span></div>
             <div class="ds-item"><span class="ds-val green">12</span><span class="ds-lbl">三级报警</span></div>
           </div>
+          <div class="chart-section-title">近七天报警数据</div>
           <div ref="alarmLineRef" class="alarm-line-chart"></div>
           <div class="card-footer-btn"><a class="link-btn" @click="showAlarmModal = true">报警详情 &gt;</a></div>
         </div>
@@ -56,12 +63,6 @@
       <!-- 中央地图 -->
       <div class="pm-panel pm-center">
         <div class="pm-map-card">
-          <!-- 道路/桥梁/隧道 切换页签 -->
-          <div class="structure-type-tabs">
-            <span class="structure-tab disabled">道路</span>
-            <span class="structure-tab active">桥梁</span>
-            <span class="structure-tab disabled">隧道</span>
-          </div>
           <div ref="mapRef" class="amap-container"></div>
           <div class="map-type-toggle" @click="toggleMapType">
             <span :class="{ active: mapStyle === 'standard' }">标准</span>
@@ -72,73 +73,63 @@
 
       <!-- 右侧面板 -->
       <div class="pm-panel pm-right">
-        <!-- 称重监测 -->
-        <div class="pm-card overlimit-card">
-          <div class="pm-card-title">称重监测</div>
-          <div class="device-stats-row">
-            <div class="ds-item"><span class="ds-val blue">3422</span><span class="ds-lbl">车流总量(辆)</span></div>
-            <div class="ds-item"><span class="ds-val red">1</span><span class="ds-lbl">超限量(辆)</span></div>
-          </div>
-          <div ref="overlimitRateRingRef" class="overlimit-ring-chart"></div>
-          <div class="overlimit-table-wrap">
-            <table class="dark-table">
-              <thead>
-                <tr><th>车牌号</th><th>过车时间</th><th>总重(吨)</th><th>超重量(吨)</th><th>超重率(%)</th><th>状态</th></tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in overlimitList" :key="row.id">
-                  <td>{{ row.plate }}</td>
-                  <td>{{ row.time }}</td>
-                  <td>{{ row.weight }}</td>
-                  <td>{{ row.overWeight }}</td>
-                  <td>{{ row.overRate }}</td>
-                  <td><span :class="row.status === '超重' ? 'status-red' : 'status-blue'">{{ row.status }}</span></td>
-                </tr>
-              </tbody>
-            </table>
-            <div class="table-footer">
-              <span>共{{ overlimitList.length }}条数据</span>
-              <a class="link-btn" @click="showMonitorDetailModal = true">称重详情 &gt;</a>
+        <!-- 称重统计 -->
+        <div class="pm-card weigh-stat-card">
+          <div class="pm-card-title">称重统计</div>
+          <div class="weigh-stat-cards">
+            <div class="weigh-stat-item">
+              <div class="weigh-stat-label">超重总数</div>
+              <div class="weigh-stat-value blue">286</div>
+            </div>
+            <div class="weigh-stat-item">
+              <div class="weigh-stat-label">处置总数</div>
+              <div class="weigh-stat-value cyan">248</div>
+            </div>
+            <div class="weigh-stat-item">
+              <div class="weigh-stat-label">处置率</div>
+              <div class="weigh-stat-value green">86.7%</div>
             </div>
           </div>
+          <div class="weigh-stat-legend">
+            <span class="legend-dot red"></span>超重
+          </div>
+          <div class="chart-section-title">近七天超重数据</div>
+          <div ref="weighStatChartRef" class="weigh-stat-chart"></div>
+          <div class="card-footer-btn"><a class="link-btn" @click="showMonitorDetailModal = true">称重详情 &gt;</a></div>
         </div>
 
-        <!-- 防撞监测 -->
-        <div class="pm-card collision-card">
-          <div class="pm-card-title">防撞监测</div>
-          <div class="device-stats-row">
-            <div class="ds-item"><span class="ds-val blue">856</span><span class="ds-lbl">通航总量(艘)</span></div>
-            <div class="ds-item"><span class="ds-val orange">12</span><span class="ds-lbl">超高量(艘)</span></div>
-            <div class="ds-item"><span class="ds-val red">5</span><span class="ds-lbl">偏航量(艘)</span></div>
-          </div>
-          <div ref="collisionRingRef" class="collision-ring-chart"></div>
-          <div class="ring-legend-row">
-            <div class="rl-items">
-              <span class="rl-item"><span class="rl-dot" style="background:#5ad8a6"></span>正常通航</span>
-              <span class="rl-item"><span class="rl-dot" style="background:#f6bd16"></span>超高</span>
-              <span class="rl-item"><span class="rl-dot" style="background:#e86452"></span>偏航</span>
+        <!-- 防撞统计 -->
+        <div class="pm-card collision-stat-card">
+          <div class="pm-card-title">防撞统计</div>
+          <div class="collision-stat-cards">
+            <div class="collision-stat-item">
+              <div class="collision-stat-label">事件总数</div>
+              <div class="collision-stat-value blue">156</div>
+            </div>
+            <div class="collision-stat-item">
+              <div class="collision-stat-label">偏航数</div>
+              <div class="collision-stat-value orange">98</div>
+            </div>
+            <div class="collision-stat-item">
+              <div class="collision-stat-label">超高数</div>
+              <div class="collision-stat-value cyan">58</div>
+            </div>
+            <div class="collision-stat-item">
+              <div class="collision-stat-label">处置总数</div>
+              <div class="collision-stat-value green">142</div>
+            </div>
+            <div class="collision-stat-item">
+              <div class="collision-stat-label">处置率</div>
+              <div class="collision-stat-value green">91.0%</div>
             </div>
           </div>
-          <div class="overlimit-table-wrap">
-            <table class="dark-table">
-              <thead>
-                <tr><th>船号</th><th>船舶名称</th><th>通航时间</th><th>触发位置</th><th>状态</th></tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in collisionList" :key="row.id">
-                  <td>{{ row.shipNo }}</td>
-                  <td>{{ row.shipName }}</td>
-                  <td>{{ row.passTime }}</td>
-                  <td>{{ row.triggerPos }}</td>
-                  <td><span :class="row.status === '正常' ? 'status-blue' : row.status === '超高' ? 'status-orange' : 'status-red'">{{ row.status }}</span></td>
-                </tr>
-              </tbody>
-            </table>
-            <div class="table-footer">
-              <span>共{{ collisionList.length }}条数据</span>
-              <a class="link-btn" @click="showCollisionDetailModal = true">防撞详情 &gt;</a>
-            </div>
+          <div class="collision-stat-legend">
+            <span class="legend-dot orange"></span>偏航数
+            <span class="legend-dot cyan"></span>超高数
           </div>
+          <div class="chart-section-title">近七天防撞数据</div>
+          <div ref="collisionStatChartRef" class="collision-stat-chart"></div>
+          <div class="card-footer-btn"><a class="link-btn" @click="showCollisionDetailModal = true">防撞详情 &gt;</a></div>
         </div>
       </div>
     </div>
@@ -407,13 +398,15 @@ const toggleMapType = () => {
 // 监测点位列表
 const pointList = ['K0+200·北侧应变·第1段', 'K0+400·南侧位移·第2段', 'K0+600·挠度中分点', 'K0+800·加速度测点', 'K1+000·吊杆索力测点']
 const selectedPoint = ref(pointList[0])
+const filterMonitorTypes = ['应变', '位移', '挠度', '加速度', '索力']
+const selectedMonitorType = ref(filterMonitorTypes[0])
 
 // 图表引用
 const deviceBarRef = ref<HTMLElement | null>(null)
 const pointLineRef = ref<HTMLElement | null>(null)
 const alarmLineRef = ref<HTMLElement | null>(null)
-const overlimitRateRingRef = ref<HTMLElement | null>(null)
-const collisionRingRef = ref<HTMLElement | null>(null)
+const weighStatChartRef = ref<HTMLElement | null>(null)
+const collisionStatChartRef = ref<HTMLElement | null>(null)
 const mapRef = ref<HTMLElement | null>(null)
 
 let charts: echarts.ECharts[] = []
@@ -681,40 +674,50 @@ function initCharts() {
     charts.push(c)
   }
 
-  // 过车超限率占比圆环图
-  if (overlimitRateRingRef.value) {
-    const c = echarts.init(overlimitRateRingRef.value)
+  // 称重统计折线图
+  console.log('weighStatChartRef.value:', weighStatChartRef.value)
+  if (weighStatChartRef.value) {
+    const c = echarts.init(weighStatChartRef.value)
     c.setOption({
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: { type: 'category', data: ['10月7日', '10月8日', '10月9日', '10月10日', '10月11日', '10月12日', '10月13日'], axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
       series: [{
-        type: 'pie', radius: ['55%', '78%'], center: ['50%', '50%'],
-        label: { show: true, position: 'center', formatter: '1', fontSize: 18, fontWeight: 700, color: '#fff' },
-        data: [
-          { name: '0-20%', value: 1, itemStyle: { color: '#5b8ff9' } },
-          { name: '20-50%', value: 0, itemStyle: { color: '#f6bd16' } },
-          { name: '50-100%', value: 0, itemStyle: { color: '#e86452' } },
-          { name: '100%以上', value: 0, itemStyle: { color: '#945fb9' } },
-          { name: '正常', value: 7, itemStyle: { color: 'rgba(255,255,255,0.06)' } },
-        ],
+        type: 'line', smooth: true, symbol: 'circle', symbolSize: 6,
+        lineStyle: { color: '#e86452', width: 2 }, itemStyle: { color: '#e86452' },
+        areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(232,100,82,0.3)' }, { offset: 1, color: 'rgba(232,100,82,0.05)' }]) },
+        data: [45, 38, 52, 40, 35, 48, 25],
       }],
     })
     charts.push(c)
+  } else {
+    console.error('weighStatChartRef is null!')
   }
 
-  // 通航报警占比圆环图
-  if (collisionRingRef.value) {
-    const c = echarts.init(collisionRingRef.value)
+  // 防撞统计折线图
+  console.log('collisionStatChartRef.value:', collisionStatChartRef.value)
+  if (collisionStatChartRef.value) {
+    const c = echarts.init(collisionStatChartRef.value)
     c.setOption({
-      series: [{
-        type: 'pie', radius: ['55%', '78%'], center: ['50%', '50%'],
-        label: { show: true, position: 'center', formatter: '839', fontSize: 18, fontWeight: 700, color: '#fff' },
-        data: [
-          { name: '正常通航', value: 839, itemStyle: { color: '#5ad8a6' } },
-          { name: '超高', value: 12, itemStyle: { color: '#f6bd16' } },
-          { name: '偏航', value: 5, itemStyle: { color: '#e86452' } },
-        ],
-      }],
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: { type: 'category', data: ['10月7日', '10月8日', '10月9日', '10月10日', '10月11日', '10月12日', '10月13日'], axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } }, axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } },
+      series: [
+        {
+          name: '偏航数', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6,
+          lineStyle: { color: '#f6a816', width: 2 }, itemStyle: { color: '#f6a816' },
+          data: [18, 12, 15, 20, 14, 11, 8],
+        },
+        {
+          name: '超高数', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6,
+          lineStyle: { color: '#6dc8ec', width: 2 }, itemStyle: { color: '#6dc8ec' },
+          data: [10, 8, 12, 9, 7, 6, 6],
+        },
+      ],
     })
     charts.push(c)
+  } else {
+    console.error('collisionStatChartRef is null!')
   }
 }
 
@@ -772,11 +775,68 @@ const handleResize = () => charts.forEach(c => c.resize())
   background: rgba(255,255,255,0.04); border: 1px solid rgba(100,160,255,0.12);
   border-radius: 8px; padding: 10px 12px; flex-shrink: 0;
 }
+
+/* 称重统计样式 */
+.weigh-stat-card { display: flex; flex-direction: column; }
+.weigh-stat-cards {
+  display: flex; gap: 12px; margin: 8px 0;
+}
+.weigh-stat-item {
+  flex: 1; padding: 10px; border-radius: 6px;
+  background: rgba(91,143,249,0.06); border: 1px solid rgba(100,160,255,0.1);
+  text-align: center;
+}
+.weigh-stat-label { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+.weigh-stat-value {
+  font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums;
+  &.blue { color: #5b8ff9; }
+  &.cyan { color: #6dc8ec; }
+  &.green { color: #5ad8a6; }
+}
+.weigh-stat-legend {
+  display: flex; gap: 16px; font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 6px;
+  .legend-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle;
+    &.red { background: #e86452; }
+  }
+}
+.weigh-stat-chart { height: 110px; min-height: 110px; width: 100%; }
+
+/* 防撞统计样式 */
+.collision-stat-card { display: flex; flex-direction: column; }
+.collision-stat-cards {
+  display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap;
+}
+.collision-stat-item {
+  flex: 1; min-width: 80px; padding: 8px; border-radius: 6px;
+  background: rgba(91,143,249,0.06); border: 1px solid rgba(100,160,255,0.1);
+  text-align: center;
+}
+.collision-stat-label { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+.collision-stat-value {
+  font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums;
+  &.blue { color: #5b8ff9; }
+  &.orange { color: #f6a816; }
+  &.cyan { color: #6dc8ec; }
+  &.green { color: #5ad8a6; }
+}
+.collision-stat-legend {
+  display: flex; gap: 16px; font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 6px;
+  .legend-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle;
+    &.orange { background: #f6a816; }
+    &.cyan { background: #6dc8ec; }
+  }
+}
+.collision-stat-chart { height: 110px; min-height: 110px; width: 100%; }
+
 .collision-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .collision-ring-chart { height: 120px; margin-bottom: 6px; }
 .overlimit-ring-chart { height: 120px; margin-bottom: 6px; }
 .pm-card-title { color: rgba(255,255,255,0.85); font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 .pm-card-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.point-filter-row { display: flex; gap: 6px; }
+.chart-section-title { display: block; width: 100%; font-size: 12px; color: rgba(255,255,255,0.6); font-weight: 500; margin: 4px 0 2px; }
 .pm-map-card { flex: 1; position: relative; border-radius: 8px; overflow: hidden; min-height: 200px; }
 .structure-type-tabs {
   position: absolute; top: 8px; left: 8px; z-index: 15;

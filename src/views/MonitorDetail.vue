@@ -72,7 +72,7 @@
             <span class="legend-dot orange"></span>二级报警
             <span class="legend-dot green"></span>三级报警
           </div>
-          <div class="chart-section-title">近七天报警统计</div>
+          <div class="chart-section-title">近七天报警数据</div>
           <div ref="alarmTrendChartRef" class="alarm-trend-chart"></div>
           <div class="alarm-footer">
             <a class="link-btn" @click="showAlarmDetailModal = true">结构安全报警详情 &gt;</a>
@@ -191,8 +191,9 @@
             </div>
           </div>
           <div class="weigh-alarm-chart-legend">
-            <span class="legend-dot red"></span>超重报警
+            <span class="legend-dot red"></span>超重
           </div>
+          <div class="chart-section-title">近七天超重数据</div>
           <div ref="weighAlarmChartRef" class="weigh-alarm-trend-chart"></div>
           <div class="alarm-footer">
             <a class="link-btn" @click="showWeighAlarmDetailModal = true">称重详情 &gt;</a>
@@ -229,6 +230,7 @@
             <span class="legend-dot orange"></span>偏航数
             <span class="legend-dot cyan"></span>超高数
           </div>
+          <div class="chart-section-title">近七天防撞数据</div>
           <div ref="collisionAlarmChartRef" class="collision-alarm-trend-chart"></div>
           <div class="alarm-footer">
             <a class="link-btn" @click="showCollisionAlarmDetailModal = true">防撞详情 &gt;</a>
@@ -1319,7 +1321,7 @@ function initMonitorCharts() {
 }
 
 .monitor-device-card { flex: 0 1 auto; display: flex; flex-direction: column; overflow: hidden; }
-.alarm-stats-card { flex: 1; min-height: 0; overflow: hidden; }
+.alarm-stats-card { flex: 1; min-height: 0; }
 .monitor-map-card { flex: 1; min-height: 200px; display: flex; flex-direction: column; position: relative; }
 
 .device-list {
@@ -1378,7 +1380,7 @@ function initMonitorCharts() {
 }
 
 .chart-section-title {
-  font-size: 13px; color: rgba(255,255,255,0.7); font-weight: 500; margin: 10px 0 6px;
+  font-size: 13px; color: rgba(255,255,255,0.7); font-weight: 500; margin: 4px 0 0;
 }
 
 /* 称重统计样式 */
