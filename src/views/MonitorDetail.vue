@@ -174,7 +174,7 @@
       <div class="panel monitor-right">
         <div class="dark-card weigh-alarm-card">
           <div class="card-title-row">
-            <div class="card-title">称重统计</div>
+            <div class="card-title">称重报警统计</div>
           </div>
           <div class="weigh-alarm-cards">
             <div class="weigh-alarm-card">
@@ -202,7 +202,7 @@
         
         <div class="dark-card collision-alarm-card">
           <div class="card-title-row">
-            <div class="card-title">防撞统计</div>
+            <div class="card-title">防撞报警统计</div>
           </div>
           <div class="collision-alarm-cards">
             <div class="collision-alarm-card">
@@ -239,129 +239,155 @@
       </div>
      </div><!-- end panel-row -->
 
-    <!-- 底部：物联监测列表 -->
+    <!-- 底部：报警列表 -->
     <div class="iot-alert-list-section">
       <div class="iot-alert-list-tabs">
-        <span class="iot-alert-tab active">物联监测</span>
+        <span class="iot-alert-tab" :class="{ active: activeAlertTab === 'structure' }" @click="activeAlertTab = 'structure'">结构安全报警</span>
+        <span class="iot-alert-tab" :class="{ active: activeAlertTab === 'weigh' }" @click="activeAlertTab = 'weigh'">称重报警</span>
+        <span class="iot-alert-tab" :class="{ active: activeAlertTab === 'collision' }" @click="activeAlertTab = 'collision'">防撞报警</span>
       </div>
       <div class="iot-alert-table-wrap">
         <table class="iot-alert-table">
           <thead>
             <tr>
-              <th>归属地区</th>
-              <th>设施名称</th>
-              <th>监测项</th>
-              <th>报警值</th>
-              <th>报警等级</th>
-              <th>报警开始时间</th>
-              <th>报警结束时间</th>
-              <th>处置状态</th>
-              <th>处置内容</th>
-              <th>操作</th>
+              <template v-if="activeAlertTab === 'structure'">
+                <th>市区县</th>
+                <th>设施名称</th>
+                <th>设备名称</th>
+                <th>监测项</th>
+                <th>测点编号</th>
+                <th>报警内容</th>
+                <th>点位名称</th>
+                <th>报警开始时间</th>
+                <th>报警结束时间</th>
+                <th>报警值</th>
+                <th>报警等级</th>
+                <th>处置状态</th>
+                <th>处置内容</th>
+                <th>处置完成时间</th>
+                <th>处置人</th>
+                <th>操作</th>
+              </template>
+              <template v-else-if="activeAlertTab === 'weigh'">
+                <th>市区县</th>
+                <th>车牌号</th>
+                <th>线路站点</th>
+                <th>过车时间</th>
+                <th>总重(吨)</th>
+                <th>超重量(吨)</th>
+                <th>超重率(%)</th>
+                <th>速度(km/h)</th>
+                <th>状态</th>
+                <th>处置状态</th>
+                <th>处置内容</th>
+                <th>处置完成时间</th>
+                <th>处置人</th>
+                <th>操作</th>
+              </template>
+              <template v-else-if="activeAlertTab === 'collision'">
+                <th>归属地区</th>
+                <th>设施名称</th>
+                <th>船号</th>
+                <th>船舶名称</th>
+                <th>通航时间</th>
+                <th>触发位置</th>
+                <th>状态</th>
+                <th>处置状态</th>
+                <th>处置内容</th>
+                <th>处置完成时间</th>
+                <th>处置人</th>
+                <th>操作</th>
+              </template>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(item, idx) in iotAlertList" :key="idx">
-              <td>{{ item.district }}</td>
-              <td>{{ item.facilityName }}</td>
-              <td>{{ item.monitorItem }}</td>
-              <td>{{ item.alertValue }}</td>
-              <td><span class="alert-level-tag" :class="'level-' + item.alertLevel">{{ item.alertLevelText }}</span></td>
-              <td>{{ item.alertStartTime }}</td>
-              <td>{{ item.alertEndTime }}</td>
-              <td><span class="status-tag" :class="item.status === '已处置' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
-              <td>{{ item.handleContent || '-' }}</td>
-              <td><a-button size="small" type="link" class="view-btn" @click="viewIotAlertDetail(item)">查看</a-button></td>
-            </tr>
+            <template v-if="activeAlertTab === 'structure'">
+              <tr v-for="(item, idx) in iotAlertList" :key="idx">
+                <td>{{ item.district }}</td>
+                <td>{{ item.facilityName }}</td>
+                <td>{{ item.deviceName }}</td>
+                <td>{{ item.monitorItem }}</td>
+                <td>{{ item.pointCode || '-' }}</td>
+                <td>{{ item.alertContent || '-' }}</td>
+                <td>{{ item.pointName }}</td>
+                <td>{{ item.alertStartTime }}</td>
+                <td>{{ item.alertEndTime || '-' }}</td>
+                <td>{{ item.alertValue }}</td>
+                <td><span class="alert-level-tag" :class="'level-' + item.alertLevel">{{ item.alertLevelText }}</span></td>
+                <td><span class="status-tag" :class="item.status === '已处置' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
+                <td>{{ item.handleContent || '-' }}</td>
+                <td>{{ item.disposalTime || '-' }}</td>
+                <td>{{ item.handler || '-' }}</td>
+                <td><a-button size="small" type="link" class="view-btn" @click="viewIotAlertDetail(item)">查看</a-button></td>
+              </tr>
+            </template>
+            <template v-else-if="activeAlertTab === 'weigh'">
+              <tr v-for="(item, idx) in weighAlarmTableData" :key="idx">
+                <td>{{ item.city }}</td>
+                <td>{{ item.plateNo }}</td>
+                <td>{{ item.station }}</td>
+                <td>{{ item.passTime }}</td>
+                <td>{{ item.totalWeight }}</td>
+                <td>{{ item.overWeight }}</td>
+                <td>{{ item.overRate }}</td>
+                <td>{{ item.speed }}</td>
+                <td><span class="status-tag" :class="item.status === '超重' ? 'status-overweight' : 'status-normal'">{{ item.status }}</span></td>
+                <td><span class="status-tag" :class="item.disposalStatus === '已处置' ? 'status-done' : 'status-undone'">{{ item.disposalStatus }}</span></td>
+                <td>{{ item.disposalContent || '-' }}</td>
+                <td>{{ item.disposalTime || '-' }}</td>
+                <td>{{ item.disposalHandler || '-' }}</td>
+                <td><a-button size="small" type="link" class="view-btn" @click="viewWeighDetail(item)">查看</a-button></td>
+              </tr>
+            </template>
+            <template v-else-if="activeAlertTab === 'collision'">
+              <tr v-for="(item, idx) in collisionAlarmTableData" :key="idx">
+                <td>{{ item.region }}</td>
+                <td>{{ item.facilityName }}</td>
+                <td>{{ item.shipNo }}</td>
+                <td>{{ item.shipName }}</td>
+                <td>{{ item.passTime }}</td>
+                <td>{{ item.triggerPos }}</td>
+                <td><span class="status-tag" :class="item.status === '偏航' ? 'status-deviation' : item.status === '超高' ? 'status-overheight' : 'status-normal'">{{ item.status }}</span></td>
+                <td><span class="status-tag" :class="item.disposalStatus === '已处置' ? 'status-done' : 'status-undone'">{{ item.disposalStatus }}</span></td>
+                <td>{{ item.disposalContent || '-' }}</td>
+                <td>{{ item.doneTime || '-' }}</td>
+                <td>{{ item.handler || '-' }}</td>
+                <td><a-button size="small" type="link" class="view-btn" @click="viewCollisionDetail(item)">查看</a-button></td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- 物联监测详情弹窗 -->
-    <a-modal
-      v-model:open="iotAlertDetailVisible"
-      title="查看桥梁监测报警"
-      width="1200px"
-      :footer="null"
-      class="dark-modal iot-alert-detail-modal">
-      <div class="iot-alert-form">
-        <div class="form-row">
-          <div class="form-item">
-            <label>归属地区：</label>
-            <span>{{ currentIotAlert?.district || '' }}</span>
-          </div>
-          <div class="form-item">
-            <label>设施名称：</label>
-            <span>{{ currentIotAlert?.facilityName || '' }}</span>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-item">
-            <label>设备名称：</label>
-            <span>{{ currentIotAlert?.deviceName || '' }}</span>
-          </div>
-          <div class="form-item">
-            <label>监测项：</label>
-            <span>{{ currentIotAlert?.monitorItem || '' }}</span>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-item">
-            <label>测点编号：</label>
-            <span>224088</span>
-          </div>
-          <div class="form-item">
-            <label>报警内容：</label>
-            <span>累计变化量报警等级降低，当前报警等级为{{ currentIotAlert?.alertLevelText }}级，累计值为：{{ currentIotAlert?.alertValue }}</span>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-item">
-            <label>点位名称：</label>
-            <span>{{ currentIotAlert?.pointName || '' }}</span>
-          </div>
-          <div class="form-item">
-            <label>报警开始时间：</label>
-            <span>{{ currentIotAlert?.alertStartTime || '' }}</span>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-item">
-            <label>报警结束时间：</label>
-            <span>{{ currentIotAlert?.alertEndTime || '-' }}</span>
-          </div>
-          <div class="form-item">
-            <label>报警值：</label>
-            <span>{{ currentIotAlert?.alertValue || '' }}</span>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-item">
-            <label>报警等级：</label>
-            <span>{{ currentIotAlert?.alertLevelText }}报警</span>
-          </div>
-          <div class="form-item">
-            <label>处置状态：</label>
-            <span>{{ currentIotAlert?.status === '已处置' ? '已处置' : '待处置' }}</span>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-item">
-            <label>处置内容：</label>
-            <span>{{ currentIotAlert?.handleContent || '无' }}</span>
-          </div>
-          <div class="form-item">
-            <label>处置完成时间：</label>
-            <span>{{ currentIotAlert?.alertEndTime || '-' }}</span>
-          </div>
-          <div class="form-item">
-            <label>处置人：</label>
-            <span>系统消警</span>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
+    <!-- 查看监测报警详情弹窗 -->
+    <a-modal v-model:open="iotAlertDetailVisible" title="查看监测报警" width="700px" :footer="null">
+      <a-descriptions :column="2" bordered size="small" style="margin-top: 12px">
+        <a-descriptions-item label="市区县">{{ currentIotAlert?.district }}</a-descriptions-item>
+        <a-descriptions-item label="设施名称">{{ currentIotAlert?.facilityName }}</a-descriptions-item>
+        <a-descriptions-item label="设备名称">{{ currentIotAlert?.deviceName }}</a-descriptions-item>
+        <a-descriptions-item label="监测项">{{ currentIotAlert?.monitorItem }}</a-descriptions-item>
+        <a-descriptions-item label="测点编号">{{ currentIotAlert?.pointCode }}</a-descriptions-item>
+        <a-descriptions-item label="报警内容">{{ currentIotAlert?.alertContent }}</a-descriptions-item>
+        <a-descriptions-item label="点位名称" :span="2">{{ currentIotAlert?.pointName }}</a-descriptions-item>
+        <a-descriptions-item label="报警开始时间">{{ currentIotAlert?.alertStartTime }}</a-descriptions-item>
+        <a-descriptions-item label="报警结束时间">{{ currentIotAlert?.alertEndTime || '-' }}</a-descriptions-item>
+        <a-descriptions-item label="报警值">{{ currentIotAlert?.alertValue }}</a-descriptions-item>
+        <a-descriptions-item label="报警等级">
+          <a-tag :color="currentIotAlert?.alertLevel === 1 ? 'red' : currentIotAlert?.alertLevel === 2 ? 'orange' : 'blue'">
+            {{ currentIotAlert?.alertLevelText }}报警
+          </a-tag>
+        </a-descriptions-item>
+        <a-descriptions-item label="处置状态">
+          <a-tag :color="currentIotAlert?.status === '已处置' ? 'green' : 'orange'">
+            {{ currentIotAlert?.status }}
+          </a-tag>
+        </a-descriptions-item>
+        <a-descriptions-item label="处置内容">{{ currentIotAlert?.handleContent || '-' }}</a-descriptions-item>
+        <a-descriptions-item label="处置完成时间">{{ currentIotAlert?.disposalTime || '-' }}</a-descriptions-item>
+        <a-descriptions-item label="处置人">{{ currentIotAlert?.handler || '-' }}</a-descriptions-item>
+      </a-descriptions>
+      <div style="text-align: right; margin-top: 16px">
         <a-button @click="iotAlertDetailVisible = false">关闭</a-button>
       </div>
     </a-modal>
@@ -483,7 +509,35 @@
       </div>
     </a-modal>
 
-    <!-- 防撞报警详情弹窗 -->
+    <!-- 查看桥梁防撞监测报警详情弹窗 -->
+    <a-modal v-model:open="collisionDetailVisible" title="查看桥梁防撞监测报警详情" width="700px" :footer="null">
+      <a-descriptions :column="2" bordered size="small" style="margin-top: 12px">
+        <a-descriptions-item label="归属地区">{{ collisionDetailRecord.region }}</a-descriptions-item>
+        <a-descriptions-item label="设施名称">{{ collisionDetailRecord.facilityName }}</a-descriptions-item>
+        <a-descriptions-item label="船号">{{ collisionDetailRecord.shipNo }}</a-descriptions-item>
+        <a-descriptions-item label="船舶名称">{{ collisionDetailRecord.shipName }}</a-descriptions-item>
+        <a-descriptions-item label="通航时间">{{ collisionDetailRecord.passTime }}</a-descriptions-item>
+        <a-descriptions-item label="触发位置">{{ collisionDetailRecord.triggerPos }}</a-descriptions-item>
+        <a-descriptions-item label="状态">
+          <a-tag :color="collisionDetailRecord.status === '超高' ? 'orange' : collisionDetailRecord.status === '偏航' ? 'gold' : 'default'">
+            {{ collisionDetailRecord.status }}
+          </a-tag>
+        </a-descriptions-item>
+        <a-descriptions-item label="处置状态">
+          <a-tag :color="collisionDetailRecord.disposalStatus === '已处置' ? 'green' : collisionDetailRecord.disposalStatus === '待处置' ? 'orange' : 'default'">
+            {{ collisionDetailRecord.disposalStatus }}
+          </a-tag>
+        </a-descriptions-item>
+        <a-descriptions-item label="处置内容">{{ collisionDetailRecord.disposalContent }}</a-descriptions-item>
+        <a-descriptions-item label="处置完成时间">{{ collisionDetailRecord.doneTime }}</a-descriptions-item>
+        <a-descriptions-item label="处置人">{{ collisionDetailRecord.handler }}</a-descriptions-item>
+      </a-descriptions>
+      <div style="text-align: right; margin-top: 16px">
+        <a-button @click="collisionDetailVisible = false">关闭</a-button>
+      </div>
+    </a-modal>
+
+    <!-- 防撞报警详情弹窗（原有） -->
     <a-modal v-model:open="showCollisionAlarmDetailModal" title="防撞报警详情" width="1200px" :footer="null" class="alarm-detail-modal">
       <a-table :columns="collisionAlarmDetailColumns" :data-source="collisionAlarmDetailData" :pagination="{ pageSize: 15, showTotal: (t: number) => `共${t}条` }" size="small" :scroll="{ x: 'max-content', y: 460 }" bordered />
     </a-modal>
@@ -499,18 +553,46 @@ import * as echarts from 'echarts'
 
 const router = useRouter()
 
-// 物联监测列表数据
+// 底部报警列表页签切换
+const activeAlertTab = ref<'structure' | 'weigh' | 'collision'>('structure')
+
+// 物联监测列表数据（结构安全报警）
 const iotAlertList = [
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.9mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 18:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.5mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-04 23:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '10.4mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-05 01:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除' },
-  { district: '越城区', deviceName: '应变计', facilityName: '常禧桥', monitorItem: '应变', pointName: '西侧拱顶-YB', alertValue: '24658.36με', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 20:00', alertEndTime: '', status: '待处置', handleContent: '' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '东位移', pointName: '东侧拱顶-GNSS', alertValue: '12.1mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 14:00', alertEndTime: '2026-08-04 16:00', status: '已处置', handleContent: '累计变化量报警消除' },
-  { district: '越城区', deviceName: '静力水准仪', facilityName: '昌安立交桥', monitorItem: 'y轴位移', pointName: 'F-CJ-02', alertValue: '4.32mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 10:00', alertEndTime: '2026-08-04 12:00', status: '已处置', handleContent: '累计变化量报警消除' },
-  { district: '越城区', deviceName: '倾角传感器', facilityName: '昌安立交桥', monitorItem: '角度y', pointName: 'F-QX-04', alertValue: '0.1149°', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 09:00', alertEndTime: '', status: '待处置', handleContent: '' },
-  { district: '越城区', deviceName: '位移传感器', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧梁底-LF', alertValue: '10.8mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 22:00', alertEndTime: '2026-08-04 06:00', status: '已处置', handleContent: '累计变化量报警消除' },
-  { district: '越城区', deviceName: '应变计', facilityName: '昌安立交桥', monitorItem: '位移', pointName: '西侧吊杆-YB-05', alertValue: '59.54με', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-03 18:00', alertEndTime: '', status: '待处置', handleContent: '' },
-  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointName: '西侧拱顶-GNSS', alertValue: '11.0mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 16:00', alertEndTime: '2026-08-03 20:00', status: '已处置', handleContent: '累计变化量报警消除' },
+  { district: '杭州市西湖区', deviceName: '钱塘江大桥应变设备', facilityName: '钱塘江大桥', monitorItem: '应变', pointCode: 'MC-001', alertContent: '应变值超过阈值', pointName: '主跨1/4截面应变监测点', alertValue: '2.15', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-05-12 08:30:00', alertEndTime: '2026-05-12 14:20:00', status: '已处置', handleContent: '累计变化量报警消除', disposalTime: '2026-05-13 10:00:00', handler: '张伟' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointCode: 'MC-002', alertContent: '位移值超过预警线', pointName: '西侧拱顶-GNSS', alertValue: '11.9mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 18:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除', disposalTime: '2026-08-05 08:00', handler: '系统消警' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointCode: 'MC-003', alertContent: '位移值持续增大', pointName: '西侧拱顶-GNSS', alertValue: '11.5mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-04 23:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除', disposalTime: '2026-08-05 09:00', handler: '系统消警' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '北位移', pointCode: 'MC-004', alertContent: '位移值接近阈值', pointName: '西侧拱顶-GNSS', alertValue: '10.4mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-05 01:00', alertEndTime: '2026-08-05 03:00', status: '已处置', handleContent: '累计变化量报警消除', disposalTime: '2026-08-05 10:00', handler: '系统消警' },
+  { district: '越城区', deviceName: '应变计', facilityName: '常禧桥', monitorItem: '应变', pointCode: 'MC-005', alertContent: '应变异常波动', pointName: '西侧拱顶-YB', alertValue: '24658.36με', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 20:00', alertEndTime: '', status: '待处置', handleContent: '', disposalTime: '', handler: '' },
+  { district: '越城区', deviceName: '新型GNSS', facilityName: '常禧桥', monitorItem: '东位移', pointCode: 'MC-006', alertContent: '东向位移超限', pointName: '东侧拱顶-GNSS', alertValue: '12.1mm', alertLevel: 1, alertLevelText: '一级', alertStartTime: '2026-08-04 14:00', alertEndTime: '2026-08-04 16:00', status: '已处置', handleContent: '累计变化量报警消除', disposalTime: '2026-08-04 17:00', handler: '系统消警' },
+  { district: '越城区', deviceName: '静力水准仪', facilityName: '昌安立交桥', monitorItem: 'y轴位移', pointCode: 'MC-007', alertContent: '竖向位移异常', pointName: 'F-CJ-02', alertValue: '4.32mm', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 10:00', alertEndTime: '2026-08-04 12:00', status: '已处置', handleContent: '累计变化量报警消除', disposalTime: '2026-08-04 13:00', handler: '系统消警' },
+  { district: '越城区', deviceName: '倾角传感器', facilityName: '昌安立交桥', monitorItem: '角度y', pointCode: 'MC-008', alertContent: '倾斜角度超限', pointName: 'F-QX-04', alertValue: '0.1149°', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-04 09:00', alertEndTime: '', status: '待处置', handleContent: '', disposalTime: '', handler: '' },
+  { district: '越城区', deviceName: '位移传感器', facilityName: '昌安立交桥', monitorItem: '位移', pointCode: 'MC-009', alertContent: '横向位移超标', pointName: '西侧梁底-LF', alertValue: '10.8mm', alertLevel: 2, alertLevelText: '二级', alertStartTime: '2026-08-03 22:00', alertEndTime: '2026-08-04 06:00', status: '已处置', handleContent: '累计变化量报警消除', disposalTime: '2026-08-04 08:00', handler: '系统消警' },
+  { district: '越城区', deviceName: '应变计', facilityName: '昌安立交桥', monitorItem: '位移', pointCode: 'MC-010', alertContent: '吊杆位移异常', pointName: '西侧吊杆-YB-05', alertValue: '59.54με', alertLevel: 3, alertLevelText: '三级', alertStartTime: '2026-08-03 18:00', alertEndTime: '', status: '待处置', handleContent: '', disposalTime: '', handler: '' },
+]
+
+// 称重报警列表数据
+const WEIGH_IMG = {
+  plate: 'https://picsum.photos/seed/plate1/500/300',
+  front: 'https://picsum.photos/seed/front1/500/300',
+  side: 'https://picsum.photos/seed/side1/500/300',
+  rear: 'https://picsum.photos/seed/rear1/500/300',
+}
+
+const weighAlarmTableData = [
+  { city: '杭州市萧山区', plateNo: '浙A·12345', station: '景御桥', passTime: '2026-09-24 08:32:15', totalWeight: 52.5, overWeight: 2.5, overRate: '5.0', speed: 65, status: '超重', disposalStatus: '已处置', disposalContent: '已通知车主整改', disposalTime: '2026-09-24 09:00', disposalHandler: '张三', vehicleColor: '蓝色', owner: '张建国', contact: '138****5521', vehicleType: '货车', axleCount: '6', length: '12000', width: '2500', height: '3800', address: '浙江省杭州市萧山区市心南路88号', platePhoto: WEIGH_IMG.plate, frontPhoto: WEIGH_IMG.front, sidePhoto: WEIGH_IMG.side, rearPhoto: WEIGH_IMG.rear },
+  { city: '金华市婺城区', plateNo: '浙G·33211', station: '临丁桥东向西', passTime: '2026-09-24 10:05:22', totalWeight: 61.8, overWeight: 11.8, overRate: '23.6', speed: 58, status: '超重', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '红色', owner: '王建军', contact: '137****4456', vehicleType: '货车', axleCount: '8', length: '16000', width: '2600', height: '4000', address: '浙江省金华市婺城区八一北街56号' },
+  { city: '嘉兴市南湖区', plateNo: '浙F·22345', station: '石祥路西向东', passTime: '2026-09-24 14:50:33', totalWeight: 58.2, overWeight: 8.2, overRate: '16.4', speed: 55, status: '超重', disposalStatus: '已处置', disposalContent: '已记录并放行', disposalTime: '2026-09-24 15:30', disposalHandler: '李四', vehicleColor: '黑色', owner: '刘德华', contact: '133****6678', vehicleType: '货车', axleCount: '6', length: '13000', width: '2550', height: '3900', address: '浙江省嘉兴市南湖区勤俭路100号' },
+  { city: '杭州市西湖区', plateNo: '浙A·67890', station: '文三路桥', passTime: '2026-09-24 16:20:10', totalWeight: 48.3, overWeight: 1.3, overRate: '2.8', speed: 70, status: '超重', disposalStatus: '已处置', disposalContent: '已劝返', disposalTime: '2026-09-24 16:45', disposalHandler: '王五', vehicleColor: '白色', owner: '赵敏', contact: '139****7788', vehicleType: '货车', axleCount: '4', length: '10000', width: '2400', height: '3600', address: '浙江省杭州市西湖区文三路120号' },
+  { city: '宁波市鄞州区', plateNo: '浙B·11223', station: '天童路桥', passTime: '2026-09-24 18:15:45', totalWeight: 53.7, overWeight: 3.7, overRate: '7.4', speed: 62, status: '超重', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '黄色', owner: '孙丽', contact: '136****9900', vehicleType: '货车', axleCount: '6', length: '12500', width: '2500', height: '3700', address: '浙江省宁波市州区天童南路66号' },
+]
+
+// 防撞报警列表数据
+const collisionAlarmTableData = [
+  { region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货001', shipName: '远航一号', passTime: '2026-06-08 08:15:32', triggerPos: '主通航孔北侧', status: '超高', disposalStatus: '已处置', disposalContent: '已通知船主整改', doneTime: '2026-06-08 10:00', handler: '张三' },
+  { region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙绍货002', shipName: '顺达三号', passTime: '2026-06-08 09:45:18', triggerPos: '辅通航孔东侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
+  { region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 11:20:55', triggerPos: '主通航孔南侧', status: '超高', disposalStatus: '已处置', disposalContent: '已记录并放行', doneTime: '2026-06-08 12:00', handler: '李四' },
+  { region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 14:30:42', triggerPos: '辅通航孔西侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
+  { region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海客010', shipName: '观光八号', passTime: '2026-06-07 10:35:18', triggerPos: '主通航孔北侧', status: '超高', disposalStatus: '已处置', disposalContent: '已劝返', doneTime: '2026-06-07 11:00', handler: '王五' },
 ]
 
 // 物联监测详情弹窗
@@ -519,6 +601,14 @@ const currentIotAlert = ref<any>(null)
 function viewIotAlertDetail(item: any) {
   currentIotAlert.value = item
   iotAlertDetailVisible.value = true
+}
+
+// 防撞报警详情查看
+const collisionDetailVisible = ref(false)
+const collisionDetailRecord = ref<any>({})
+function viewCollisionDetail(record: any) {
+  collisionDetailRecord.value = record
+  collisionDetailVisible.value = true
 }
 
 // 返回驾驶舱 - 跳转到安全隐患排查整治页面
@@ -1770,12 +1860,23 @@ function initMonitorCharts() {
 .iot-alert-tab {
   padding: 4px 16px;
   font-size: 16px;
+  color: rgba(255,255,255,0.5);
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.iot-alert-tab:hover {
+  color: rgba(255,255,255,0.8);
+}
+.iot-alert-tab.active {
   color: #5b8ff9;
   background: rgba(91,143,249,0.12);
   border: 1px solid rgba(91,143,249,0.3);
-  border-bottom: none;
-  border-radius: 4px 4px 0 0;
-  cursor: default;
+  border-bottom-color: transparent;
+  font-weight: 600;
 }
 .iot-alert-table-wrap {
   flex: 1;
@@ -1843,6 +1944,34 @@ function initMonitorCharts() {
   white-space: nowrap;
   &.status-done { color: #52c41a; background: rgba(82,196,26,0.15); border: 1px solid rgba(82,196,26,0.3); }
   &.status-undone { color: #faad14; background: rgba(250,173,20,0.15); border: 1px solid rgba(250,173,20,0.3); }
+  &.status-overweight { color: #e86452; background: rgba(232,100,82,0.15); border: 1px solid rgba(232,100,82,0.3); }
+  &.status-normal { color: #5ad8a6; background: rgba(90,216,166,0.15); border: 1px solid rgba(90,216,166,0.3); }
+  &.status-deviation { color: #f6a816; background: rgba(246,168,22,0.15); border: 1px solid rgba(246,168,22,0.3); }
+  &.status-overheight { color: #6dc8ec; background: rgba(109,200,236,0.15); border: 1px solid rgba(109,200,236,0.3); }
+}
+
+/* 详情信息网格 */
+.detail-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px 24px;
+  padding: 8px 0;
+}
+.detail-item {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+}
+.detail-item.full {
+  grid-column: 1 / -1;
+}
+.detail-item label {
+  color: rgba(255,255,255,0.5);
+  min-width: 100px;
+  flex-shrink: 0;
+}
+.detail-item span {
+  color: rgba(255,255,255,0.9);
 }
 
 /* 物联监测详情弹窗样式 */
