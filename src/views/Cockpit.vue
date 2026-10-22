@@ -1486,49 +1486,46 @@
 
     <!-- 安全隐患排查整治主体内容区 -->
     <div class="cockpit-body monitor-body" v-show="cockpitTab === 'monitor'">
-      <!-- 左侧：物联监管 + 设施检测 -->
+      <!-- 左侧：日常巡检 + 设施检测 -->
       <div class="panel monitor-left">
-        <!-- 物联监管模块 -->
-        <div class="dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': highlightedModule === 'monitor' }" @click="highlightModule('monitor')">
+        <!-- 日常巡检模块 -->
+        <div class="dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': highlightedModule === 'patrol' }" @click="highlightModule('patrol')">
           <div class="card-title-row">
-            <div class="card-title">物联监管</div>
-            <a-button type="link" size="small" class="detail-btn" @click.stop="goToMonitorDetail">详情 &gt;</a-button>
+            <div class="card-title">日常巡检</div>
+            <a-button type="link" size="small" class="detail-btn" @click.stop="openPatrolDetailModal">详情 &gt;</a-button>
           </div>
           <div class="hazard-section">
-            <div class="hazard-sub-title">接入桥梁数</div>
+            <div class="hazard-sub-title">排查总数</div>
             <div class="stat-value blue">3,908<span class="stat-unit"> 座</span></div>
           </div>
           <div class="hazard-section">
-            <div class="hazard-sub-title">设备总数</div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">结构安全设备数</div>
-                <div class="stat-value cyan">1,286<span class="stat-unit"> 台</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">称重设备数</div>
-                <div class="stat-value yellow">428<span class="stat-unit"> 台</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">防撞设备数</div>
-                <div class="stat-value purple">186<span class="stat-unit"> 台</span></div>
-              </div>
-            </div>
+            <div class="hazard-sub-title">排查已完成</div>
+            <div class="stat-value green">3,878<span class="stat-unit"> 座</span></div>
           </div>
           <div class="hazard-section">
-            <div class="hazard-sub-title">监测预警</div>
+            <div class="hazard-sub-title">完成率</div>
+            <div class="stat-value cyan">99.2%</div>
+          </div>
+          <div class="hazard-section">
+            <div class="hazard-sub-title">隐患处置情况</div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">报警总数</div>
-                <div class="stat-value orange">526<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">隐患总数</div>
+                <div class="stat-value orange">128<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">已处置数</div>
-                <div class="stat-value green">481<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">重大隐患数</div>
+                <div class="stat-value red">15<span class="stat-unit"> 个</span></div>
+              </div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">整改中重大隐患数</div>
+                <div class="stat-value red">15<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">处置率</div>
-                <div class="stat-value blue">91.4%</div>
+                <div class="stat-label">整改中隐患数</div>
+                <div class="stat-value yellow">33<span class="stat-unit"> 个</span></div>
               </div>
             </div>
           </div>
@@ -1786,46 +1783,49 @@
         </div>
       </div>
 
-      <!-- 右侧：日常巡检 + 安全评估 -->
+      <!-- 右侧：物联监管 + 安全评估 -->
       <div class="panel monitor-right">
-        <!-- 日常巡检模块 -->
-        <div class="dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': highlightedModule === 'patrol' }" @click="highlightModule('patrol')">
+        <!-- 物联监管模块 -->
+        <div class="dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': highlightedModule === 'monitor' }" @click="highlightModule('monitor')">
           <div class="card-title-row">
-            <div class="card-title">日常巡检</div>
-            <a-button type="link" size="small" class="detail-btn" @click.stop="openPatrolDetailModal">详情 &gt;</a-button>
+            <div class="card-title">物联监管</div>
+            <a-button type="link" size="small" class="detail-btn" @click.stop="goToMonitorDetail">详情 &gt;</a-button>
           </div>
           <div class="hazard-section">
-            <div class="hazard-sub-title">排查总数</div>
+            <div class="hazard-sub-title">接入桥梁数</div>
             <div class="stat-value blue">3,908<span class="stat-unit"> 座</span></div>
           </div>
           <div class="hazard-section">
-            <div class="hazard-sub-title">排查已完成</div>
-            <div class="stat-value green">3,878<span class="stat-unit"> 座</span></div>
-          </div>
-          <div class="hazard-section">
-            <div class="hazard-sub-title">完成率</div>
-            <div class="stat-value cyan">99.2%</div>
-          </div>
-          <div class="hazard-section">
-            <div class="hazard-sub-title">隐患处置情况</div>
+            <div class="hazard-sub-title">设备总数</div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">隐患总数</div>
-                <div class="stat-value orange">128<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">结构安全设备数</div>
+                <div class="stat-value cyan">1,286<span class="stat-unit"> 台</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">重大隐患数</div>
-                <div class="stat-value red">15<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">称重设备数</div>
+                <div class="stat-value yellow">428<span class="stat-unit"> 台</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">防撞设备数</div>
+                <div class="stat-value purple">186<span class="stat-unit"> 台</span></div>
               </div>
             </div>
+          </div>
+          <div class="hazard-section">
+            <div class="hazard-sub-title">监测预警</div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">整改中重大隐患数</div>
-                <div class="stat-value red">15<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">报警总数</div>
+                <div class="stat-value orange">526<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">整改中隐患数</div>
-                <div class="stat-value yellow">33<span class="stat-unit"> 个</span></div>
+                <div class="stat-label">已处置数</div>
+                <div class="stat-value green">481<span class="stat-unit"> 个</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">处置率</div>
+                <div class="stat-value blue">91.4%</div>
               </div>
             </div>
           </div>
