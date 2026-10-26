@@ -2,7 +2,7 @@
   <div class="monitor-page">
     <div class="card filter-card">
       <a-form layout="inline" :model="filters" class="filter-form">
-        <a-form-item label="市区县"><a-cascader v-model:value="filters.regionValue" :options="cascaderOptions" placeholder="请选择" allow-clear style="width: 220px" @change="onRegionChange" /></a-form-item>
+        <a-form-item label="归属地区"><a-cascader v-model:value="filters.regionValue" :options="cascaderOptions" placeholder="请选择" allow-clear style="width: 220px" @change="onRegionChange" /></a-form-item>
         <a-form-item label="设施名称"><a-input v-model:value="filters.facilityName" placeholder="请输入" allow-clear style="width: 140px" /></a-form-item>
         <a-form-item label="设备名称"><a-input v-model:value="filters.deviceName" placeholder="请输入" allow-clear style="width: 140px" /></a-form-item>
         <a-form-item label="监测时间"><a-date-picker v-model:value="filters.monitorDate" placeholder="选择日期" style="width: 140px" /></a-form-item>
@@ -38,7 +38,7 @@ const cascaderOptions = Object.keys(cityDistrictMap).map(city => ({ value: city,
 function onRegionChange(val: string[] | undefined) { filters.value.regionValue = val || undefined }
 
 const columns = [
-  { title: '市区县', dataIndex: 'city', key: 'city', width: 100 },
+  { title: '归属地区', dataIndex: 'city', key: 'city', width: 100 },
   { title: '设施名称', dataIndex: 'facilityName', key: 'facilityName', width: 120 },
   { title: '设备名称', dataIndex: 'deviceName', key: 'deviceName', width: 160 },
   { title: '监测项', dataIndex: 'monitorItem', key: 'monitorItem', width: 100 },

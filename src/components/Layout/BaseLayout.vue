@@ -119,20 +119,20 @@ const workspaceMenuItems = ref<MenuProps['items']>([
 const onlineProjectsMenuItems = ref<MenuProps['items']>([
   {
     key: 'risk-facility',
-    label: '问题设施',
+    label: '待改造设施',
     children: [
-      { key: 'op-risk-road', label: '问题道路' },
-      { key: 'op-risk-bridge', label: '问题桥梁' },
-      { key: 'op-risk-tunnel', label: '问题隧道' },
+      { key: 'op-risk-road', label: '待改造道路' },
+      { key: 'op-risk-bridge', label: '待改造桥梁' },
+      { key: 'op-risk-tunnel', label: '待改造隧道' },
     ],
   },
   {
     key: 'risk-renovation',
-    label: '问题设施改造项目',
+    label: '待改造设施项目',
     children: [
-      { key: 'op-renovation-road', label: '问题道路改造项目' },
-      { key: 'op-renovation-bridge', label: '问题桥梁改造项目' },
-      { key: 'op-renovation-tunnel', label: '问题隧道改造项目' },
+      { key: 'op-renovation-road', label: '待改造道路项目' },
+      { key: 'op-renovation-bridge', label: '待改造桥梁项目' },
+      { key: 'op-renovation-tunnel', label: '待改造隧道项目' },
     ],
   },
   {

@@ -74,7 +74,7 @@
           
           <!-- 地图标题 -->
           <div class="map-title-bar">
-            <span class="map-title-text">{{ (inspectionActiveModule === null || inspectionActiveModule === 'overview') ? '检测概览' : '风险整改' }}</span>
+            <span class="map-title-text">{{ (inspectionActiveModule === null || inspectionActiveModule === 'overview') ? '检测概览' : '隐患整改' }}</span>
           </div>
           
           <div class="map-placeholder">
@@ -135,7 +135,7 @@
               </div>
             </template>
             
-            <!-- 风险整改模块：风险统计页签 -->
+            <!-- 隐患整改模块：风险统计页签 -->
             <template v-if="inspectionActiveModule === 'risk' && riskMapTab === 'stats'">
               <div class="static-map-container static-map-with-bars">
                 <img src="/zhejiang-province-map.png" alt="浙江省地图" class="static-map-bg" />
@@ -146,7 +146,7 @@
                        @mouseenter="showTooltip(cityName, data, $event)"
                        @mouseleave="hideTooltip">
                     <div class="bar-chart-wrapper">
-                      <!-- 风险整改模块使用柱状图 -->
+                      <!-- 隐患整改模块使用柱状图 -->
                       <div class="bar-group">
                         <div class="bar bar-risk-total" :style="{ height: (data.riskTotal / maxValue * 100) + 'px' }">
                           <span class="bar-value">{{ data.riskTotal }}</span>
@@ -164,7 +164,7 @@
               <div class="bar-legend">
                 <div class="legend-item">
                   <span class="legend-color legend-risk-total"></span>
-                  <span class="legend-text">风险总数（个）</span>
+                  <span class="legend-text">隐患总数（个）</span>
                 </div>
                 <div class="legend-item">
                   <span class="legend-color legend-de-grade-unqualified"></span>
@@ -173,7 +173,7 @@
               </div>
             </template>
             
-            <!-- 风险整改模块：评价等级分布页签（GIS地图） -->
+            <!-- 隐患整改模块：评价等级分布页签（GIS地图） -->
             <template v-if="inspectionActiveModule === 'risk' && riskMapTab === 'grade'">
               <div ref="gisMapRef" class="amap-container" style="height: calc(100% - 80px); margin-top: 8px;"></div>
               <!-- GIS地图图例 -->
@@ -229,7 +229,7 @@
               </template>
               <template v-else>
                 <div class="tooltip-item-box">
-                  <div class="item-label">风险总数（个）</div>
+                  <div class="item-label">隐患总数（个）</div>
                   <div class="item-value">{{ currentTooltipData?.riskTotal || 0 }}</div>
                   <div class="item-bar risk-total-bar"></div>
                 </div>
@@ -250,7 +250,7 @@
             </div>
           </template>
           
-          <!-- 风险整改模块：页签切换（地图下方，在map-placeholder外部） -->
+          <!-- 隐患整改模块：页签切换（地图下方，在map-placeholder外部） -->
           <template v-if="inspectionActiveModule === 'risk'">
             <div class="risk-map-tabs-bottom">
               <div class="tab-btn" :class="{ active: riskMapTab === 'grade' }" @click="riskMapTab = 'grade'">评价等级分布</div>
@@ -260,17 +260,17 @@
         </div>
       </div>
 
-      <!-- 右侧：风险整改 -->
+      <!-- 右侧：隐患整改 -->
       <div class="panel inspection-right">
         <div class="dark-card stat-card-compact inspection-module-card" 
              :class="{ 'module-highlighted': inspectionActiveModule === 'risk' }" 
              @click="setInspectionActiveModule('risk')">
           <div class="card-title-row">
-            <div class="card-title">风险整改</div>
+            <div class="card-title">隐患整改</div>
           </div>
           
           <div class="hazard-section">
-            <div class="hazard-sub-title">风险总数</div>
+            <div class="hazard-sub-title">隐患总数</div>
             <div class="stat-value orange">{{ riskRectifyData.totalRisk }}<span class="stat-unit"> 个</span></div>
           </div>
           <div class="hazard-section">
@@ -327,9 +327,9 @@ const inspectionOverviewData = {
   alreadyOverdue: 15       // 已超期数
 }
 
-// 风险整改数据
+// 隐患整改数据
 const riskRectifyData = {
-  totalRisk: 128,          // 风险总数
+  totalRisk: 128,          // 隐患总数
   handled: 95,             // 已处置数
   handleRate: 74.2         // 处置率
 }
@@ -363,7 +363,7 @@ const gradeChecked = ref<Record<string, boolean>>({
 // 检测概览模块地图页签：stats-检测统计，grade-评价等级分布（默认显示评价等级分布）
 const overviewMapTab = ref<'stats' | 'grade'>('grade')
 
-// 风险整改模块地图页签：stats-风险统计，grade-评价等级分布（默认显示风险统计）
+// 隐患整改模块地图页签：stats-风险统计，grade-评价等级分布（默认显示风险统计）
 const riskMapTab = ref<'stats' | 'grade'>('stats')
 
 // 城市列表
@@ -704,7 +704,7 @@ watch(overviewMapTab, (newTab: 'stats' | 'grade') => {
   }
 })
 
-// 监听风险整改模块页签切换
+// 监听隐患整改模块页签切换
 watch(riskMapTab, (newTab: 'stats' | 'grade') => {
   if (newTab === 'grade' && inspectionActiveModule.value === 'risk') {
     nextTick(() => {
@@ -988,7 +988,7 @@ onBeforeUnmount(() => {
     }
   }
   
-  // 风险整改模块页签（地图下方）
+  // 隐患整改模块页签（地图下方）
   .risk-map-tabs-bottom {
     display: flex;
     justify-content: center;

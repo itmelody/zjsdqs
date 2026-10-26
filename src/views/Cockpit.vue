@@ -62,7 +62,7 @@
             <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-label">日常养护单位数</div>
-                <div class="stat-value blue">{{ summaryData.org.maintenanceOrgCount }}<span class="stat-unit"> 家</span></div>
+                <div class="stat-value blue">{{ summaryData.org.maintenanceOrgCount }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
                 <div class="stat-label">从业人员总数</div>
@@ -76,7 +76,7 @@
             <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-label">检测单位数</div>
-                <div class="stat-value blue">{{ summaryData.org.testingOrgCount }}<span class="stat-unit"> 家</span></div>
+                <div class="stat-value blue">{{ summaryData.org.testingOrgCount }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
                 <div class="stat-label">从业人员总数</div>
@@ -86,7 +86,7 @@
             <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-label">安全评估单位数</div>
-                <div class="stat-value blue">{{ summaryData.org.assessmentOrgCount }}<span class="stat-unit"> 家</span></div>
+                <div class="stat-value blue">{{ summaryData.org.assessmentOrgCount }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
                 <div class="stat-label">从业人员总数</div>
@@ -160,7 +160,6 @@
               <span class="summary-alert-tab" :class="{ active: summaryAlertTab === 'structure' }" @click="summaryAlertTab = 'structure'">结构安全报警</span>
               <span class="summary-alert-tab" :class="{ active: summaryAlertTab === 'weigh' }" @click="summaryAlertTab = 'weigh'">称重报警</span>
               <span class="summary-alert-tab" :class="{ active: summaryAlertTab === 'collision' }" @click="summaryAlertTab = 'collision'">防撞报警</span>
-              <span class="summary-alert-tab" :class="{ active: summaryAlertTab === 'inspection' }" @click="summaryAlertTab = 'inspection'">日常巡检</span>
             </div>
             <div class="summary-alert-table-wrap">
               <!-- 结构安全报警列表 -->
@@ -260,7 +259,6 @@
                     <th>处置内容</th>
                     <th>处置完成时间</th>
                     <th>处置人</th>
-                    <th>操作</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -276,36 +274,6 @@
                     <td>{{ item.disposalContent || '-' }}</td>
                     <td>{{ item.doneTime || '-' }}</td>
                     <td>{{ item.handler || '-' }}</td>
-                    <td><a-button size="small" type="link" class="view-btn" @click="viewSummaryCollisionDetail(item)">查看</a-button></td>
-                  </tr>
-                </tbody>
-              </table>
-              <!-- 日常巡检列表 -->
-              <table class="summary-alert-table inspection-table" v-show="summaryAlertTab === 'inspection'">
-                <thead>
-                  <tr>
-                    <th>归属地区</th>
-                    <th>检查场景</th>
-                    <th>检查对象名称</th>
-                    <th>检查人</th>
-                    <th>上报内容</th>
-                    <th>上报时间</th>
-                    <th>隐患等级</th>
-                    <th>状态</th>
-                    <th>操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(item, idx) in summaryInspectionAlertList" :key="idx">
-                    <td>{{ item.city }}</td>
-                    <td>{{ item.scene }}</td>
-                    <td>{{ item.facilityName }}</td>
-                    <td>{{ item.inspector }}</td>
-                    <td class="report-content-cell">{{ item.reportContent }}</td>
-                    <td>{{ item.reportTime }}</td>
-                    <td>{{ item.hazardLevel }}</td>
-                    <td><span class="status-tag" :class="item.status === '已整改' ? 'status-done' : 'status-undone'">{{ item.status }}</span></td>
-                    <td><a-button size="small" type="link" class="view-btn" @click="viewInspectionAlertDetail(item)">查看</a-button></td>
                   </tr>
                 </tbody>
               </table>
@@ -326,11 +294,11 @@
               <div class="stat-block">
                 <div class="stat-item-large">
                   <div class="stat-label">应评数</div>
-                  <div class="stat-value-large blue">{{ summaryData.assessment.shouldAssess }}<span class="stat-unit"> 家</span></div>
+                  <div class="stat-value-large blue">{{ summaryData.assessment.shouldAssess }}<span class="stat-unit"> 个</span></div>
                 </div>
                 <div class="stat-item-large">
                   <div class="stat-label">已评数</div>
-                  <div class="stat-value-large green">{{ summaryData.assessment.assessed }}<span class="stat-unit"> 家</span></div>
+                  <div class="stat-value-large green">{{ summaryData.assessment.assessed }}<span class="stat-unit"> 个</span></div>
                 </div>
                 <div class="stat-item-large">
                   <div class="stat-label">评估完成率</div>
@@ -381,18 +349,14 @@
                 <div class="stat-label">项目总数</div>
                 <div class="stat-value blue">{{ summaryData.project.totalProjects }}<span class="stat-unit"> 个</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">前期数量</div>
-                <div class="stat-value cyan">{{ summaryData.project.preliminaryProjects }}<span class="stat-unit"> 个</span></div>
-              </div>
             </div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">已开工数量</div>
+                <div class="stat-label">已开工数</div>
                 <div class="stat-value green">{{ summaryData.project.ongoingProjects }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">已完工数量</div>
+                <div class="stat-label">已完工数</div>
                 <div class="stat-value orange">{{ summaryData.project.completedProjects }}<span class="stat-unit"> 个</span></div>
               </div>
             </div>
@@ -447,8 +411,8 @@
               <!-- 日常巡检 -->
               <div class="hazard-module-title">日常巡检</div>
               <div class="stat-grid">
-                <div class="stat-block"><div class="stat-label">排查总数</div><div class="stat-value blue">3,908<span class="stat-unit"> 座</span></div></div>
-                <div class="stat-block"><div class="stat-label">排查已完成</div><div class="stat-value green">3,878<span class="stat-unit"> 座</span></div></div>
+                <div class="stat-block"><div class="stat-label">排查总数</div><div class="stat-value blue">3,908</div></div>
+                <div class="stat-block"><div class="stat-label">排查已完成</div><div class="stat-value green">3,878</div></div>
                 <div class="stat-block"><div class="stat-label">整改中重大隐患数</div><div class="stat-value orange">15<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中隐患数</div><div class="stat-value yellow">33<span class="stat-unit"> 个</span></div></div>
               </div>
@@ -457,7 +421,6 @@
               <div class="stat-grid">
                 <div class="stat-block"><div class="stat-label">应评数</div><div class="stat-value blue">3,908</div></div>
                 <div class="stat-block"><div class="stat-label">已评数</div><div class="stat-value green">3,878</div></div>
-                <div class="stat-block"><div class="stat-label">重要风险源</div><div class="stat-value orange">128<span class="stat-unit"> 处</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中重大隐患数</div><div class="stat-value red">15<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中隐患数</div><div class="stat-value yellow">33<span class="stat-unit"> 个</span></div></div>
               </div>
@@ -492,7 +455,6 @@
               <div class="stat-grid">
                 <div class="stat-block"><div class="stat-label">应评数</div><div class="stat-value blue">1,256</div></div>
                 <div class="stat-block"><div class="stat-label">已评数</div><div class="stat-value green">1,198</div></div>
-                <div class="stat-block"><div class="stat-label">重要风险源</div><div class="stat-value orange">86<span class="stat-unit"> 处</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中重大隐患数</div><div class="stat-value red">8<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中隐患数</div><div class="stat-value yellow">22<span class="stat-unit"> 个</span></div></div>
               </div>
@@ -517,8 +479,8 @@
               <!-- 日常巡检 -->
               <div class="hazard-module-title">日常巡检</div>
               <div class="stat-grid">
-                <div class="stat-block"><div class="stat-label">排查总数</div><div class="stat-value blue">436<span class="stat-unit"> 座</span></div></div>
-                <div class="stat-block"><div class="stat-label">排查已完成</div><div class="stat-value green">418<span class="stat-unit"> 座</span></div></div>
+                <div class="stat-block"><div class="stat-label">排查总数</div><div class="stat-value blue">436</div></div>
+                <div class="stat-block"><div class="stat-label">排查已完成</div><div class="stat-value green">418</div></div>
                 <div class="stat-block"><div class="stat-label">整改中重大隐患数</div><div class="stat-value orange">5<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中隐患数</div><div class="stat-value yellow">12<span class="stat-unit"> 个</span></div></div>
               </div>
@@ -527,7 +489,6 @@
               <div class="stat-grid">
                 <div class="stat-block"><div class="stat-label">应评数</div><div class="stat-value blue">436</div></div>
                 <div class="stat-block"><div class="stat-label">已评数</div><div class="stat-value green">418</div></div>
-                <div class="stat-block"><div class="stat-label">重要风险源</div><div class="stat-value orange">42<span class="stat-unit"> 处</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中重大隐患数</div><div class="stat-value red">5<span class="stat-unit"> 个</span></div></div>
                 <div class="stat-block"><div class="stat-label">整改中隐患数</div><div class="stat-value yellow">12<span class="stat-unit"> 个</span></div></div>
               </div>
@@ -539,10 +500,10 @@
         <template v-else-if="cockpitTab === 'industry'">
         <!-- 上半部分：主管单位 + 公安交警 -->
         <div class="industry-top-group">
-          <!-- 主管单位 -->
+          <!-- 行业主管单位 -->
           <div class="card dark-card stat-card-compact industry-module-card">
             <div class="card-title-row">
-              <div class="card-title">主管单位</div>
+              <div class="card-title">行业主管单位</div>
             </div>
             <div class="road-stats compact">
               <div class="stat-grid">
@@ -550,27 +511,19 @@
                   <div class="stat-label">单位总数</div>
                   <div class="stat-value blue">{{ industryData.supervisor.totalUnits }}<span class="stat-unit"> 个</span></div>
                 </div>
-                <div class="stat-block" :class="{ 'indicator-active': activeIndustryModule === 'supervisor' && industryIndicatorType === 'staffCount' }" @click.stop="toggleIndustryModule('supervisor', 'staffCount')" @dblclick.stop="openSupervisorStaffList(currentCityForMap)">
-                  <div class="stat-label">单位总人数</div>
-                  <div class="stat-value cyan">{{ industryData.supervisor.totalStaff }}<span class="stat-unit"> 人</span></div>
-                </div>
               </div>
             </div>
           </div>
-          <!-- 公安交警 -->
+          <!-- 设施管理单位 -->
           <div class="card dark-card stat-card-compact industry-module-card">
             <div class="card-title-row">
-              <div class="card-title">公安交警</div>
+              <div class="card-title">设施管理单位</div>
             </div>
             <div class="road-stats compact">
               <div class="stat-grid">
                 <div class="stat-block" :class="{ 'indicator-active': activeIndustryModule === 'traffic' && industryIndicatorType === 'unitCount' }" @click.stop="toggleIndustryModule('traffic', 'unitCount')" @dblclick.stop="openTrafficList(currentCityForMap)">
-                  <div class="stat-label">组织总数</div>
+                  <div class="stat-label">单位总数</div>
                   <div class="stat-value blue">{{ industryData.traffic.orgCount }}<span class="stat-unit"> 个</span></div>
-                </div>
-                <div class="stat-block" :class="{ 'indicator-active': activeIndustryModule === 'traffic' && industryIndicatorType === 'staffCount' }" @click.stop="toggleIndustryModule('traffic', 'staffCount')">
-                  <div class="stat-label">总人数</div>
-                  <div class="stat-value cyan">{{ industryData.traffic.totalStaff }}<span class="stat-unit"> 人</span></div>
                 </div>
               </div>
             </div>
@@ -850,8 +803,8 @@
           <div v-if="cockpitTab !== 'industry' && overviewActive && activeEnterpriseCard === 'testing'" class="map-title">检测单位</div>
           <div v-if="cockpitTab !== 'industry' && overviewActive && activeEnterpriseCard === 'assessment'" class="map-title">安全评估单位</div>
           <!-- 行业情况页地图标题 -->
-          <div v-if="cockpitTab === 'industry' && activeIndustryModule === 'supervisor' && !activeEnterpriseCard" class="map-title">主管单位</div>
-          <div v-if="cockpitTab === 'industry' && activeIndustryModule === 'traffic' && !activeEnterpriseCard" class="map-title">公安交警</div>
+          <div v-if="cockpitTab === 'industry' && activeIndustryModule === 'supervisor' && !activeEnterpriseCard" class="map-title">行业主管单位</div>
+          <div v-if="cockpitTab === 'industry' && activeIndustryModule === 'traffic' && !activeEnterpriseCard" class="map-title">设施管理单位</div>
           <div v-if="cockpitTab === 'industry' && activeEnterpriseCard === 'maintenance'" class="map-title">日常养护单位</div>
           <div v-if="cockpitTab === 'industry' && activeEnterpriseCard === 'testing'" class="map-title">检测单位</div>
           <div v-if="cockpitTab === 'industry' && activeEnterpriseCard === 'assessment'" class="map-title">安全评估单位</div>
@@ -1132,20 +1085,20 @@
               </div>
             </div>
           </div>
-          <!-- 道路统计/路网分布图层切换按钮 -->
+          <!-- 路网分布/道路统计图层切换按钮 -->
           <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'road' && !activeEnterpriseCard" class="road-mode-toggle-below">
-            <span class="mode-btn" :class="{ active: roadMapMode === 'stats' }" @click="switchRoadMapMode('stats')">道路统计</span>
             <span class="mode-btn" :class="{ active: roadMapMode === 'network' }" @click="switchRoadMapMode('network')">路网分布</span>
+            <span class="mode-btn" :class="{ active: roadMapMode === 'stats' }" @click="switchRoadMapMode('stats')">道路统计</span>
           </div>
-          <!-- 桥梁统计/桥梁分布图层切换按钮 -->
+          <!-- 桥梁分布/桥梁统计图层切换按钮 -->
           <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'bridge' && !activeEnterpriseCard" class="road-mode-toggle-below">
-            <span class="mode-btn" :class="{ active: bridgeMapMode === 'stats' }" @click="switchBridgeMapMode('stats')">桥梁统计</span>
             <span class="mode-btn" :class="{ active: bridgeMapMode === 'network' }" @click="switchBridgeMapMode('network')">桥梁分布</span>
+            <span class="mode-btn" :class="{ active: bridgeMapMode === 'stats' }" @click="switchBridgeMapMode('stats')">桥梁统计</span>
           </div>
-          <!-- 隧道统计/隧道分布图层切换按钮 -->
+          <!-- 隧道分布/隧道统计图层切换按钮 -->
           <div v-if="cockpitTab !== 'industry' && overviewActive && activeLayer === 'tunnel' && !activeEnterpriseCard" class="road-mode-toggle-below">
-            <span class="mode-btn" :class="{ active: tunnelMapMode === 'stats' }" @click="switchTunnelMapMode('stats')">隧道统计</span>
             <span class="mode-btn" :class="{ active: tunnelMapMode === 'network' }" @click="switchTunnelMapMode('network')">隧道分布</span>
+            <span class="mode-btn" :class="{ active: tunnelMapMode === 'stats' }" @click="switchTunnelMapMode('stats')">隧道统计</span>
             <!-- 隧道施工方法筛选 -->
             <div v-if="tunnelMapMode === 'network'" class="tunnel-method-filter">
               <span class="filter-label">施工方法：</span>
@@ -1155,27 +1108,71 @@
               </label>
             </div>
           </div>
-          <!-- 类型圆环图卡片条（按组带栏目标题） -->
+          <!-- 类型圆环图卡片条（桥梁：规模+结构并排，养护类别作为规模的页签） -->
           <div v-if="cockpitTab !== 'industry' && overviewActive && !activeEnterpriseCard" class="ring-card-strip">
-            <div class="ring-card-group" v-for="(group, gIdx) in ringCardGroups" :key="gIdx">
-              <div class="ring-card-group-title">{{ group.title }}</div>
+            <template v-if="activeLayer === 'bridge'">
+              <!-- 左侧：桥梁规模（含养护类别页签） -->
+              <div class="ring-card-group-half">
+                <div class="ring-card-tabs-small">
+                  <span class="ring-card-tab-small" :class="{ active: bridgeRingTab === 'scale' }" @click="bridgeRingTab = 'scale'">桥梁规模</span>
+                  <span class="ring-card-tab-small" :class="{ active: bridgeRingTab === 'maintenance' }" @click="bridgeRingTab = 'maintenance'">养护类别</span>
+                </div>
+                <div class="ring-card-group-items">
+                  <div class="ring-card-item" v-for="(c, idx) in currentBridgeScaleItems" :key="idx">
+                    <div class="ring-card-ring">
+                      <svg viewBox="0 0 80 80" width="60" height="60">
+                        <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
+                        <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
+                          :stroke-dasharray="getRingDasharray(c, currentBridgeScaleItems)"
+                          transform="rotate(-90 40 40)"
+                          stroke-linecap="round"/>
+                      </svg>
+                      <div class="ring-card-percent">{{ getRingPercent(c, currentBridgeScaleItems) }}%</div>
+                    </div>
+                    <div class="ring-card-name">{{ c.name }}</div>
+                    <div class="ring-card-value">{{ c.value }}</div>
+                  </div>
+                </div>
+              </div>
+              <!-- 右侧：结构类型 -->
+              <div class="ring-card-group-half">
+                <div class="ring-card-group-title">结构类型</div>
+                <div class="ring-card-group-items">
+                  <div class="ring-card-item" v-for="(c, idx) in filteredBridgeStructure" :key="idx">
+                    <div class="ring-card-ring">
+                      <svg viewBox="0 0 80 80" width="60" height="60">
+                        <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
+                        <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
+                          :stroke-dasharray="getRingDasharray(c, filteredBridgeStructure)"
+                          transform="rotate(-90 40 40)"
+                          stroke-linecap="round"/>
+                      </svg>
+                      <div class="ring-card-percent">{{ getRingPercent(c, filteredBridgeStructure) }}%</div>
+                    </div>
+                    <div class="ring-card-name">{{ c.name }}</div>
+                    <div class="ring-card-value">{{ c.value }}</div>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <template v-else>
               <div class="ring-card-group-items">
-                <div class="ring-card-item" v-for="(c, idx) in group.items" :key="idx">
+                <div class="ring-card-item" v-for="(c, idx) in currentCategories" :key="idx">
                   <div class="ring-card-ring">
                     <svg viewBox="0 0 80 80" width="60" height="60">
                       <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(100,160,255,0.1)" stroke-width="7"/>
                       <circle cx="40" cy="40" r="32" fill="none" :stroke="c.color" stroke-width="7"
-                        :stroke-dasharray="getRingDasharray(c, group.items)"
+                        :stroke-dasharray="getRingDasharray(c, currentCategories)"
                         transform="rotate(-90 40 40)"
                         stroke-linecap="round"/>
                     </svg>
-                    <div class="ring-card-percent">{{ getRingPercent(c, group.items) }}%</div>
+                    <div class="ring-card-percent">{{ getRingPercent(c, currentCategories) }}%</div>
                   </div>
                   <div class="ring-card-name">{{ c.name }}</div>
                   <div class="ring-card-value">{{ c.value }}</div>
                 </div>
               </div>
-            </div>
+            </template>
           </div>
         </div>
       </div>
@@ -1496,11 +1493,11 @@
           </div>
           <div class="hazard-section">
             <div class="hazard-sub-title">排查总数</div>
-            <div class="stat-value blue">3,908<span class="stat-unit"> 座</span></div>
+            <div class="stat-value blue">3,908</div>
           </div>
           <div class="hazard-section">
             <div class="hazard-sub-title">排查已完成</div>
-            <div class="stat-value green">3,878<span class="stat-unit"> 座</span></div>
+            <div class="stat-value green">3,878</div>
           </div>
           <div class="hazard-section">
             <div class="hazard-sub-title">完成率</div>
@@ -1520,12 +1517,12 @@
             </div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">整改中重大隐患数</div>
-                <div class="stat-value red">15<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
                 <div class="stat-label">整改中隐患数</div>
                 <div class="stat-value yellow">33<span class="stat-unit"> 个</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">整改中重大隐患数</div>
+                <div class="stat-value red">15<span class="stat-unit"> 个</span></div>
               </div>
             </div>
           </div>
@@ -1550,10 +1547,10 @@
             <div class="stat-value cyan">99.2%</div>
           </div>
           <div class="hazard-section">
-            <div class="hazard-sub-title">风险整改</div>
+            <div class="hazard-sub-title">隐患整改</div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">风险总数</div>
+                <div class="stat-label">隐患总数</div>
                 <div class="stat-value orange">128<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
@@ -1850,10 +1847,6 @@
             <div class="stat-value cyan">99.2%</div>
           </div>
           <div class="hazard-section">
-            <div class="hazard-sub-title">重要风险源</div>
-            <div class="stat-value orange">128<span class="stat-unit"> 处</span></div>
-          </div>
-          <div class="hazard-section">
             <div class="hazard-sub-title">隐患处置情况</div>
             <div class="stat-grid">
               <div class="stat-block">
@@ -1867,12 +1860,12 @@
             </div>
             <div class="stat-grid">
               <div class="stat-block">
-                <div class="stat-label">整改中重大隐患数</div>
-                <div class="stat-value red">15<span class="stat-unit"> 个</span></div>
-              </div>
-              <div class="stat-block">
                 <div class="stat-label">整改中隐患数</div>
                 <div class="stat-value yellow">33<span class="stat-unit"> 个</span></div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-label">整改中重大隐患数</div>
+                <div class="stat-value red">15<span class="stat-unit"> 个</span></div>
               </div>
             </div>
           </div>
@@ -2657,159 +2650,118 @@
 
     <!-- 项目管理页面 -->
     <div class="cockpit-body project-body" v-show="cockpitTab === 'project'">
-      <!-- 左侧面板：运维项目 -->
+      <!-- 左侧面板：改造项目 -->
       <div class="panel panel-left">
-        <!-- 地图视图：运维项目模块 -->
+        <!-- 地图视图：改造项目模块 -->
         <template v-if="projectViewMode === 'map'">
-          <!-- 运维项目 - 道路 -->
-        <div class="card dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': projectActiveModule === 'ops-road' }" @click="setProjectActiveModule('ops-road')">
-          <div class="card-title-row">
-            <div class="card-title">运维项目 - 道路</div>
-          </div>
-          
-          <div class="road-stats compact">
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">问题道路数</div>
-                <div class="stat-value blue">{{ projectOpsData.road.problemCount }}<span class="stat-unit"> 条</span></div>
+          <!-- 改造项目 - 道路 -->
+          <div class="card dark-card new-project-card" :class="{ 'module-highlighted': projectActiveModule === 'ops-road' }" @click="setProjectActiveModule('ops-road')">
+            <div class="new-project-title">改造项目 - 道路</div>
+            <div class="new-project-stats-grid scrollable-grid">
+              <div class="new-stat-item">
+                <div class="new-stat-label">待改造道路项目数(个)</div>
+                <div class="new-stat-value blue">{{ projectRebuildData.road.pendingProjectCount }}<span class="new-stat-unit"> 个</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">问题道路改造项目数</div>
-                <div class="stat-value green">{{ projectOpsData.road.rebuildProjectCount }}<span class="stat-unit"> 个</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">待改造道路数（条）</div>
+                <div class="new-stat-value cyan">{{ projectRebuildData.road.pendingRoadCount }}<span class="new-stat-unit"> 条</span></div>
               </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">计划改造道路长度</div>
-                <div class="stat-value cyan">{{ projectOpsData.road.planRebuildLength }}<span class="stat-unit"> 公里</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">待改造道路长度</div>
+                <div class="new-stat-value cyan">{{ projectRebuildData.road.pendingLength }}<span class="new-stat-unit"> 公里</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">已完成改造道路长度</div>
-                <div class="stat-value yellow">{{ projectOpsData.road.completedRebuildLength }}<span class="stat-unit"> 公里</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">已完成改造道路长度</div>
+                <div class="new-stat-value green">{{ projectRebuildData.road.completedLength }}<span class="new-stat-unit"> 公里</span></div>
               </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">完成率</div>
-                <div class="stat-value orange">{{ projectOpsData.road.completionRate }}%</div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">完成率</div>
+                <div class="new-stat-value yellow">{{ projectRebuildData.road.completionRate }}%</div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">总投资</div>
-                <div class="stat-value red">{{ projectOpsData.road.totalInvestment }}<span class="stat-unit"> 万元</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">总投资</div>
+                <div class="new-stat-value orange">{{ projectRebuildData.road.totalInvestment }}<span class="new-stat-unit"> 万元</span></div>
               </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">本年度计划投资</div>
-                <div class="stat-value purple">{{ projectOpsData.road.yearPlanInvestment }}<span class="stat-unit"> 万元</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">本年度计划投资</div>
+                <div class="new-stat-value red">{{ projectRebuildData.road.yearPlanInvestment }}<span class="new-stat-unit"> 万元</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">累计完成投资</div>
-                <div class="stat-value pink">{{ projectOpsData.road.completedInvestment }}<span class="stat-unit"> 万元</span></div>
+              <div class="new-stat-item full-width">
+                <div class="new-stat-label">累计完成投资</div>
+                <div class="new-stat-value pink">{{ projectRebuildData.road.completedInvestment }}<span class="new-stat-unit"> 万元</span></div>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- 运维项目 - 桥梁 -->
-        <div class="card dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': projectActiveModule === 'ops-bridge' }" @click="setProjectActiveModule('ops-bridge')">
-          <div class="card-title-row">
-            <div class="card-title">运维项目 - 桥梁</div>
-          </div>
-          
-          <div class="road-stats compact">
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">问题桥梁数</div>
-                <div class="stat-value blue">{{ projectOpsData.bridge.problemCount }}<span class="stat-unit"> 座</span></div>
+          <!-- 改造项目 - 桥梁 -->
+          <div class="card dark-card new-project-card" :class="{ 'module-highlighted': projectActiveModule === 'ops-bridge' }" @click="setProjectActiveModule('ops-bridge')">
+            <div class="new-project-title">改造项目 - 桥梁</div>
+            <div class="new-project-stats-grid scrollable-grid">
+              <div class="new-stat-item">
+                <div class="new-stat-label">待改造桥梁项目数(个)</div>
+                <div class="new-stat-value blue">{{ projectRebuildData.bridge.pendingProjectCount }}<span class="new-stat-unit"> 个</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">问题桥梁改造项目数</div>
-                <div class="stat-value green">{{ projectOpsData.bridge.rebuildProjectCount }}<span class="stat-unit"> 个</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">待改造桥梁数(座)</div>
+                <div class="new-stat-value cyan">{{ projectRebuildData.bridge.pendingBridgeCount }}<span class="new-stat-unit"> 座</span></div>
               </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">计划改造桥梁数</div>
-                <div class="stat-value cyan">{{ projectOpsData.bridge.planRebuildLength }}<span class="stat-unit"> 座</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">已完成改造桥梁数</div>
+                <div class="new-stat-value green">{{ projectRebuildData.bridge.completedCount }}<span class="new-stat-unit"> 座</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">已完成改造桥梁数</div>
-                <div class="stat-value yellow">{{ projectOpsData.bridge.completedRebuildLength }}<span class="stat-unit"> 座</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">完成率</div>
+                <div class="new-stat-value yellow">{{ projectRebuildData.bridge.completionRate }}%</div>
               </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">完成率</div>
-                <div class="stat-value orange">{{ projectOpsData.bridge.completionRate }}%</div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">总投资</div>
+                <div class="new-stat-value orange">{{ projectRebuildData.bridge.totalInvestment }}<span class="new-stat-unit"> 万元</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">总投资</div>
-                <div class="stat-value red">{{ projectOpsData.bridge.totalInvestment }}<span class="stat-unit"> 万元</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">本年度计划投资</div>
+                <div class="new-stat-value red">{{ projectRebuildData.bridge.yearPlanInvestment }}<span class="new-stat-unit"> 万元</span></div>
               </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">本年度计划投资</div>
-                <div class="stat-value purple">{{ projectOpsData.bridge.yearPlanInvestment }}<span class="stat-unit"> 万元</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">累计完成投资</div>
-                <div class="stat-value pink">{{ projectOpsData.bridge.completedInvestment }}<span class="stat-unit"> 万元</span></div>
+              <div class="new-stat-item full-width">
+                <div class="new-stat-label">累计完成投资</div>
+                <div class="new-stat-value pink">{{ projectRebuildData.bridge.completedInvestment }}<span class="new-stat-unit"> 万元</span></div>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- 运维项目 - 隧道 -->
-        <div class="card dark-card stat-card-compact hazard-module-card" :class="{ 'module-highlighted': projectActiveModule === 'ops-tunnel' }" @click="setProjectActiveModule('ops-tunnel')">
-          <div class="card-title-row">
-            <div class="card-title">运维项目 - 隧道</div>
-          </div>
-          
-          <div class="road-stats compact">
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">问题隧道数</div>
-                <div class="stat-value blue">{{ projectOpsData.tunnel.problemCount }}<span class="stat-unit"> 座</span></div>
+          <!-- 改造项目 - 隧道 -->
+          <div class="card dark-card new-project-card" :class="{ 'module-highlighted': projectActiveModule === 'ops-tunnel' }" @click="setProjectActiveModule('ops-tunnel')">
+            <div class="new-project-title">改造项目 - 隧道</div>
+            <div class="new-project-stats-grid scrollable-grid">
+              <div class="new-stat-item">
+                <div class="new-stat-label">待改造隧道项目数（个）</div>
+                <div class="new-stat-value blue">{{ projectRebuildData.tunnel.pendingProjectCount }}<span class="new-stat-unit"> 个</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">问题隧道改造项目数</div>
-                <div class="stat-value green">{{ projectOpsData.tunnel.rebuildProjectCount }}<span class="stat-unit"> 个</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">待改造隧道数（座）</div>
+                <div class="new-stat-value cyan">{{ projectRebuildData.tunnel.pendingTunnelCount }}<span class="new-stat-unit"> 座</span></div>
               </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">计划改造隧道数</div>
-                <div class="stat-value cyan">{{ projectOpsData.tunnel.planRebuildLength }}<span class="stat-unit"> 座</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">已完成改造隧道数</div>
+                <div class="new-stat-value green">{{ projectRebuildData.tunnel.completedCount }}<span class="new-stat-unit"> 座</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">已完成改造隧道数</div>
-                <div class="stat-value yellow">{{ projectOpsData.tunnel.completedRebuildLength }}<span class="stat-unit"> 座</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">完成率</div>
+                <div class="new-stat-value yellow">{{ projectRebuildData.tunnel.completionRate }}%</div>
               </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">完成率</div>
-                <div class="stat-value orange">{{ projectOpsData.tunnel.completionRate }}%</div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">总投资</div>
+                <div class="new-stat-value orange">{{ projectRebuildData.tunnel.totalInvestment }}<span class="new-stat-unit"> 万元</span></div>
               </div>
-              <div class="stat-block">
-                <div class="stat-label">总投资</div>
-                <div class="stat-value red">{{ projectOpsData.tunnel.totalInvestment }}<span class="stat-unit"> 万元</span></div>
+              <div class="new-stat-item">
+                <div class="new-stat-label">本年度计划投资</div>
+                <div class="new-stat-value red">{{ projectRebuildData.tunnel.yearPlanInvestment }}<span class="new-stat-unit"> 万元</span></div>
               </div>
-            </div>
-            <div class="stat-grid">
-              <div class="stat-block">
-                <div class="stat-label">本年度计划投资</div>
-                <div class="stat-value purple">{{ projectOpsData.tunnel.yearPlanInvestment }}<span class="stat-unit"> 万元</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">累计完成投资</div>
-                <div class="stat-value pink">{{ projectOpsData.tunnel.completedInvestment }}<span class="stat-unit"> 万元</span></div>
+              <div class="new-stat-item full-width">
+                <div class="new-stat-label">累计完成投资</div>
+                <div class="new-stat-value pink">{{ projectRebuildData.tunnel.completedInvestment }}<span class="new-stat-unit"> 万元</span></div>
               </div>
             </div>
           </div>
-        </div>
         </template>
         
         <!-- 列表视图：运维项目列表 -->
@@ -2996,34 +2948,38 @@
                 <div class="stat-value blue">{{ projectNewData.road.newProjectCount }}<span class="stat-unit"> 个</span></div>
               </div>
               <div class="stat-block">
-                <div class="stat-label">计划新建道路长度</div>
-                <div class="stat-value green">{{ projectNewData.road.planNewLength }}<span class="stat-unit"> 公里</span></div>
+                <div class="stat-label">计划新增道路数</div>
+                <div class="stat-value green">{{ projectNewData.road.planNewRoadCount }}<span class="stat-unit"> 条</span></div>
               </div>
             </div>
             <div class="stat-grid">
+              <div class="stat-block">
+                <div class="stat-label">计划新建道路长度</div>
+                <div class="stat-value cyan">{{ projectNewData.road.planNewLength }}<span class="stat-unit"> 公里</span></div>
+              </div>
               <div class="stat-block">
                 <div class="stat-label">已完成新建道路长度</div>
-                <div class="stat-value cyan">{{ projectNewData.road.completedNewLength }}<span class="stat-unit"> 公里</span></div>
+                <div class="stat-value yellow">{{ projectNewData.road.completedNewLength }}<span class="stat-unit"> 公里</span></div>
               </div>
+            </div>
+            <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-label">完成率</div>
-                <div class="stat-value yellow">{{ projectNewData.road.completionRate }}%</div>
+                <div class="stat-value orange">{{ projectNewData.road.completionRate }}%</div>
               </div>
-            </div>
-            <div class="stat-grid">
               <div class="stat-block">
                 <div class="stat-label">总投资</div>
-                <div class="stat-value orange">{{ projectNewData.road.totalInvestment }}<span class="stat-unit"> 万元</span></div>
-              </div>
-              <div class="stat-block">
-                <div class="stat-label">本年度计划投资</div>
-                <div class="stat-value red">{{ projectNewData.road.yearPlanInvestment }}<span class="stat-unit"> 万元</span></div>
+                <div class="stat-value red">{{ projectNewData.road.totalInvestment }}<span class="stat-unit"> 万元</span></div>
               </div>
             </div>
             <div class="stat-grid">
               <div class="stat-block">
+                <div class="stat-label">本年度计划投资</div>
+                <div class="stat-value purple">{{ projectNewData.road.yearPlanInvestment }}<span class="stat-unit"> 万元</span></div>
+              </div>
+              <div class="stat-block">
                 <div class="stat-label">累计完成投资</div>
-                <div class="stat-value purple">{{ projectNewData.road.completedInvestment }}<span class="stat-unit"> 万元</span></div>
+                <div class="stat-value pink">{{ projectNewData.road.completedInvestment }}<span class="stat-unit"> 万元</span></div>
               </div>
             </div>
           </div>
@@ -5509,7 +5465,7 @@
               <a-select-option v-for="y in assessmentYearOptions" :key="y" :value="y">{{ y }}</a-select-option>
             </a-select>
           </a-form-item>
-          <a-form-item label="技术安评机构名称" :label-style="{ color: '#fff' }">
+          <a-form-item label="委托单位名称" :label-style="{ color: '#fff' }">
             <a-select v-model:value="assessmentDetailFilters.unitName" placeholder="请选择" allow-clear style="width: 220px" :dropdown-class-name="'assessment-dark-dropdown'">
               <a-select-option v-for="u in assessmentUnitOptions" :key="u" :value="u">{{ u }}</a-select-option>
             </a-select>
@@ -5523,21 +5479,26 @@
         </a-form>
       </div>
       <div class="assessment-stat-row">
-        <div class="assessment-stat-item">
-          <span class="assessment-stat-label">应评数</span>
-          <span class="assessment-stat-value blue">3,908</span>
-        </div>
-        <div class="assessment-stat-item">
+        <div class="assessment-stat-item clickable" :class="{ active: assessmentStatTab === 'assessed' }" @click="assessmentStatTab = 'assessed'">
           <span class="assessment-stat-label">已评数</span>
           <span class="assessment-stat-value green">3,878</span>
+        </div>
+        <div class="assessment-stat-item clickable" :class="{ active: assessmentStatTab === 'unassessed' }" @click="assessmentStatTab = 'unassessed'">
+          <span class="assessment-stat-label">未评数</span>
+          <span class="assessment-stat-value orange">30</span>
         </div>
         <div class="assessment-stat-item">
           <span class="assessment-stat-label">评估覆盖率</span>
           <span class="assessment-stat-value cyan">99.2%</span>
         </div>
       </div>
+      <!-- 未评数时的页签 -->
+      <div v-if="assessmentStatTab === 'unassessed'" class="assessment-unassessed-tabs-left">
+        <span class="unassessed-tab" :class="{ active: unassessedStatusTab === 'started' }" @click="unassessedStatusTab = 'started'">已开始</span>
+        <span class="unassessed-tab" :class="{ active: unassessedStatusTab === 'notStarted' }" @click="unassessedStatusTab = 'notStarted'">未开始</span>
+      </div>
       <a-table 
-        :columns="assessmentDetailColumns" 
+        :columns="currentAssessmentColumns" 
         :data-source="filteredAssessmentDetailData"
         :pagination="{ pageSize: 10, showTotal: (t: number) => `共${t}条` }"
         size="small"
@@ -5554,6 +5515,9 @@
           </template>
           <template v-if="column.key === 'unitName'">
             <span>{{ record.unitName }}</span>
+          </template>
+          <template v-if="column.key === 'status'">
+            <span>{{ record.status }}</span>
           </template>
           <template v-if="column.key === 'totalHazards'">
             <span class="text-orange">{{ record.totalHazards }}</span>
@@ -7425,6 +7389,7 @@ let inspectionLevelChart: echarts.ECharts | null = null
 
 const activeLayer = ref<'road' | 'bridge' | 'tunnel'>('road')
 const subLayer = ref<'type' | 'eval'>('type')
+const bridgeRingTab = ref<'scale' | 'maintenance' | 'structure'>('scale')  // 桥梁圆环图页签
 const cockpitTab = ref<'summary' | 'trend' | 'overview' | 'facility' | 'industry' | 'monitor' | 'project' | 'emergency'>('summary')  // 默认显示总览页面
 const overviewActive = computed(() => cockpitTab.value === 'overview' || cockpitTab.value === 'facility' || cockpitTab.value === 'industry')  // 设施情况、行业概况或行业情况
 const trendActiveModule = ref<'industry' | 'hazard' | 'project' | null>(null)  // 总体态势页模块高亮
@@ -9560,35 +9525,50 @@ const trendProjectData = {
   }
 }
 
-// 项目管理页面 - 运维项目数据（问题设施改造统计）
-const projectOpsData = {
+// 项目管理页面 - 改造项目数据（问题设施改造统计）
+interface RebuildDataItem {
+  pendingProjectCount: number
+  pendingRoadCount?: number
+  pendingBridgeCount?: number
+  pendingTunnelCount?: number
+  pendingLength?: number
+  pendingCount?: number
+  completedLength?: number
+  completedCount: number
+  completionRate: number
+  totalInvestment: string
+  yearPlanInvestment: string
+  completedInvestment: string
+}
+
+const projectRebuildData: Record<string, RebuildDataItem> = {
   road: {
-    problemCount: 125,  // 问题道路数
-    rebuildProjectCount: 89,  // 问题道路改造项目数
-    planRebuildLength: '125.6',  // 计划改造道路长度
-    completedRebuildLength: '89.3',  // 已完成改造道路长度
+    pendingProjectCount: 125,  // 待改造道路项目数
+    pendingRoadCount: 347,  // 待改造道路数
+    pendingLength: 125.6,  // 待改造道路长度
+    completedLength: 89.3,  // 已完成改造道路长度
     completionRate: 71.1,  // 完成率
     totalInvestment: '12500',  // 总投资
     yearPlanInvestment: '8900',  // 本年度计划投资
     completedInvestment: '6200'  // 累计完成投资
   },
   bridge: {
-    problemCount: 56,  // 问题桥梁数
-    rebuildProjectCount: 45,  // 问题桥梁改造项目数
-    planRebuildLength: 46,  // 计划改造桥梁数（座）
-    completedRebuildLength: 32,  // 已完成改造桥梁数（座）
+    pendingProjectCount: 125,  // 待改造桥梁项目数
+    pendingBridgeCount: 347,  // 待改造桥梁数
+    pendingCount: 46,  // 待改造桥梁数
+    completedCount: 32,  // 已完成座数
     completionRate: 70.1,  // 完成率
     totalInvestment: '8600',  // 总投资
     yearPlanInvestment: '5800',  // 本年度计划投资
     completedInvestment: '4100'  // 累计完成投资
   },
   tunnel: {
-    problemCount: 28,  // 问题隧道数
-    rebuildProjectCount: 18,  // 问题隧道改造项目数
-    planRebuildLength: 18,  // 计划改造隧道数（座）
-    completedRebuildLength: 13,  // 已完成改造隧道数（座）
+    pendingProjectCount: 28,  // 待改造隧道项目数
+    pendingTunnelCount: 18,  // 待改造隧道数
+    pendingCount: 18,  // 待改造隧道数
+    completedCount: 13,  // 已完成座数
     completionRate: 68.7,  // 完成率
-    totalInvestment: '5200',  // 总投资
+    totalInvestment: '5300',  // 总投资
     yearPlanInvestment: '3400',  // 本年度计划投资
     completedInvestment: '2300'  // 累计完成投资
   }
@@ -9598,6 +9578,7 @@ const projectOpsData = {
 const projectNewData = {
   road: {
     newProjectCount: 78,  // 新建道路项目数
+    planNewRoadCount: 156,  // 计划新增道路数
     planNewLength: '78.4',  // 计划新建道路长度
     completedNewLength: '56.2',  // 已完成新建道路长度
     completionRate: 71.7,  // 完成率
@@ -10563,7 +10544,7 @@ const cityCoords: Record<string, [number, number]> = {
 }
 
 // 道路统计模式：各市道路里程数据
-const roadMapMode = ref<'stats' | 'network'>('stats')
+const roadMapMode = ref<'stats' | 'network'>('network')
 const cityRoadMileage: Record<string, { mileage: number; color: string }> = {
   '杭州市': { mileage: 286.5, color: '#5b8ff9' },
   '宁波市': { mileage: 198.3, color: '#5ad8a6' },
@@ -10579,7 +10560,7 @@ const cityRoadMileage: Record<string, { mileage: number; color: string }> = {
 }
 
 // 桥梁统计模式：各市桥梁数量数据（整数，单位：座）
-const bridgeMapMode = ref<'stats' | 'network'>('stats')
+const bridgeMapMode = ref<'stats' | 'network'>('network')
 const cityBridgeCount: Record<string, { count: number; color: string }> = {
   '杭州市': { count: 520, color: '#5b8ff9' },
   '宁波市': { count: 480, color: '#5ad8a6' },
@@ -10595,7 +10576,7 @@ const cityBridgeCount: Record<string, { count: number; color: string }> = {
 }
 
 // 隧道统计模式：各市隧道数量数据（整数，单位：座）
-const tunnelMapMode = ref<'stats' | 'network'>('stats')
+const tunnelMapMode = ref<'stats' | 'network'>('network')
 const cityTunnelCount: Record<string, { count: number; color: string }> = {
   '杭州市': { count: 45, color: '#5b8ff9' },
   '宁波市': { count: 38, color: '#5ad8a6' },
@@ -10859,9 +10840,11 @@ function openPatrolDetailModal() {
 
 // 安全评估详情弹窗
 const showAssessmentDetailModalNew = ref(false)
+const assessmentStatTab = ref<'assessed' | 'unassessed'>('assessed')  // 已评数/未评数切换
+const unassessedStatusTab = ref<'started' | 'notStarted'>('started')  // 未评数时的已开始/未开始页签
 const assessmentDetailData = ref<any[]>([])
 
-// 安全评估详情表格列定义
+// 安全评估详情表格列定义（已评数）
 const assessmentDetailColumns = [
   { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
   { title: '年份', dataIndex: 'year', key: 'year', width: 90 },
@@ -10875,6 +10858,20 @@ const assessmentDetailColumns = [
   { title: '已整改隐患数', dataIndex: 'rectifiedHazards', key: 'rectifiedHazards', width: 120 },
   { title: '操作', key: 'action', width: 110, fixed: 'right' as const },
 ]
+
+// 未评数表格列定义
+const unassessedColumns = [
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
+  { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
+  { title: '年份', dataIndex: 'year', key: 'year', width: 90 },
+  { title: '委托单位名称', dataIndex: 'entrustUnit', key: 'entrustUnit', width: 200 },
+]
+
+// 当前显示的列定义（根据统计页签动态切换）
+const currentAssessmentColumns = computed(() => {
+  if (assessmentStatTab.value === 'unassessed') return unassessedColumns
+  return assessmentDetailColumns
+})
 
 // 打开安全评估详情弹窗
 function openAssessmentDetailModal() {
@@ -10926,13 +10923,41 @@ function handleAssessmentDetailSearch() {
 
 // 过滤后的安全评估详情数据
 const filteredAssessmentDetailData = computed(() => {
-  return assessmentDetailData.value.filter(row => {
-    if (assessmentDetailFilters.value.region && row.region !== assessmentDetailFilters.value.region) return false
-    if (assessmentDetailFilters.value.year && row.year !== assessmentDetailFilters.value.year) return false
-    if (assessmentDetailFilters.value.unitName && row.unitName !== assessmentDetailFilters.value.unitName) return false
-    return true
-  })
+  if (assessmentStatTab.value === 'assessed') {
+    // 已评数：显示现有数据
+    return assessmentDetailData.value.filter(row => {
+      if (assessmentDetailFilters.value.region && row.region !== assessmentDetailFilters.value.region) return false
+      if (assessmentDetailFilters.value.year && row.year !== assessmentDetailFilters.value.year) return false
+      if (assessmentDetailFilters.value.unitName && row.unitName !== assessmentDetailFilters.value.unitName) return false
+      return true
+    })
+  } else {
+    // 未评数：根据状态页签筛选
+    const statusFilter = unassessedStatusTab.value === 'started' ? '已开始' : '未开始'
+    return unassessedDetailData.value.filter(row => {
+      if (row.status !== statusFilter) return false
+      if (assessmentDetailFilters.value.region && row.region !== assessmentDetailFilters.value.region) return false
+      if (assessmentDetailFilters.value.year && row.year !== assessmentDetailFilters.value.year) return false
+      if (assessmentDetailFilters.value.unitName && row.entrustUnit !== assessmentDetailFilters.value.unitName) return false
+      return true
+    })
+  }
 })
+
+// 未评数数据源
+const unassessedDetailData = ref<any[]>([
+  { region: '杭州市', status: '已开始', year: 2024, entrustUnit: '杭州市市政设施管理中心' },
+  { region: '宁波市', status: '已开始', year: 2024, entrustUnit: '宁波市市政设施管理中心' },
+  { region: '温州市', status: '未开始', year: 2025, entrustUnit: '温州市市政设施管理中心' },
+  { region: '嘉兴市', status: '未开始', year: 2025, entrustUnit: '嘉兴市市政设施管理中心' },
+  { region: '湖州市', status: '已开始', year: 2024, entrustUnit: '湖州市市政设施管理中心' },
+  { region: '绍兴市', status: '未开始', year: 2025, entrustUnit: '绍兴市市政设施管理中心' },
+  { region: '金华市', status: '已开始', year: 2024, entrustUnit: '金华市市政设施管理中心' },
+  { region: '衢州市', status: '未开始', year: 2025, entrustUnit: '衢州市市政设施管理中心' },
+  { region: '舟山市', status: '已开始', year: 2024, entrustUnit: '舟山市市政设施管理中心' },
+  { region: '台州市', status: '未开始', year: 2025, entrustUnit: '台州市市政设施管理中心' },
+  { region: '丽水市', status: '已开始', year: 2024, entrustUnit: '丽水市市政设施管理中心' },
+])
 
 // 道路详情弹窗
 const showRoadDetailModal = ref(false)
@@ -12888,6 +12913,13 @@ const bridgeScaleCategories = [
   { name: '中桥', value: '1,420 座', num: 1420, color: '#6dc8ec' },
   { name: '小桥', value: '936 座', num: 936, color: '#e86452' },
 ]
+const bridgeMaintenanceCategories = [
+  { name: 'I类养护', value: '120 座', num: 120, color: '#5b8ff9' },
+  { name: 'II类养护', value: '450 座', num: 450, color: '#5ad8a6' },
+  { name: 'III类养护', value: '1,280 座', num: 1280, color: '#f6bd16' },
+  { name: 'IV类养护', value: '580 座', num: 580, color: '#e86452' },
+  { name: 'V类养护', value: '127 座', num: 127, color: '#945fb9' },
+]
 const bridgeStructureCategories = [
   { name: '高架桥', value: '567 座', num: 567, color: '#f6bd16' },
   { name: '立交桥', value: '289 座', num: 289, color: '#5ad8a6' },
@@ -12914,6 +12946,17 @@ const tunnelMethodCategories = [
 ]
 const currentCategories = computed(() => activeLayer.value === 'bridge' ? bridgeCategories : activeLayer.value === 'tunnel' ? tunnelCategories : roadCategories)
 
+// 桥梁规模当前页签对应的数据（桥梁规模/养护类别）
+const currentBridgeScaleItems = computed(() => {
+  if (bridgeRingTab.value === 'maintenance') return bridgeMaintenanceCategories
+  return bridgeScaleCategories
+})
+
+// 桥梁结构类型（删除"人行天桥"）
+const filteredBridgeStructure = computed(() => {
+  return bridgeStructureCategories.filter(c => c.name !== '人行天桥')
+})
+
 // 圆环图卡片条分组（带栏目标题）
 const ringCardGroups = computed(() => {
   if (activeLayer.value === 'road') {
@@ -12923,6 +12966,7 @@ const ringCardGroups = computed(() => {
     const filteredStructure = bridgeStructureCategories.filter(c => c.name !== '人行天桥')
     return [
       { title: '桥梁规模', items: bridgeScaleCategories },
+      { title: '桥梁养护类别', items: bridgeMaintenanceCategories },
       { title: '结构类型', items: filteredStructure },
     ]
   } else {
@@ -15391,6 +15435,8 @@ watch(riskType, (val) => {
   &.green { color: #5ad8a6; }
   &.yellow { color: #f6bd16; }
   &.red { color: #e86452; }
+  &.purple { color: #b37feb; }
+  &.pink { color: #ff85c0; }
   .stat-unit { font-size: 15px; font-weight: 400; color: rgba(255,255,255,0.45); }
 }
 
@@ -16625,13 +16671,27 @@ watch(riskType, (val) => {
 }
 /* 类型圆环图卡片条 */
 .ring-card-strip {
-  display: flex; gap: 12px; margin-top: 8px; flex-shrink: 0;
-  .ring-card-group {
+  display: flex; gap: 20px; margin-top: 8px; flex-shrink: 0; padding: 0; width: 100%;
+  .ring-card-group-half {
     flex: 1; min-width: 0;
-    display: flex; flex-direction: column; gap: 4px;
+    display: flex; flex-direction: column; gap: 12px;
     background: linear-gradient(180deg, rgba(13,31,60,0.6), rgba(10,22,40,0.7));
     border: 1px solid rgba(100,160,255,0.1); border-radius: 8px;
-    padding: 6px 6px 8px;
+    padding: 12px 20px 16px;
+  }
+  .ring-card-tabs-small {
+    display: flex; gap: 10px; justify-content: center;
+  }
+  .ring-card-tab-small {
+    padding: 5px 16px; font-size: 12px; color: rgba(255,255,255,0.6);
+    background: rgba(100,160,255,0.05); border: 1px solid rgba(100,160,255,0.15);
+    border-radius: 4px; cursor: pointer; transition: all 0.3s ease;
+    white-space: nowrap;
+    &:hover { color: rgba(255,255,255,0.9); background: rgba(100,160,255,0.1); }
+    &.active {
+      color: #fff; background: linear-gradient(135deg, rgba(91,143,249,0.3), rgba(109,200,236,0.3));
+      border-color: rgba(100,160,255,0.4); font-weight: 600;
+    }
   }
   .ring-card-group-title {
     font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.7);
@@ -16639,11 +16699,11 @@ watch(riskType, (val) => {
     border-bottom: 1px solid rgba(100,160,255,0.1);
   }
   .ring-card-group-items {
-    display: flex; gap: 4px;
+    display: flex; gap: 20px; justify-content: space-between;
   }
   .ring-card-item {
     flex: 1; min-width: 0;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
     transition: all 0.3s ease;
     &:hover { transform: translateY(-2px); }
   }
@@ -19847,6 +19907,34 @@ watch(riskType, (val) => {
   display: flex;
   align-items: baseline;
   gap: 10px;
+  &.clickable {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    padding: 4px 8px;
+    border-radius: 4px;
+    &:hover { background: rgba(100, 160, 255, 0.1); }
+    &.active {
+      background: linear-gradient(135deg, rgba(91,143,249,0.2), rgba(109,200,236,0.2));
+      border: 1px solid rgba(100,160,255,0.3);
+    }
+  }
+}
+/* 未评数页签样式 - 左对齐 */
+.assessment-unassessed-tabs-left {
+  display: flex; gap: 0; margin-bottom: 12px; justify-content: flex-start;
+  background: rgba(10,22,40,0.6); border: 1px solid rgba(100,160,255,0.2);
+  border-radius: 4px; overflow: hidden; width: fit-content;
+  .unassessed-tab {
+    padding: 6px 20px; font-size: 13px; color: rgba(255,255,255,0.6);
+    background: transparent; border: none;
+    cursor: pointer; transition: all 0.3s ease;
+    white-space: nowrap;
+    &:hover { color: rgba(255,255,255,0.9); background: rgba(100,160,255,0.1); }
+    &.active {
+      color: #fff; background: linear-gradient(135deg, rgba(91,143,249,0.4), rgba(109,200,236,0.4));
+      font-weight: 600;
+    }
+  }
 }
 .assessment-detail-modal .assessment-stat-label {
   color: #fff;
@@ -19862,6 +19950,7 @@ watch(riskType, (val) => {
   &.blue { color: #6ea6ff; }
   &.green { color: #6fe0b2; }
   &.cyan { color: #33e6ff; }
+  &.orange { color: #ff9845; }
 }
 /* 安全评估详情弹窗下拉弹层深色样式 */
 .assessment-dark-dropdown {
@@ -20088,6 +20177,119 @@ watch(riskType, (val) => {
     box-shadow: 0 0 20px rgba(0, 180, 255, 0.5), inset 0 0 20px rgba(0, 180, 255, 0.1);
     background: linear-gradient(135deg, rgba(0, 180, 255, 0.1) 0%, rgba(0, 180, 255, 0.05) 100%);
   }
+}
+
+/* 新建项目卡片样式 */
+.new-project-card {
+  padding: 0;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  overflow: hidden;
+  
+  &.module-highlighted {
+    border: 2px solid #00b4ff;
+    box-shadow: 0 0 20px rgba(0, 180, 255, 0.5), inset 0 0 20px rgba(0, 180, 255, 0.1);
+  }
+}
+
+.new-project-title {
+  padding: 10px 16px;
+  background: linear-gradient(90deg, rgba(91, 143, 249, 0.2) 0%, rgba(91, 143, 249, 0.1) 100%);
+  border-bottom: 1px solid rgba(100, 160, 255, 0.2);
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 1px;
+}
+
+.new-project-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 8px;
+  
+  &.scrollable-grid {
+    max-height: 280px;
+    overflow-y: auto;
+    
+    /* 自定义滚动条样式 */
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    &::-webkit-scrollbar-track {
+      background: rgba(13, 31, 60, 0.3);
+      border-radius: 3px;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      background: rgba(100, 160, 255, 0.4);
+      border-radius: 3px;
+      
+      &:hover {
+        background: rgba(100, 160, 255, 0.6);
+      }
+    }
+  }
+}
+
+.new-stat-item {
+  padding: 10px 12px;
+  text-align: center;
+  border: 1px solid rgba(100, 160, 255, 0.1);
+  background: rgba(13, 31, 60, 0.4);
+  
+  &.full-width {
+    grid-column: 1 / -1;
+  }
+}
+
+.new-stat-label {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 6px;
+}
+
+.new-stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.new-stat-value.blue {
+  color: #5b8ff9;
+}
+
+.new-stat-value.cyan {
+  color: #00d4ff;
+}
+
+.new-stat-value.green {
+  color: #3ddc84;
+}
+
+.new-stat-value.yellow {
+  color: #ffd666;
+}
+
+.new-stat-value.orange {
+  color: #ff9f43;
+}
+
+.new-stat-value.red {
+  color: #ff6b6b;
+}
+
+.new-stat-value.pink {
+  color: #ff69b4;
+}
+
+.new-stat-unit {
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.5);
+  margin-left: 2px;
 }
 
 /* 详情按钮样式 */

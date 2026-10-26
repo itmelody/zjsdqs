@@ -2,7 +2,7 @@
   <div class="alert-page">
     <div class="card filter-card">
       <a-form layout="inline" :model="filters" class="filter-form">
-        <a-form-item label="市区县"><a-cascader v-model:value="filters.regionValue" :options="cascaderOptions" placeholder="请选择" allow-clear style="width: 220px" @change="onRegionChange" /></a-form-item>
+        <a-form-item label="归属地区"><a-cascader v-model:value="filters.regionValue" :options="cascaderOptions" placeholder="请选择" allow-clear style="width: 220px" @change="onRegionChange" /></a-form-item>
         <a-form-item label="设施名称"><a-input v-model:value="filters.facilityName" placeholder="请输入" allow-clear style="width: 130px" /></a-form-item>
         <a-form-item label="设备名称"><a-input v-model:value="filters.deviceName" placeholder="请输入" allow-clear style="width: 130px" /></a-form-item>
         <a-form-item label="报警等级"><a-select v-model:value="filters.alertLevel" placeholder="请选择" allow-clear style="width: 120px"><a-select-option value="一级报警">一级报警</a-select-option><a-select-option value="二级报警">二级报警</a-select-option><a-select-option value="三级报警">三级报警</a-select-option></a-select></a-form-item>
@@ -35,7 +35,7 @@ const cascaderOptions = Object.keys(cityDistrictMap).map(city => ({ value: city,
 function onRegionChange(val: string[] | undefined) { filters.value.regionValue = val || undefined }
 
 const columns = [
-  { title: '市区县', dataIndex: 'city', key: 'city', width: 100 }, { title: '设施名称', dataIndex: 'facilityName', key: 'facilityName', width: 110 }, { title: '设备名称', dataIndex: 'deviceName', key: 'deviceName', width: 150 },
+  { title: '归属地区', dataIndex: 'city', key: 'city', width: 100 }, { title: '设施名称', dataIndex: 'facilityName', key: 'facilityName', width: 110 }, { title: '设备名称', dataIndex: 'deviceName', key: 'deviceName', width: 150 },
   { title: '监测项', dataIndex: 'monitorItem', key: 'monitorItem', width: 100 }, { title: '点位名称', dataIndex: 'pointName', key: 'pointName', width: 200 }, { title: '报警开始时间', dataIndex: 'alertStartTime', key: 'alertStartTime', width: 160 },
   { title: '报警结束时间', dataIndex: 'alertEndTime', key: 'alertEndTime', width: 160 }, { title: '报警值', dataIndex: 'alertValue', key: 'alertValue', width: 90 }, { title: '报警等级', dataIndex: 'alertLevel', key: 'alertLevel', width: 100 },
   { title: '处置状态', dataIndex: 'handleStatus', key: 'handleStatus', width: 100 }, { title: '处置完成时间', dataIndex: 'handleTime', key: 'handleTime', width: 160 }, { title: '处置人', dataIndex: 'handler', key: 'handler', width: 80 },

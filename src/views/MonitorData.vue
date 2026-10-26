@@ -3,7 +3,7 @@
     <!-- 筛选区 -->
     <div class="card filter-card">
       <a-form layout="inline" :model="filters" class="filter-form">
-        <a-form-item label="市区县">
+        <a-form-item label="归属地区">
           <a-cascader v-model:value="filters.regionValue" :options="cascaderOptions" placeholder="请选择" allow-clear style="width: 220px" @change="onRegionChange" />
         </a-form-item>
         <a-form-item label="设施名称">
@@ -58,7 +58,7 @@
     <!-- 查看弹窗 -->
     <a-modal v-model:open="viewVisible" title="查看监测数据" width="600px" :footer="null">
       <a-descriptions :column="2" bordered size="small" style="margin-top: 12px">
-        <a-descriptions-item label="市区县">{{ viewRecord.city }}</a-descriptions-item>
+        <a-descriptions-item label="归属地区">{{ viewRecord.city }}</a-descriptions-item>
         <a-descriptions-item label="设施名称">{{ viewRecord.facilityName }}</a-descriptions-item>
         <a-descriptions-item label="设备名称">{{ viewRecord.deviceName }}</a-descriptions-item>
         <a-descriptions-item label="监测项">{{ viewRecord.monitorItem }}</a-descriptions-item>
@@ -125,7 +125,7 @@ function onRegionChange(val: string[] | undefined) {
 const monitorItemOptions = ['吊杆索力振动', '位移', '挠度', '应变', '加速度']
 
 const columns = [
-  { title: '市区县', dataIndex: 'city', key: 'city', width: 100 },
+  { title: '归属地区', dataIndex: 'city', key: 'city', width: 100 },
   { title: '设施名称', dataIndex: 'facilityName', key: 'facilityName', width: 120 },
   { title: '设备名称', dataIndex: 'deviceName', key: 'deviceName', width: 160 },
   { title: '监测项', dataIndex: 'monitorItem', key: 'monitorItem', width: 100 },

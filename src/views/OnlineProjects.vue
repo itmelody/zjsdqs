@@ -1734,10 +1734,8 @@ const renovationForm = reactive({
 const startAttachmentFileList = ref<any[]>([])
 const endAttachmentFileList = ref<any[]>([])
 
-const isRenovationRoadPage = computed(() => pagePath.value.includes('/renovation-road') || pagePath.value.includes('/new-road'))
-
 const riskSelectRowSelection = computed(() => ({
-  type: isRenovationRoadPage.value ? 'checkbox' : 'radio',
+  type: 'checkbox' as const,
   selectedRowKeys: riskSelectedKeys.value,
   onChange: (keys: any[]) => { riskSelectedKeys.value = keys },
 }))
@@ -1850,12 +1848,12 @@ const renovationFacilityLabel = computed(() => {
   return '设施'
 })
 
-// 按钮文本：三个改造页面显示"选择问题X"，其他页面显示"选择新建X"
+// 按钮文本：三个改造页面显示"选择待改造X"，其他页面显示"选择新建X"
 const selectFacilityBtnText = computed(() => {
   const path = pagePath.value
-  if (path.includes('/renovation-road')) return '选择问题道路'
-  if (path.includes('/renovation-bridge')) return '选择问题桥梁'
-  if (path.includes('/renovation-tunnel')) return '选择问题隧道'
+  if (path.includes('/renovation-road')) return '选择待改造道路'
+  if (path.includes('/renovation-bridge')) return '选择待改造桥梁'
+  if (path.includes('/renovation-tunnel')) return '选择待改造隧道'
   return `选择新建${renovationFacilityLabel.value}`
 })
 

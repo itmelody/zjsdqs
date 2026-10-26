@@ -3,7 +3,7 @@
     <!-- 筛选区 -->
     <div class="card filter-card">
       <a-form layout="inline" :model="filters" class="filter-form">
-        <a-form-item label="市区县">
+        <a-form-item label="归属地区">
           <a-cascader v-model:value="filters.regionValue" :options="cascaderOptions" placeholder="请选择" allow-clear style="width: 220px" @change="onRegionChange" />
         </a-form-item>
         <a-form-item label="设施ID">
@@ -116,7 +116,7 @@
             </a-form-item>
           </a-col>
           <a-col :span="12">
-            <a-form-item label="市区县">
+            <a-form-item label="归属地区">
               <a-select v-model:value="form.regionValue" placeholder="请选择" allow-clear show-search :filter-option="filterRegionOption" :disabled="isViewMode">
                 <a-select-option v-for="opt in flatRegionOptions" :key="opt" :value="opt">{{ opt }}</a-select-option>
               </a-select>
@@ -204,7 +204,7 @@ interface DeviceRow {
 }
 
 const columns = [
-  { title: '市区县', dataIndex: 'region', key: 'region', width: 110 },
+  { title: '归属地区', dataIndex: 'region', key: 'region', width: 110 },
   { title: '设施ID', dataIndex: 'facilityId', key: 'facilityId', width: 80 },
   { title: '设施名称', dataIndex: 'facilityName', key: 'facilityName', width: 120 },
   { title: '设备ID', dataIndex: 'deviceId', key: 'deviceId', width: 90 },

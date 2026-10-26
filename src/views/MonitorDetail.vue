@@ -25,7 +25,7 @@
               <thead>
                 <tr>
                   <th style="width:36px">序号</th>
-                  <th>市区县</th>
+                  <th>归属地区</th>
                   <th>设施名称</th>
                   <th>结构安全设备数（台）</th>
                   <th>称重设备数（台）</th>
@@ -251,7 +251,7 @@
           <thead>
             <tr>
               <template v-if="activeAlertTab === 'structure'">
-                <th>市区县</th>
+                <th>归属地区</th>
                 <th>设施名称</th>
                 <th>设备名称</th>
                 <th>监测项</th>
@@ -269,7 +269,7 @@
                 <th>操作</th>
               </template>
               <template v-else-if="activeAlertTab === 'weigh'">
-                <th>市区县</th>
+                <th>归属地区</th>
                 <th>车牌号</th>
                 <th>线路站点</th>
                 <th>过车时间</th>
@@ -296,7 +296,6 @@
                 <th>处置内容</th>
                 <th>处置完成时间</th>
                 <th>处置人</th>
-                <th>操作</th>
               </template>
             </tr>
           </thead>
@@ -352,7 +351,6 @@
                 <td>{{ item.disposalContent || '-' }}</td>
                 <td>{{ item.doneTime || '-' }}</td>
                 <td>{{ item.handler || '-' }}</td>
-                <td><a-button size="small" type="link" class="view-btn" @click="viewCollisionDetail(item)">查看</a-button></td>
               </tr>
             </template>
           </tbody>
@@ -363,7 +361,7 @@
     <!-- 查看监测报警详情弹窗 -->
     <a-modal v-model:open="iotAlertDetailVisible" title="查看监测报警" width="700px" :footer="null">
       <a-descriptions :column="2" bordered size="small" style="margin-top: 12px">
-        <a-descriptions-item label="市区县">{{ currentIotAlert?.district }}</a-descriptions-item>
+        <a-descriptions-item label="归属地区">{{ currentIotAlert?.district }}</a-descriptions-item>
         <a-descriptions-item label="设施名称">{{ currentIotAlert?.facilityName }}</a-descriptions-item>
         <a-descriptions-item label="设备名称">{{ currentIotAlert?.deviceName }}</a-descriptions-item>
         <a-descriptions-item label="监测项">{{ currentIotAlert?.monitorItem }}</a-descriptions-item>
@@ -397,7 +395,7 @@
     <a-modal v-model:open="showDeviceDetailModal" title="设备列表" width="1200px" :footer="null" class="device-detail-modal">
       <div class="modal-filter-bar device-filter-bar">
         <div class="filter-item">
-          <span class="filter-label">市区县</span>
+          <span class="filter-label">归属地区</span>
           <select class="filter-select"><option>请选择</option></select>
         </div>
         <div class="filter-item">
@@ -441,23 +439,37 @@
     </a-modal>
 
     <!-- 称重报警详情弹窗 -->
-    <a-modal v-model:open="showWeighAlarmDetailModal" title="称重详情" width="1200px" :footer="null" class="alarm-detail-modal">
-      <a-table :columns="weighAlarmDetailColumns" :data-source="weighAlarmDetailData" :pagination="{ pageSize: 15, showTotal: (t: number) => `共${t}条` }" size="small" :scroll="{ x: 'max-content', y: 460 }" bordered>
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'">
-            <a-tag :color="(record as any).status === '超重' ? 'red' : 'green'">{{ (record as any).status }}</a-tag>
-          </template>
-          <template v-if="column.key === 'disposalStatus'">
-            <a-tag v-if="(record as any).disposalStatus && (record as any).disposalStatus !== '/'" :color="(record as any).disposalStatus === '已处置' ? 'green' : 'orange'">
-              {{ (record as any).disposalStatus }}
-            </a-tag>
-            <span v-else>/</span>
-          </template>
-          <template v-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="viewWeighDetail(record as any)">查看</a-button>
-          </template>
-        </template>
-      </a-table>
+    <a-modal v-model:open="showWeighAlarmDetailModal" title="称重详情" width="1200px" :footer="null" class="alarm-detail-modal weigh-summary-modal">
+      <div class="weigh-summary-content">
+        <table class="weigh-summary-table">
+          <thead>
+            <tr>
+              <th>归属地区</th>
+              <th>超重总数</th>
+              <th>处置总数</th>
+              <th>处置率</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(item, idx) in weighPaginatedData" :key="idx">
+              <td>{{ item.city }}</td>
+              <td>{{ item.overweightCount }}</td>
+              <td>{{ item.disposedCount }}</td>
+              <td>{{ item.disposalRate }}%</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="weigh-summary-footer">
+          <span class="total-count">共搜索到 {{ weighTotalCount }} 条数据</span>
+          <a-pagination
+            v-model:current="weighCurrentPage"
+            :page-size="weighPageSize"
+            :total="weighTotalCount"
+            size="small"
+            show-less-items
+          />
+        </div>
+      </div>
     </a-modal>
 
     <!-- 查看称重监测详情弹窗 -->
@@ -538,8 +550,41 @@
     </a-modal>
 
     <!-- 防撞报警详情弹窗（原有） -->
-    <a-modal v-model:open="showCollisionAlarmDetailModal" title="防撞报警详情" width="1200px" :footer="null" class="alarm-detail-modal">
-      <a-table :columns="collisionAlarmDetailColumns" :data-source="collisionAlarmDetailData" :pagination="{ pageSize: 15, showTotal: (t: number) => `共${t}条` }" size="small" :scroll="{ x: 'max-content', y: 460 }" bordered />
+    <a-modal v-model:open="showCollisionAlarmDetailModal" title="防撞详情" width="1200px" :footer="null" class="alarm-detail-modal collision-summary-modal">
+      <div class="collision-summary-content">
+        <table class="collision-summary-table">
+          <thead>
+            <tr>
+              <th>归属地区</th>
+              <th>事件总数</th>
+              <th>偏航数</th>
+              <th>超高数</th>
+              <th>处置总数</th>
+              <th>处置率</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(item, idx) in collisionPaginatedData" :key="idx">
+              <td>{{ item.region }}</td>
+              <td>{{ item.totalEvents }}</td>
+              <td>{{ item.deviationCount }}</td>
+              <td>{{ item.overheightCount }}</td>
+              <td>{{ item.disposedCount }}</td>
+              <td>{{ item.disposalRate }}%</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="collision-summary-footer">
+          <span class="total-count">共搜索到 {{ collisionTotalCount }} 条数据</span>
+          <a-pagination
+            v-model:current="collisionCurrentPage"
+            :page-size="collisionPageSize"
+            :total="collisionTotalCount"
+            size="small"
+            show-less-items
+          />
+        </div>
+      </div>
     </a-modal>
   </div>
 </template>
@@ -632,7 +677,15 @@ const monitorItemLabel = ref('结构安全监测')
 const showDeviceDetailModal = ref(false)
 const showAlarmDetailModal = ref(false)
 const showWeighAlarmDetailModal = ref(false)
+// 称重详情分页
+const weighCurrentPage = ref(1)
+const weighPageSize = 11
+const weighTotalCount = computed(() => weighSummaryData.value.length)
 const showCollisionAlarmDetailModal = ref(false)
+// 防撞详情分页
+const collisionCurrentPage = ref(1)
+const collisionPageSize = 11
+const collisionTotalCount = computed(() => collisionSummaryData.value.length)
 const showRoadDeviceDetail = ref(false)
 const showBridgeDeviceDetail = ref(false)
 const showTunnelDeviceDetail = ref(false)
@@ -849,7 +902,7 @@ const tunnelFacilities: FacilityPoint[] = [
 // 设备详情弹窗数据
 const deviceDetailColumns: TableColumnsType = [
   { title: '序号', dataIndex: 'index', key: 'index', width: 60 },
-  { title: '市区县', dataIndex: 'area', key: 'area', width: 140 },
+  { title: '归属地区', dataIndex: 'area', key: 'area', width: 140 },
   { title: '设施名称', dataIndex: 'facName', key: 'facName', width: 160 },
   { title: '结构安全设备数（台）', dataIndex: 'structureSafeCount', key: 'structureSafeCount', width: 160 },
   { title: '称重设备数（台）', dataIndex: 'overweightCount', key: 'overweightCount', width: 140 },
@@ -877,7 +930,7 @@ const deviceDetailData = computed(() => {
 
 // 桥梁设备详情数据
 const bridgeDeviceDetailColumns: TableColumnsType = [
-  { title: '市区县', dataIndex: 'city', key: 'city', width: 90 },
+  { title: '归属地区', dataIndex: 'city', key: 'city', width: 90 },
   { title: '设备总数', dataIndex: 'total', key: 'total', width: 80 },
   { title: '在线数', dataIndex: 'online', key: 'online', width: 80 },
   { title: '在线率', dataIndex: 'onlineRate', key: 'onlineRate', width: 80 },
@@ -888,7 +941,7 @@ const bridgeDeviceDetailColumns: TableColumnsType = [
   { title: '桥梁结构监测设备', dataIndex: 'structDevice', key: 'structDevice', width: 130, customRender: ({ text }: any) => h('a', { onClick: () => { bridgeDeviceDrillDown.value = true } }, text) },
 ]
 const bridgeDrillColumns: TableColumnsType = [
-  { title: '市区县', dataIndex: 'city', key: 'city', width: 90 },
+  { title: '归属地区', dataIndex: 'city', key: 'city', width: 90 },
   { title: '吊杆索力振动设备', dataIndex: 'cable', key: 'cable', width: 130 },
   { title: '位移设备', dataIndex: 'displacement', key: 'displacement', width: 100 },
   { title: '挠度设备', dataIndex: 'deflection', key: 'deflection', width: 100 },
@@ -908,7 +961,7 @@ const bridgeDeviceDetailData = ref([
 
 // 道路设备详情数据
 const roadDeviceDetailColumns: TableColumnsType = [
-  { title: '市区县', dataIndex: 'city', key: 'city', width: 90 },
+  { title: '归属地区', dataIndex: 'city', key: 'city', width: 90 },
   { title: '设备总数', dataIndex: 'total', key: 'total', width: 80 },
   { title: '在线数', dataIndex: 'online', key: 'online', width: 80 },
   { title: '在线率', dataIndex: 'onlineRate', key: 'onlineRate', width: 80 },
@@ -924,7 +977,7 @@ const roadDeviceDetailData = ref([
 
 // 隧道设备详情数据
 const tunnelDeviceDetailColumns: TableColumnsType = [
-  { title: '市区县', dataIndex: 'city', key: 'city', width: 90 },
+  { title: '归属地区', dataIndex: 'city', key: 'city', width: 90 },
   { title: '设备总数', dataIndex: 'total', key: 'total', width: 80 },
   { title: '在线数', dataIndex: 'online', key: 'online', width: 80 },
   { title: '在线率', dataIndex: 'onlineRate', key: 'onlineRate', width: 80 },
@@ -1123,29 +1176,34 @@ const alarmDetailData = computed(() => {
   ]
 })
 
-// 称重报警详情数据
-const weighAlarmDetailColumns: TableColumnsType = [
-  { title: '市区县', dataIndex: 'city', key: 'city', width: 120 },
-  { title: '车牌号', dataIndex: 'plateNo', key: 'plateNo', width: 120 },
-  { title: '线路站点', dataIndex: 'station', key: 'station', width: 160 },
-  { title: '过车时间', dataIndex: 'passTime', key: 'passTime', width: 180 },
-  { title: '总重（吨）', dataIndex: 'totalWeight', key: 'totalWeight', width: 100 },
-  { title: '超重量（吨）', dataIndex: 'overWeight', key: 'overWeight', width: 110 },
-  { title: '超重率（%）', dataIndex: 'overRate', key: 'overRate', width: 110 },
-  { title: '速度（km/h）', dataIndex: 'speed', key: 'speed', width: 110 },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 80 },
-  { title: '处置状态', dataIndex: 'disposalStatus', key: 'disposalStatus', width: 100 },
-  { title: '处置内容', dataIndex: 'disposalContent', key: 'disposalContent', width: 160 },
-  { title: '处置完成时间', dataIndex: 'disposalTime', key: 'disposalTime', width: 160 },
-  { title: '处置人', dataIndex: 'disposalHandler', key: 'disposalHandler', width: 100 },
-  { title: '操作', key: 'action', width: 80 },
-]
+// 称重报警详情数据（按地区汇总）
+interface WeighSummaryItem {
+  city: string
+  overweightCount: number
+  disposedCount: number
+  disposalRate: string
+}
 
-const weighAlarmDetailData = ref([
-  { city: '杭州市萧山区', plateNo: '浙A·12345', station: '景御桥', passTime: '2026-09-24 08:32:15', totalWeight: 52.5, overWeight: 2.5, overRate: '5.0', speed: 65, status: '超重', disposalStatus: '已处置', disposalContent: '已通知车主整改', disposalTime: '2026-09-24 09:00', disposalHandler: '张三', vehicleColor: '蓝色', owner: '张建国', contact: '138****5521', vehicleType: '货车', axleCount: '6', length: '12000', width: '2500', height: '3800', address: '浙江省杭州市萧山区市心南路88号' },
-  { city: '金华市婺城区', plateNo: '浙G·33211', station: '临丁桥东向西', passTime: '2026-09-24 10:05:22', totalWeight: 61.8, overWeight: 11.8, overRate: '23.6', speed: 58, status: '超重', disposalStatus: '待处置', disposalContent: '/', disposalTime: '/', disposalHandler: '/', vehicleColor: '红色', owner: '王建军', contact: '137****4456', vehicleType: '货车', axleCount: '8', length: '16000', width: '2600', height: '4000', address: '浙江省金华市婺城区八一北街56号' },
-  { city: '嘉兴市南湖区', plateNo: '浙F·22345', station: '石祥路西向东', passTime: '2026-09-24 14:50:33', totalWeight: 58.2, overWeight: 8.2, overRate: '16.4', speed: 55, status: '超重', disposalStatus: '已处置', disposalContent: '已记录并放行', disposalTime: '2026-09-24 15:30', disposalHandler: '李四', vehicleColor: '黑色', owner: '刘德华', contact: '133****6678', vehicleType: '货车', axleCount: '6', length: '13000', width: '2550', height: '3900', address: '浙江省嘉兴市南湖区勤俭路100号' },
+const weighSummaryData = ref<WeighSummaryItem[]>([
+  { city: '宁波市', overweightCount: 108, disposedCount: 94, disposalRate: '87.0' },
+  { city: '温州市', overweightCount: 92, disposedCount: 80, disposalRate: '87.0' },
+  { city: '绍兴市', overweightCount: 110, disposedCount: 90, disposalRate: '88.5' },
+  { city: '杭州市', overweightCount: 120, disposedCount: 95, disposalRate: '89.0' },
+  { city: '嘉兴市', overweightCount: 85, disposedCount: 78, disposalRate: '86.0' },
+  { city: '台州市', overweightCount: 99, disposedCount: 85, disposalRate: '86.7' },
+  { city: '金华市', overweightCount: 105, disposedCount: 88, disposalRate: '88.0' },
+  { city: '丽水市', overweightCount: 70, disposedCount: 73, disposalRate: '84.5' },
+  { city: '衢州市', overweightCount: 80, disposedCount: 75, disposalRate: '85.0' },
+  { city: '舟山市', overweightCount: 60, disposedCount: 65, disposalRate: '82.0' },
+  { city: '湖州市', overweightCount: 95, disposedCount: 81, disposalRate: '85.8' },
 ])
+
+// 分页后的称重汇总数据
+const weighPaginatedData = computed(() => {
+  const start = (weighCurrentPage.value - 1) * weighPageSize
+  const end = start + weighPageSize
+  return weighSummaryData.value.slice(start, end)
+})
 
 // 称重详情查看弹窗
 const weighDetailVisible = ref(false)
@@ -1168,28 +1226,36 @@ function viewWeighDetail(record: any) {
 }
 
 // 防撞报警详情数据
-const collisionAlarmDetailColumns: TableColumnsType = [
-  { title: '序号', dataIndex: 'index', key: 'index', width: 60 },
-  { title: '归属地区', dataIndex: 'region', key: 'region', width: 120 },
-  { title: '设施名称', dataIndex: 'facilityName', key: 'facilityName', width: 120 },
-  { title: '船号', dataIndex: 'shipNo', key: 'shipNo', width: 120 },
-  { title: '船舶名称', dataIndex: 'shipName', key: 'shipName', width: 120 },
-  { title: '通航时间', dataIndex: 'passTime', key: 'passTime', width: 180 },
-  { title: '触发位置', dataIndex: 'triggerPos', key: 'triggerPos', width: 140 },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 80 },
-  { title: '处置状态', dataIndex: 'disposalStatus', key: 'disposalStatus', width: 100 },
-  { title: '处置内容', dataIndex: 'disposalContent', key: 'disposalContent', width: 160 },
-  { title: '处置完成时间', dataIndex: 'doneTime', key: 'doneTime', width: 160 },
-  { title: '处置人', dataIndex: 'handler', key: 'handler', width: 100 },
-]
+// 防撞报警详情数据（按地区汇总）
+interface CollisionSummaryItem {
+  region: string
+  totalEvents: number
+  deviationCount: number
+  overheightCount: number
+  disposedCount: number
+  disposalRate: string
+}
 
-const collisionAlarmDetailData = ref([
-  { index: 2, region: '绍兴市越城区', facilityName: '昌安立交桥', shipNo: '浙海货012', shipName: '顺风二号', passTime: '2026-06-08 09:30:18', triggerPos: '主通航孔南侧', status: '超高', disposalStatus: '已处置', disposalContent: '已通知船主整改', doneTime: '2026-06-08 10:00', handler: '张三' },
-  { index: 3, region: '绍兴市越城区', facilityName: '常禧桥', shipNo: '浙海客005', shipName: '快速渡轮', passTime: '2026-06-08 10:45:55', triggerPos: '辅通航孔东侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
-  { index: 6, region: '杭州市上城区', facilityName: '武林桥', shipNo: '浙海客008', shipName: '客运快线', passTime: '2026-06-08 14:55:16', triggerPos: '辅通航孔西侧', status: '超高', disposalStatus: '已处置', disposalContent: '已记录并放行', doneTime: '2026-06-08 15:30', handler: '李四' },
-  { index: 8, region: '杭州市西湖区', facilityName: '文晖大桥', shipNo: '浙海货056', shipName: '运输六号', passTime: '2026-06-08 16:40:38', triggerPos: '主通航孔南侧', status: '偏航', disposalStatus: '待处置', disposalContent: '/', doneTime: '/', handler: '/' },
-  { index: 10, region: '宁波市海曙区', facilityName: '灵桥', shipNo: '浙海客010', shipName: '观光八号', passTime: '2026-06-07 10:35:42', triggerPos: '辅通航孔东侧', status: '超高', disposalStatus: '已处置', disposalContent: '已劝返', doneTime: '2026-06-07 11:00', handler: '王五' },
+const collisionSummaryData = ref<CollisionSummaryItem[]>([
+  { region: '宁波市', totalEvents: 108, deviationCount: 42, overheightCount: 50, disposedCount: 94, disposalRate: '87.0' },
+  { region: '温州市', totalEvents: 92, deviationCount: 38, overheightCount: 40, disposedCount: 80, disposalRate: '87.0' },
+  { region: '绍兴市', totalEvents: 110, deviationCount: 45, overheightCount: 55, disposedCount: 90, disposalRate: '88.5' },
+  { region: '杭州市', totalEvents: 120, deviationCount: 50, overheightCount: 60, disposedCount: 95, disposalRate: '89.0' },
+  { region: '嘉兴市', totalEvents: 85, deviationCount: 35, overheightCount: 45, disposedCount: 78, disposalRate: '86.0' },
+  { region: '台州市', totalEvents: 99, deviationCount: 39, overheightCount: 48, disposedCount: 85, disposalRate: '86.7' },
+  { region: '金华市', totalEvents: 105, deviationCount: 41, overheightCount: 52, disposedCount: 88, disposalRate: '88.0' },
+  { region: '丽水市', totalEvents: 70, deviationCount: 30, overheightCount: 35, disposedCount: 73, disposalRate: '84.5' },
+  { region: '衢州市', totalEvents: 80, deviationCount: 33, overheightCount: 39, disposedCount: 75, disposalRate: '85.0' },
+  { region: '舟山市', totalEvents: 60, deviationCount: 27, overheightCount: 30, disposedCount: 65, disposalRate: '82.0' },
+  { region: '湖州市', totalEvents: 95, deviationCount: 36, overheightCount: 44, disposedCount: 81, disposalRate: '85.8' },
 ])
+
+// 分页后的防撞汇总数据
+const collisionPaginatedData = computed(() => {
+  const start = (collisionCurrentPage.value - 1) * collisionPageSize
+  const end = start + collisionPageSize
+  return collisionSummaryData.value.slice(start, end)
+})
 
 function initMonitorCharts() {
   // 结构安全报警趋势折线图（一周数据）
@@ -1837,6 +1903,226 @@ function initMonitorCharts() {
     }
     .ant-table-placeholder { background: transparent; }
     .ant-empty-description { color: rgba(255,255,255,0.35); }
+  }
+}
+
+/* 称重详情汇总弹窗样式 */
+.weigh-summary-modal {
+  :deep(.ant-modal-content) {
+    background: #fff !important;
+  }
+  
+  :deep(.ant-modal-header) {
+    background: transparent !important;
+    border-bottom: 1px solid #e8e8e8 !important;
+    
+    .ant-modal-title {
+      color: #333 !important;
+    }
+  }
+  
+  :deep(.ant-modal-close) {
+    color: #666 !important;
+    
+    &:hover {
+      color: #333 !important;
+    }
+  }
+  
+  :deep(.ant-modal-body) {
+    padding: 20px !important;
+    background: #fff !important;
+  }
+}
+
+.weigh-summary-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.weigh-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  
+  thead tr {
+    background: #f5f5f5;
+  }
+  
+  th {
+    padding: 12px 16px;
+    text-align: center;
+    color: #333;
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 2px solid #e8e8e8;
+  }
+  
+  tbody tr {
+    border-bottom: 1px solid #e8e8e8;
+    transition: background 0.2s;
+    
+    &:hover {
+      background: #f0f7ff;
+    }
+  }
+  
+  td {
+    padding: 12px 16px;
+    text-align: center;
+    color: #333;
+    font-size: 14px;
+  }
+}
+
+.weigh-summary-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  
+  .total-count {
+    color: #666;
+    font-size: 13px;
+  }
+  
+  :deep(.ant-pagination) {
+    .ant-pagination-item {
+      background: #fff;
+      border-color: #d9d9d9;
+      
+      a {
+        color: rgba(0, 0, 0, 0.85);
+      }
+      
+      &.ant-pagination-item-active {
+        background: #5b8ff9;
+        border-color: #5b8ff9;
+        
+        a {
+          color: #fff;
+        }
+      }
+    }
+    
+    .ant-pagination-prev,
+    .ant-pagination-next {
+      button {
+        background: #fff;
+        border-color: #d9d9d9;
+        color: rgba(0, 0, 0, 0.85);
+      }
+    }
+  }
+}
+
+/* 防撞详情汇总弹窗样式 */
+.collision-summary-modal {
+  :deep(.ant-modal-content) {
+    background: #fff !important;
+  }
+  
+  :deep(.ant-modal-header) {
+    background: transparent !important;
+    border-bottom: 1px solid #e8e8e8 !important;
+    
+    .ant-modal-title {
+      color: #333 !important;
+    }
+  }
+  
+  :deep(.ant-modal-close) {
+    color: #666 !important;
+    
+    &:hover {
+      color: #333 !important;
+    }
+  }
+  
+  :deep(.ant-modal-body) {
+    padding: 20px !important;
+    background: #fff !important;
+  }
+}
+
+.collision-summary-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.collision-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  
+  thead tr {
+    background: #f5f5f5;
+  }
+  
+  th {
+    padding: 12px 16px;
+    text-align: center;
+    color: #333;
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 2px solid #e8e8e8;
+  }
+  
+  tbody tr {
+    border-bottom: 1px solid #e8e8e8;
+    transition: background 0.2s;
+    
+    &:hover {
+      background: #f0f7ff;
+    }
+  }
+  
+  td {
+    padding: 12px 16px;
+    text-align: center;
+    color: #333;
+    font-size: 14px;
+  }
+}
+
+.collision-summary-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  
+  .total-count {
+    color: #666;
+    font-size: 13px;
+  }
+  
+  :deep(.ant-pagination) {
+    .ant-pagination-item {
+      background: #fff;
+      border-color: #d9d9d9;
+      
+      a {
+        color: rgba(0, 0, 0, 0.85);
+      }
+      
+      &.ant-pagination-item-active {
+        background: #5b8ff9;
+        border-color: #5b8ff9;
+        
+        a {
+          color: #fff;
+        }
+      }
+    }
+    
+    .ant-pagination-prev,
+    .ant-pagination-next {
+      button {
+        background: #fff;
+        border-color: #d9d9d9;
+        color: rgba(0, 0, 0, 0.85);
+      }
+    }
   }
 }
 

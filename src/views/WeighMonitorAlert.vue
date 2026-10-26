@@ -58,7 +58,7 @@
     <!-- 查看详情弹窗 -->
     <a-modal v-model:open="viewVisible" title="查看称重监测报警详情" width="700px" :footer="null">
       <a-descriptions :column="2" bordered size="small" style="margin-top: 12px">
-        <a-descriptions-item label="市区县">{{ viewRecord.city }}</a-descriptions-item>
+        <a-descriptions-item label="归属地区">{{ viewRecord.city }}</a-descriptions-item>
         <a-descriptions-item label="设施名称">{{ viewRecord.facilityName }}</a-descriptions-item>
         <a-descriptions-item label="车牌号">{{ viewRecord.plateNo }}</a-descriptions-item>
         <a-descriptions-item label="车辆颜色">{{ viewRecord.vehicleColor }}</a-descriptions-item>

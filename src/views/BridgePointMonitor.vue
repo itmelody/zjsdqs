@@ -75,7 +75,7 @@
       <div class="pm-panel pm-right">
         <!-- 称重统计 -->
         <div class="pm-card weigh-stat-card">
-          <div class="pm-card-title">称重统计</div>
+          <div class="pm-card-title">称重报警统计</div>
           <div class="weigh-stat-cards">
             <div class="weigh-stat-item">
               <div class="weigh-stat-label">超重总数</div>
@@ -100,7 +100,7 @@
 
         <!-- 防撞统计 -->
         <div class="pm-card collision-stat-card">
-          <div class="pm-card-title">防撞统计</div>
+          <div class="pm-card-title">防撞报警统计</div>
           <div class="collision-stat-cards">
             <div class="collision-stat-item">
               <div class="collision-stat-label">事件总数</div>
@@ -238,14 +238,14 @@
       <div class="pm-modal pm-modal-wide">
         <div class="pm-modal-header">称重详情<a class="pm-modal-close" @click="showMonitorDetailModal = false">&times;</a></div>
         <div class="pm-modal-filters">
-          <div class="filter-item"><span class="filter-label">市区县</span><input v-model="monitorDetailFilter.city" placeholder="请输入" class="pm-input" /></div>
+          <div class="filter-item"><span class="filter-label">归属地区</span><input v-model="monitorDetailFilter.city" placeholder="请输入" class="pm-input" /></div>
           <div class="filter-item"><span class="filter-label">车牌号</span><input v-model="monitorDetailFilter.plateNo" placeholder="请输入" class="pm-input" /></div>
           <div class="filter-item"><span class="filter-label">状态</span><select v-model="monitorDetailFilter.status" class="pm-input" @change="monitorDetailPage = 1"><option value="">全部状态</option><option>超重</option><option>正常</option></select></div>
           <button class="filter-btn">查询</button>
         </div>
         <div class="pm-modal-table-wrap">
           <table class="dark-table pm-bordered">
-            <thead><tr><th>市区县</th><th>车牌号</th><th>线路站点</th><th>过车时间</th><th>总重（吨）</th><th>超重量（吨）</th><th>超重率（%）</th><th>速度（km/h）</th><th>状态</th><th>处置状态</th><th>处置内容</th><th>处置完成时间</th><th>处置人</th><th>操作</th></tr></thead>
+            <thead><tr><th>归属地区</th><th>车牌号</th><th>线路站点</th><th>过车时间</th><th>总重（吨）</th><th>超重量（吨）</th><th>超重率（%）</th><th>速度（km/h）</th><th>状态</th><th>处置状态</th><th>处置内容</th><th>处置完成时间</th><th>处置人</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="row in monitorDetailPageData" :key="row.id">
                 <td>{{ row.city }}</td><td>{{ row.plate }}</td><td>{{ row.station }}</td><td>{{ row.time }}</td>
