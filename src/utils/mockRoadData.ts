@@ -700,6 +700,7 @@ export const roadLevelOptions = [
   { label: '主干路', value: '主干路' },
   { label: '次干路', value: '次干路' },
   { label: '支路', value: '支路' },
+  { label: '其他', value: '其他' },
 ]
 
 // 综合评价等级选项

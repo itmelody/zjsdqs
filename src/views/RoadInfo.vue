@@ -186,10 +186,6 @@
           <template #icon><DeleteOutlined /></template>
           批量删除
         </a-button>
-        <a-button @click="handleBatchFill" :disabled="selectedRowKeys.length === 0">
-          <template #icon><EditOutlined /></template>
-          批量填写
-        </a-button>
         <span class="stat-tag">
           未完善信息的{{ incompleteCount }}条；未完成本年度评价任务的0条
         </span>
@@ -677,124 +673,6 @@
       </div>
     </a-modal>
 
-    <!-- 批量填写弹窗 -->
-    <a-modal
-      v-model:open="batchFillModalVisible"
-      :footer="null"
-      width="800px"
-      :body-style="{ padding: '0' }"
-      class="batch-fill-modal"
-    >
-      <template #title>
-        <div class="add-modal-header">
-          <span class="add-modal-title">批量填写三级责任体系</span>
-        </div>
-      </template>
-      <div class="add-road-content">
-        <div class="add-road-form">
-          <a-form :model="batchFillForm" layout="horizontal" :label-col="{ style: { width: '100px' } }">
-            <!-- 行业主管单位 -->
-            <div class="form-section">
-              <div class="form-section-title">行业主管单位</div>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="单位名称">
-                    <a-input v-model:value="batchFillForm.industryUnit" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item label="责任人">
-                    <a-input v-model:value="batchFillForm.industryPerson" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="联系方式">
-                    <a-input v-model:value="batchFillForm.industryContact" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-            </div>
-            <!-- 设施管理单位 -->
-            <div class="form-section">
-              <div class="form-section-title">设施管理单位</div>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="单位名称">
-                    <a-input v-model:value="batchFillForm.facilityManageUnit" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item label="责任人">
-                    <a-input v-model:value="batchFillForm.facilityManagePerson" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="联系方式">
-                    <a-input v-model:value="batchFillForm.facilityManageContact" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-            </div>
-            <!-- 设施养护单位 -->
-            <div class="form-section">
-              <div class="form-section-title">设施养护单位</div>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="单位名称">
-                    <a-input v-model:value="batchFillForm.facilityMaintainUnit" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item label="责任人">
-                    <a-input v-model:value="batchFillForm.facilityMaintainPerson" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="责任人联系方式">
-                    <a-input v-model:value="batchFillForm.facilityMaintainContact" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-            </div>
-            <!-- 公安交警联动单位 -->
-            <div class="form-section">
-              <div class="form-section-title">公安交警联动单位</div>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="单位名称">
-                    <a-input v-model:value="batchFillForm.policeUnit" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item label="联系人">
-                    <a-input v-model:value="batchFillForm.policeContact" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="联系方式">
-                    <a-input v-model:value="batchFillForm.policeContactPhone" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-            </div>
-          </a-form>
-        </div>
-        <!-- 底部操作栏 -->
-        <div class="add-modal-footer">
-          <a-button @click="handleCancelBatchFill">取 消</a-button>
-          <a-button type="primary" @click="handleSubmitBatchFill">确 定</a-button>
-        </div>
-      </div>
-    </a-modal>
-
     <!-- 道路地图弹窗 -->
     <a-modal
       v-model:open="roadMapVisible"
@@ -821,7 +699,6 @@ import {
   PlusOutlined,
   UploadOutlined,
   ExportOutlined,
-  EditOutlined,
   DeleteOutlined,
   SettingOutlined,
   DownloadOutlined,
@@ -1255,8 +1132,8 @@ const generalInfoRows: CardRow[] = [
 
 // 车行道数据行
 const drivingLaneRows: CardRow[] = [
-  { l1: '路面类型', v1: 'pavementType', t1: 'input', l2: '路面厚度(cm)', v2: 'pavementThickness', t2: 'number', l3: '基础类型', v3: 'baseType', t3: 'input' },
-  { l1: '基础厚度(cm)', v1: 'baseThickness', t1: 'number', l2: '车道数', v2: 'laneCount', t2: 'number', l3: '通行方向', v3: 'trafficDirection', t3: 'input' },
+  { l1: '路面类型', v1: 'pavementType', t1: 'input', l2: '路面厚度(cm)', v2: 'pavementThickness', t2: 'number', l3: '基层类型', v3: 'baseType', t3: 'input' },
+  { l1: '基层厚度(cm)', v1: 'baseThickness', t1: 'number', l2: '车道数', v2: 'laneCount', t2: 'number', l3: '通行方向', v3: 'trafficDirection', t3: 'input' },
   { l1: '机动车道宽度范围', v1: 'motorLaneWidthRange', t1: 'input', l2: '左侧非机动车道宽度范围', v2: 'leftNonMotorWidthRange', t2: 'input', l3: '右侧非机动车道宽度范围', v3: 'rightNonMotorWidthRange', t3: 'input' },
   { l1: '车行道面积(m²)', v1: 'motorLaneArea', t1: 'number', l2: '有无公交专用道', v2: 'hasBusLane', t2: 'select', l3: '侧石类型', v3: 'curbType', t3: 'input' },
   { l1: '侧石长度(cm)', v1: 'curbLength', t1: 'number', l2: '平石类型', v2: 'flatCurbType', t2: 'input', l3: '平石长度(cm)', v3: 'flatCurbLength', t3: 'number' },
@@ -1317,72 +1194,6 @@ function resetRoadCardForm() {
     } else {
       (roadCardForm as any)[key] = undefined
     }
-  })
-}
-
-// 批量填写弹窗相关
-const batchFillModalVisible = ref(false)
-const batchFillForm = reactive({
-  industryUnit: '',
-  industryPerson: '',
-  industryContact: '',
-  facilityManageUnit: '',
-  facilityManagePerson: '',
-  facilityManageContact: '',
-  facilityMaintainUnit: '',
-  facilityMaintainPerson: '',
-  facilityMaintainContact: '',
-  policeUnit: '',
-  policeContact: '',
-  policeContactPhone: '',
-})
-
-// 打开批量填写弹窗
-function handleBatchFill() {
-  if (selectedRowKeys.value.length === 0) {
-    message.warning('请先选择要批量填写的数据')
-    return
-  }
-  resetBatchFillForm()
-  batchFillModalVisible.value = true
-}
-
-// 重置批量填写表单
-function resetBatchFillForm() {
-  batchFillForm.industryUnit = ''
-  batchFillForm.industryPerson = ''
-  batchFillForm.industryContact = ''
-  batchFillForm.facilityManageUnit = ''
-  batchFillForm.facilityManagePerson = ''
-  batchFillForm.facilityManageContact = ''
-  batchFillForm.facilityMaintainUnit = ''
-  batchFillForm.facilityMaintainPerson = ''
-  batchFillForm.facilityMaintainContact = ''
-  batchFillForm.policeUnit = ''
-  batchFillForm.policeContact = ''
-  batchFillForm.policeContactPhone = ''
-}
-
-// 取消批量填写
-function handleCancelBatchFill() {
-  batchFillModalVisible.value = false
-  resetBatchFillForm()
-}
-
-// 提交批量填写
-function handleSubmitBatchFill() {
-  Modal.confirm({
-    title: '确认批量填写',
-    content: `确定要将选中的 ${selectedRowKeys.value.length} 条记录的三级责任体系信息批量填写吗？`,
-    okText: '确定',
-    cancelText: '取消',
-    onOk: async () => {
-      message.success(`已成功批量填写 ${selectedRowKeys.value.length} 条记录`)
-      batchFillModalVisible.value = false
-      resetBatchFillForm()
-      selectedRowKeys.value = []
-      loadData()
-    },
   })
 }
 
@@ -1917,64 +1728,6 @@ onMounted(() => {
   .ant-btn-primary {
     background: #2A64FF;
     border-color: #2A64FF;
-  }
-}
-</style>
-
-<!-- 批量填写弹窗样式（不受 scoped 限制，因 modal 传送到 body） -->
-<style lang="scss">
-.batch-fill-modal {
-  .add-modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-
-    .add-modal-title {
-      font-size: 18px;
-      font-weight: 600;
-      color: rgba(0, 0, 0, 0.85);
-    }
-  }
-
-  .add-road-form {
-    max-height: 520px;
-    overflow-y: auto;
-    padding: 16px 24px;
-
-    .form-section {
-      margin-bottom: 24px;
-
-      .form-section-title {
-        font-size: 16px;
-        font-weight: 600;
-        color: rgba(0, 0, 0, 0.85);
-        margin-bottom: 16px;
-        padding-left: 10px;
-        border-left: 3px solid #2A64FF;
-      }
-    }
-
-    .ant-form-item {
-      margin-bottom: 16px;
-    }
-
-    .ant-form-item-label > label {
-      font-weight: 500;
-    }
-  }
-
-  .add-modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    padding: 16px 24px;
-    border-top: 1px solid #f0f0f0;
-
-    .ant-btn-primary {
-      background: #2A64FF;
-      border-color: #2A64FF;
-    }
   }
 }
 </style>

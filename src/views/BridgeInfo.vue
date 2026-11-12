@@ -47,9 +47,9 @@
             style="width: 200px"
             allow-clear
           >
-            <a-select-opt-group label="城市道路桥梁">
+            <a-select-opt-group label="城市桥梁">
               <a-select-option
-                v-for="item in bridgeTypeOptions.filter(i => i.group === '城市道路桥梁')"
+                v-for="item in bridgeTypeOptions.filter(i => i.group === '城市桥梁')"
                 :key="item.value"
                 :value="item.value"
               >
@@ -89,7 +89,7 @@
         layout="inline"
         style="margin-top: 16px"
       >
-        <a-form-item label="城市道路桥梁分类">
+        <a-form-item label="城市桥梁分类">
           <a-select
             v-model:value="searchForm.cityClassification"
             placeholder="请选择"
@@ -217,19 +217,23 @@
         </a-button>
         <a-button @click="handleBatchImport">
           <template #icon><UploadOutlined /></template>
-          批量导入
+          导入桥梁
         </a-button>
         <a-button @click="handleTemplateDownload">
           <template #icon><DownloadOutlined /></template>
-          模版下载
+          桥梁模版
+        </a-button>
+        <a-button @click="handleOverpassImport">
+          <template #icon><UploadOutlined /></template>
+          导入人行天桥
+        </a-button>
+        <a-button @click="handleOverpassTemplateDownload">
+          <template #icon><DownloadOutlined /></template>
+          人行天桥模版
         </a-button>
         <a-button danger @click="handleBatchDelete" :disabled="selectedRowKeys.length === 0">
           <template #icon><DeleteOutlined /></template>
           批量删除
-        </a-button>
-        <a-button @click="handleBatchFill" :disabled="selectedRowKeys.length === 0">
-          <template #icon><EditOutlined /></template>
-          批量填写
         </a-button>
         <a-button @click="handleBridgeMap">
           <template #icon><EnvironmentOutlined /></template>
@@ -266,7 +270,7 @@
           <a-tag :color="getBridgeTypeColor(record.type)">{{ record.type }}</a-tag>
         </template>
 
-        <!-- 城市道路桥梁分类 -->
+        <!-- 城市桥梁分类 -->
         <template v-else-if="column.key === 'cityClassification'">
           {{ record.cityClassification || '—' }}
         </template>
@@ -369,9 +373,9 @@
                     <a-col :span="12">
                       <a-form-item label="桥梁类型" required>
                         <a-select v-model:value="addForm.type" placeholder="请选择" :disabled="isView">
-                          <a-select-opt-group label="城市道路桥梁">
+                          <a-select-opt-group label="城市桥梁">
                             <a-select-option
-                              v-for="item in bridgeTypeOptions.filter(i => i.group === '城市道路桥梁')"
+                              v-for="item in bridgeTypeOptions.filter(i => i.group === '城市桥梁')"
                               :key="item.value"
                               :value="item.value"
                             >
@@ -391,9 +395,9 @@
                       </a-form-item>
                     </a-col>
                   </a-row>
-                  <a-row :gutter="24" v-if="addForm.type === '城市道路桥梁'">
+                  <a-row :gutter="24" v-if="addForm.type === '城市桥梁'">
                     <a-col :span="12">
-                      <a-form-item label="城市道路桥梁分类" required>
+                      <a-form-item label="城市桥梁分类" required>
                         <a-select v-model:value="addForm.cityClassification" placeholder="请选择" :disabled="isView" style="width: 100%">
                           <a-select-option
                             v-for="item in bridgeClassificationOptions"
@@ -1523,124 +1527,6 @@
       </div>
     </a-modal>
 
-    <!-- 批量填写弹窗 -->
-    <a-modal
-      v-model:open="batchFillModalVisible"
-      :footer="null"
-      width="800px"
-      :body-style="{ padding: '0' }"
-      class="batch-fill-modal"
-    >
-      <template #title>
-        <div class="add-modal-header">
-          <span class="add-modal-title">批量填写三级责任体系</span>
-        </div>
-      </template>
-      <div class="add-bridge-content">
-        <div class="add-bridge-form">
-          <a-form :model="batchFillForm" layout="horizontal" :label-col="{ style: { width: '100px' } }">
-            <!-- 行业主管单位 -->
-            <div class="form-section">
-              <div class="form-section-title">行业主管单位</div>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="单位名称">
-                    <a-input v-model:value="batchFillForm.industryUnit" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item label="责任人">
-                    <a-input v-model:value="batchFillForm.industryPerson" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="联系方式">
-                    <a-input v-model:value="batchFillForm.industryContact" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-            </div>
-            <!-- 设施管理单位 -->
-            <div class="form-section">
-              <div class="form-section-title">设施管理单位</div>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="单位名称">
-                    <a-input v-model:value="batchFillForm.facilityUnit" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item label="责任人">
-                    <a-input v-model:value="batchFillForm.facilityPerson" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="联系方式">
-                    <a-input v-model:value="batchFillForm.facilityContact" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-            </div>
-            <!-- 设施养护单位 -->
-            <div class="form-section">
-              <div class="form-section-title">设施养护单位</div>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="单位名称">
-                    <a-input v-model:value="batchFillForm.maintainUnit" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item label="责任人">
-                    <a-input v-model:value="batchFillForm.maintainPerson" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="联系方式">
-                    <a-input v-model:value="batchFillForm.maintainContact" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-            </div>
-            <!-- 公安交警联动单位 -->
-            <div class="form-section">
-              <div class="form-section-title">公安交警联动单位</div>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="单位名称">
-                    <a-input v-model:value="batchFillForm.policeUnit" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item label="联系人">
-                    <a-input v-model:value="batchFillForm.policeContact" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-              <a-row :gutter="24">
-                <a-col :span="12">
-                  <a-form-item label="联系方式">
-                    <a-input v-model:value="batchFillForm.policeContactPhone" placeholder="点击选择" />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-            </div>
-          </a-form>
-        </div>
-        <!-- 底部操作栏 -->
-        <div class="add-modal-footer">
-          <a-button @click="handleCancelBatchFill">取 消</a-button>
-          <a-button type="primary" @click="handleSubmitBatchFill">确 定</a-button>
-        </div>
-      </div>
-    </a-modal>
-
     <!-- 桥梁地图弹窗 -->
     <a-modal
       v-model:open="mapModalVisible"
@@ -1669,7 +1555,6 @@ import {
   PlusOutlined,
   UploadOutlined,
   ExportOutlined,
-  EditOutlined,
   DeleteOutlined,
   SettingOutlined,
   DownloadOutlined,
@@ -1748,7 +1633,7 @@ const incompleteCount = computed(() => {
 function getBridgeTypeColor(type?: string) {
   const colorMap: Record<string, string> = {
     '人行天桥': 'blue',
-    '城市道路桥梁': 'green',
+    '城市桥梁': 'green',
   }
   return colorMap[type || ''] || 'default'
 }
@@ -1776,7 +1661,7 @@ const columns = computed<TableColumnsType>(() => {
       width: 100,
     },
     {
-      title: '城市道路桥梁分类',
+      title: '城市桥梁分类',
       dataIndex: 'cityClassification',
       key: 'cityClassification',
       width: 150,
@@ -1837,72 +1722,6 @@ const columns = computed<TableColumnsType>(() => {
   )
   return base
 })
-
-// 批量填写弹窗相关
-const batchFillModalVisible = ref(false)
-const batchFillForm = reactive({
-  industryUnit: '',
-  industryPerson: '',
-  industryContact: '',
-  facilityUnit: '',
-  facilityPerson: '',
-  facilityContact: '',
-  maintainUnit: '',
-  maintainPerson: '',
-  maintainContact: '',
-  policeUnit: '',
-  policeContact: '',
-  policeContactPhone: '',
-})
-
-// 打开批量填写弹窗
-function handleBatchFill() {
-  if (selectedRowKeys.value.length === 0) {
-    message.warning('请先选择要批量填写的数据')
-    return
-  }
-  resetBatchFillForm()
-  batchFillModalVisible.value = true
-}
-
-// 重置批量填写表单
-function resetBatchFillForm() {
-  batchFillForm.industryUnit = ''
-  batchFillForm.industryPerson = ''
-  batchFillForm.industryContact = ''
-  batchFillForm.facilityUnit = ''
-  batchFillForm.facilityPerson = ''
-  batchFillForm.facilityContact = ''
-  batchFillForm.maintainUnit = ''
-  batchFillForm.maintainPerson = ''
-  batchFillForm.maintainContact = ''
-  batchFillForm.policeUnit = ''
-  batchFillForm.policeContact = ''
-  batchFillForm.policeContactPhone = ''
-}
-
-// 取消批量填写
-function handleCancelBatchFill() {
-  batchFillModalVisible.value = false
-  resetBatchFillForm()
-}
-
-// 提交批量填写
-function handleSubmitBatchFill() {
-  Modal.confirm({
-    title: '确认批量填写',
-    content: `确定要将选中的 ${selectedRowKeys.value.length} 条记录的三级责任体系信息批量填写吗？`,
-    okText: '确定',
-    cancelText: '取消',
-    onOk: async () => {
-      message.success(`已成功批量填写 ${selectedRowKeys.value.length} 条记录`)
-      batchFillModalVisible.value = false
-      resetBatchFillForm()
-      selectedRowKeys.value = []
-      loadData()
-    },
-  })
-}
 
 // 加载数据
 async function loadData() {
@@ -2051,7 +1870,7 @@ function handleSaveDraft() {
 function handleSubmitAdd() {
   if (!addForm.name) { message.warning('请输入桥梁名称'); return }
   if (!addForm.type) { message.warning('请选择桥梁类型'); return }
-  if (addForm.type === '城市道路桥梁' && !addForm.cityClassification) { message.warning('请选择城市道路桥梁分类'); return }
+  if (addForm.type === '城市桥梁' && !addForm.cityClassification) { message.warning('请选择城市桥梁分类'); return }
   if (!addForm.region) { message.warning('请选择归属地区'); return }
   if (addForm.isNavigationBridge === undefined) { message.warning('请选择是否涉航桥梁'); return }
   // 同步公安交警首条记录到单字段（兼容旧查看模式）
@@ -2113,7 +1932,12 @@ function handleExport() {
 
 // 模版下载
 function handleTemplateDownload() {
-  message.success('模版下载成功')
+  message.success('桥梁模版下载成功')
+}
+
+// 人行天桥模版下载
+function handleOverpassTemplateDownload() {
+  message.success('人行天桥模版下载成功')
 }
 
 // 资料卡下载
@@ -2121,9 +1945,14 @@ function handleCardDownload() {
   message.success('资料卡下载成功')
 }
 
-// 批量导入
+// 导入桥梁
 function handleBatchImport() {
-  message.info('批量导入功能开发中')
+  message.info('导入桥梁功能开发中')
+}
+
+// 导入人行天桥
+function handleOverpassImport() {
+  message.info('导入人行天桥功能开发中')
 }
 
 // 批量删除
@@ -2454,7 +2283,7 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
   { label: '桥面结构', field: 'deckStructure' },
   { label: '桥面铺装厚度', field: 'deckPavementThickness', suffix: 'cm', props: { addonAfter: 'cm' } },
   { label: '伸缩缝型式', field: 'expansionJointType' },
-  { label: '伸缩缝数量', field: 'expansionJointCount', suffix: 'm', props: { addonAfter: 'm' } },
+  { label: '伸缩缝数量', field: 'expansionJointCount' },
   { label: '主桥纵坡', field: 'mainBridgeLongitudinalSlope', suffix: '%', props: { addonAfter: '%' } },
   { label: '主桥横坡', field: 'mainBridgeTransverseSlope', suffix: '%', props: { addonAfter: '%' } },
   { label: '引桥纵坡', field: 'approachBridgeLongitudinalSlope', suffix: '%', props: { addonAfter: '%' } },
@@ -2482,7 +2311,7 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
   { label: '翼墙长度', field: 'wingWallLength', suffix: 'm', props: { addonAfter: 'm' } },
   // 附属工程（9字段）
   { label: '集水口尺寸', field: 'collectorSize', suffix: 'mm', props: { addonAfter: 'mm' } },
-  { label: '集水口数量', field: 'collectorCount' },
+  { label: '集水口数量', field: 'collectorCount', suffix: 'mm', props: { addonAfter: 'mm' } },
   { label: '泄水管尺寸', field: 'drainPipeSize', suffix: 'mm', props: { addonAfter: 'mm' } },
   { label: '泄水管长度', field: 'drainPipeLength', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '栏杆总长', field: 'railingTotalLength', suffix: 'm', props: { addonAfter: 'm' } },
@@ -2730,7 +2559,7 @@ const cardViewGroups = computed(() => {
         ['桥面结构', 'deckStructure'],
         ['桥面铺装厚度(cm)', 'deckPavementThickness'],
         ['伸缩缝型式', 'expansionJointType'],
-        ['伸缩缝数量(m)', 'expansionJointCount'],
+        ['伸缩缝数量', 'expansionJointCount'],
         ['主桥纵坡(%)', 'mainBridgeLongitudinalSlope'],
         ['主桥横坡(%)', 'mainBridgeTransverseSlope'],
         ['引桥纵坡(%)', 'approachBridgeLongitudinalSlope'],
@@ -2770,7 +2599,7 @@ const cardViewGroups = computed(() => {
       title: '附属工程',
       rows: row([
         ['集水口尺寸(mm)', 'collectorSize'],
-        ['集水口数量', 'collectorCount'],
+        ['集水口数量(mm)', 'collectorCount'],
         ['泄水管尺寸(mm)', 'drainPipeSize'],
         ['泄水管长度(m)', 'drainPipeLength'],
         ['栏杆总长(m)', 'railingTotalLength'],
@@ -2929,7 +2758,7 @@ const subCardEditFields: Array<{ label: string; field: string; component?: any; 
   { label: '桥面结构', field: 'deckStructure' },
   { label: '桥面铺装厚度', field: 'deckPavementThickness', suffix: 'cm', props: { addonAfter: 'cm' } },
   { label: '伸缩缝型式', field: 'expansionJointType' },
-  { label: '伸缩缝数量', field: 'expansionJointCount', suffix: 'm', props: { addonAfter: 'm' } },
+  { label: '伸缩缝数量', field: 'expansionJointCount' },
   { label: '主桥纵坡', field: 'mainBridgeLongitudinalSlope' },
   { label: '主桥横坡', field: 'mainBridgeTransverseSlope' },
   { label: '引桥纵坡', field: 'approachBridgeLongitudinalSlope' },
@@ -2957,7 +2786,7 @@ const subCardEditFields: Array<{ label: string; field: string; component?: any; 
   { label: '翼墙长度', field: 'wingWallLength' },
   // 附属工程
   { label: '集水口尺寸', field: 'collectorSize' },
-  { label: '集水口数量', field: 'collectorCount' },
+  { label: '集水口数量', field: 'collectorCount', suffix: 'mm', props: { addonAfter: 'mm' } },
   { label: '泄水管尺寸', field: 'drainPipeSize' },
   { label: '泄水管长度', field: 'drainPipeLength' },
   { label: '栏杆总长', field: 'railingTotalLength' },
@@ -3829,63 +3658,5 @@ onMounted(() => {
   padding: 80px 0;
   background: #fafafa;
   border-radius: 4px;
-}
-</style>
-
-<!-- 批量填写弹窗样式（不受 scoped 限制，因 modal 传送到 body） -->
-<style lang="scss">
-.batch-fill-modal {
-  .add-modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-
-    .add-modal-title {
-      font-size: 18px;
-      font-weight: 600;
-      color: rgba(0, 0, 0, 0.85);
-    }
-  }
-
-  .add-bridge-form {
-    max-height: 520px;
-    overflow-y: auto;
-    padding: 16px 24px;
-
-    .form-section {
-      margin-bottom: 24px;
-
-      .form-section-title {
-        font-size: 16px;
-        font-weight: 600;
-        color: rgba(0, 0, 0, 0.85);
-        margin-bottom: 16px;
-        padding-left: 10px;
-        border-left: 3px solid #2A64FF;
-      }
-    }
-
-    .ant-form-item {
-      margin-bottom: 16px;
-    }
-
-    .ant-form-item-label > label {
-      font-weight: 500;
-    }
-  }
-
-  .add-modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    padding: 16px 24px;
-    border-top: 1px solid #f0f0f0;
-
-    .ant-btn-primary {
-      background: #2A64FF;
-      border-color: #2A64FF;
-    }
-  }
 }
 </style>
