@@ -3578,7 +3578,13 @@ export function getBridgeList(
 ): Promise<PaginationResponse<BridgeItem>> {
   return new Promise((resolve) => {
     setTimeout(() => {
-      let filteredList = [...mockBridges]
+      let filteredList: BridgeItem[] = mockBridges.map((item) => ({
+        maintainGrade: 'Ⅱ类养护',
+        detectionPeriodValue: 1,
+        detectionPeriodUnit: '年',
+        isImportantSection: false,
+        ...item,
+      })) as BridgeItem[]
 
       // 按自定义顺序排序
       filteredList.sort((a, b) => {
@@ -3736,6 +3742,26 @@ export const regionOptions = [
   { label: '台州市椒江区', value: '台州市椒江区' },
   { label: '衢州市柯城区', value: '衢州市柯城区' },
   { label: '舟山市定海区', value: '舟山市定海区' },
+]
+
+// 结构类型选项（桥梁基础信息）
+export const structureTypeOptions = [
+  { label: '梁式桥', value: '梁式桥' },
+  { label: '拱桥', value: '拱桥' },
+  { label: '斜拉桥', value: '斜拉桥' },
+  { label: '悬索桥', value: '悬索桥' },
+  { label: '刚构桥', value: '刚构桥' },
+  { label: '组合体系桥', value: '组合体系桥' },
+  { label: '其他', value: '其他' },
+]
+
+// 养护类别选项（桥梁基础信息，对齐线上"IV类养护"表述）
+export const maintainCategoryOptions = [
+  { label: 'Ⅰ类养护', value: 'Ⅰ类养护' },
+  { label: 'Ⅱ类养护', value: 'Ⅱ类养护' },
+  { label: 'Ⅲ类养护', value: 'Ⅲ类养护' },
+  { label: 'Ⅳ类养护', value: 'Ⅳ类养护' },
+  { label: 'Ⅴ类养护', value: 'Ⅴ类养护' },
 ]
 
 // 桥梁类型选项 — 对齐生产环境：城市桥梁 + 人行天桥（两大类）

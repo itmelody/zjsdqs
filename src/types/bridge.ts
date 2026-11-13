@@ -7,6 +7,11 @@ export interface BridgeItem {
   cityClassification?: string
   structureType?: string
   buildTime: string
+  // 基础信息补充（对齐线上）
+  maintainGrade?: string
+  detectionPeriodValue?: number
+  detectionPeriodUnit?: string
+  isImportantSection?: boolean
   span?: number
   isNavigationBridge: boolean
   hasMonitorDevice: boolean

@@ -355,7 +355,6 @@
               <a-form :model="addForm" layout="horizontal" :label-col="{ style: { width: '100px' } }" :disabled="isViewMode">
                 <!-- 基础信息区域 -->
                 <div class="form-section">
-                  <div class="form-section-title">基础信息</div>
                   <a-row :gutter="24">
                     <a-col :span="12">
                       <a-form-item label="隧道名称" required>
@@ -396,12 +395,35 @@
                       </a-form-item>
                     </a-col>
                   </a-row>
-                  <a-row :gutter="24">
+
+                  <!-- 城市隧道 / 下穿通道：衬砌类型 + 竣工日期 -->
+                  <a-row v-if="addForm.type === '城市隧道' || addForm.type === '下穿通道'" :gutter="24">
                     <a-col :span="12">
                       <a-form-item label="衬砌类型" required>
                         <a-textarea v-model:value="addForm.liningType" placeholder="请输入衬砌类型" :rows="2" disabled style="background: #f5f5f5" />
                       </a-form-item>
                     </a-col>
+                    <a-col :span="12">
+                      <a-form-item label="竣工日期" required>
+                        <UnknownDatePicker v-model:value="addForm.completionDate" />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                  <!-- 人行地道：衬砌结构 + 建造年月 -->
+                  <a-row v-if="addForm.type === '人行地道'" :gutter="24">
+                    <a-col :span="12">
+                      <a-form-item label="衬砌结构" required>
+                        <a-input v-model:value="addForm.liningStructure" placeholder="请输入衬砌结构" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
+                      <a-form-item label="建造年月" required>
+                        <UnknownDatePicker v-model:value="addForm.buildTime" />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+
+                  <a-row :gutter="24">
                     <a-col :span="12">
                       <a-form-item label="归属地区" required>
                         <a-select v-model:value="addForm.region" placeholder="请选择街道/乡镇">
@@ -415,19 +437,51 @@
                         </a-select>
                       </a-form-item>
                     </a-col>
+                    <a-col :span="12">
+                      <a-form-item label="检测周期">
+                        <a-input-group compact style="display: flex">
+                          <a-input-number
+                            v-model:value="addForm.detectionPeriodValue"
+                            :min="0"
+                            style="width: calc(100% - 100px)"
+                          />
+                          <a-select v-model:value="addForm.detectionPeriodUnit" style="width: 100px">
+                            <a-select-option value="年">年</a-select-option>
+                            <a-select-option value="半年">半年</a-select-option>
+                            <a-select-option value="季度">季度</a-select-option>
+                            <a-select-option value="月">月</a-select-option>
+                          </a-select>
+                        </a-input-group>
+                      </a-form-item>
+                    </a-col>
                   </a-row>
-                  <a-row :gutter="8" align="middle">
-                    <a-col :span="18">
+
+                  <a-row :gutter="24">
+                    <a-col :span="12">
+                      <a-form-item label="施工方法" required>
+                        <a-select v-model:value="addForm.constructionMethod" placeholder="请选择">
+                          <a-select-option
+                            v-for="item in constructionMethodOptions"
+                            :key="item.value"
+                            :value="item.value"
+                          >
+                            {{ item.label }}
+                          </a-select-option>
+                        </a-select>
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="12">
                       <a-form-item label="隧道位置" required>
-                        <a-input v-model:value="addForm.location" placeholder="请输入隧道位置" disabled style="background: #f5f5f5" />
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="6">
-                      <a-form-item class="location-btn-item" :colon="false" label=" ">
-                        <a-button type="primary" size="small" class="location-btn">选择点位位置</a-button>
+                        <div style="display: flex; gap: 8px; align-items: center">
+                          <a-input v-model:value="addForm.location" placeholder="请输入隧道位置" disabled style="background: #f5f5f5" />
+                          <a-button type="primary" size="small" class="location-btn">
+                            {{ isViewMode ? '查看点位位置' : '选择点位位置' }}
+                          </a-button>
+                        </div>
                       </a-form-item>
                     </a-col>
                   </a-row>
+
                   <!-- 城市隧道特有字段 -->
                   <template v-if="addForm.type === '城市隧道'">
                     <a-row :gutter="24">
@@ -456,109 +510,87 @@
                   </template>
                 </div>
 
-                <!-- 三级责任体系 -->
+                <!-- 三级责任体系（对齐线上：每行3字段 + 组间分隔线） -->
                 <div class="form-section">
-                  <div class="form-section-title">三级责任体系</div>
-                  <!-- 行业主管单位 -->
-                  <div class="responsibility-block">
-                    <div class="responsibility-sub-title">行业主管单位</div>
-                    <a-row :gutter="24">
-                      <a-col :span="12">
-                        <a-form-item label="单位名称" required>
-                          <a-input v-model:value="addForm.industryUnit" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                    </a-row>
-                    <a-row :gutter="24">
-                      <a-col :span="12">
-                        <a-form-item label="责任人" required>
-                          <a-input v-model:value="addForm.industryPerson" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                      <a-col :span="12">
-                        <a-form-item label="联系方式" required>
-                          <a-input v-model:value="addForm.industryContact" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                    </a-row>
-                  </div>
-                  <!-- 设施管理单位 -->
-                  <div class="responsibility-block">
-                    <div class="responsibility-sub-title">设施管理单位</div>
-                    <a-row :gutter="24">
-                      <a-col :span="12">
-                        <a-form-item label="单位名称" required>
-                          <a-input v-model:value="addForm.facilityUnit" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                    </a-row>
-                    <a-row :gutter="24">
-                      <a-col :span="12">
-                        <a-form-item label="责任人" required>
-                          <a-input v-model:value="addForm.facilityPerson" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                      <a-col :span="12">
-                        <a-form-item label="联系方式" required>
-                          <a-input v-model:value="addForm.facilityContact" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                    </a-row>
-                  </div>
-                  <!-- 设施养护单位 -->
-                  <div class="responsibility-block">
-                    <div class="responsibility-sub-title">设施养护单位</div>
-                    <a-row :gutter="24">
-                      <a-col :span="12">
-                        <a-form-item label="单位名称" required>
-                          <a-input v-model:value="addForm.maintainUnit" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                    </a-row>
-                    <a-row :gutter="24">
-                      <a-col :span="12">
-                        <a-form-item label="责任人" required>
-                          <a-input v-model:value="addForm.maintainPerson" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                      <a-col :span="12">
-                        <a-form-item label="责任人联系方式" required>
-                          <a-input v-model:value="addForm.maintainContact" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                    </a-row>
-                  </div>
-                  <!-- 公安交警联动单位 -->
-                  <div class="responsibility-block">
-                    <div class="responsibility-sub-title">公安交警联动单位</div>
-                    <a-row :gutter="24">
-                      <a-col :span="12">
-                        <a-form-item label="单位名称">
-                          <a-input v-model:value="addForm.policeUnit" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                      <a-col :span="12">
-                        <a-form-item label="联系人">
-                          <a-input v-model:value="addForm.policeContact" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                    </a-row>
-                    <a-row :gutter="24">
-                      <a-col :span="12">
-                        <a-form-item label="联系方式">
-                          <a-input v-model:value="addForm.policeContactPhone" placeholder="点击选择" />
-                        </a-form-item>
-                      </a-col>
-                    </a-row>
-                  </div>
+                  <h3 class="form-section-title">三级责任体系：</h3>
+                  <a-row :gutter="24">
+                    <a-col :span="8">
+                      <a-form-item label="行业主管单位" required>
+                        <a-input v-model:value="addForm.industryUnit" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                      <a-form-item label="责任人" required>
+                        <a-input v-model:value="addForm.industryPerson" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                      <a-form-item label="联系方式" required>
+                        <a-input v-model:value="addForm.industryContact" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                  <a-divider style="margin: 8px 0" />
+                  <a-row :gutter="24">
+                    <a-col :span="8">
+                      <a-form-item label="设施管理单位" required>
+                        <a-input v-model:value="addForm.facilityManageUnit" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                      <a-form-item label="责任人" required>
+                        <a-input v-model:value="addForm.facilityManagePerson" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                      <a-form-item label="联系方式" required>
+                        <a-input v-model:value="addForm.facilityManageContact" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                  <a-divider style="margin: 8px 0" />
+                  <a-row :gutter="24">
+                    <a-col :span="8">
+                      <a-form-item label="设施养护单位" required>
+                        <a-input v-model:value="addForm.facilityMaintainUnit" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                      <a-form-item label="责任人" required>
+                        <a-input v-model:value="addForm.facilityMaintainPerson" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                      <a-form-item label="责任人联系方式" required>
+                        <a-input v-model:value="addForm.facilityMaintainContact" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                  <a-divider style="margin: 8px 0" />
+                  <a-row :gutter="24">
+                    <a-col :span="8">
+                      <a-form-item label="公安交警联动单位">
+                        <a-input v-model:value="addForm.policeUnit" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                      <a-form-item label="联系人">
+                        <a-input v-model:value="addForm.policeContact" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :span="8">
+                      <a-form-item label="联系方式">
+                        <a-input v-model:value="addForm.policeContactPhone" placeholder="点击选择" />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
                 </div>
 
-                <!-- 其他信息 -->
-                <div class="form-section">
-                  <div class="form-section-title">其他信息</div>
+                <!-- 是否有多个隧道单元（城市隧道，位于表单底部） -->
+                <div v-if="addForm.type === '城市隧道'" class="form-section">
                   <a-row :gutter="24">
-                    <a-col :span="24">
-                      <a-form-item label="是否有多个隧道单元" required>
+                    <a-col :span="12">
+                      <a-form-item label="是否有多个隧道单元">
                         <a-radio-group v-model:value="addForm.hasMultipleUnits">
                           <a-radio :value="false">否</a-radio>
                           <a-radio :value="true">是</a-radio>
@@ -686,7 +718,7 @@
 
           <!-- 人行地道资料卡 Tab（当隧道类型为人行地道时显示） -->
           <a-tab-pane
-            v-if="currentViewRecord && ((isViewMode && currentViewRecord.type === '人行地道') || (!isViewMode && addForm.type === '人行地道'))"
+            v-if="(isViewMode && currentViewRecord?.type === '人行地道') || (!isViewMode && addForm.type === '人行地道')"
             key="underpass" tab="人行地道资料卡"
           >
             <!-- 查看模式：a-descriptions 3列 -->
@@ -944,11 +976,13 @@ import {
   UpOutlined,
 } from '@ant-design/icons-vue'
 import type { TunnelItem, TunnelSearchParams } from '@/types/tunnel'
+import UnknownDatePicker from '@/components/UnknownDatePicker.vue'
 import {
   getTunnelList,
   tunnelTypeOptions,
   regionOptions,
   cityClassificationOptions,
+  constructionMethodOptions,
   evalLevelOptions,
   isUndergroundOptions,
   publishStatusOptions,
@@ -958,6 +992,14 @@ import {
 } from '@/utils/mockTunnelData'
 
 const route = useRoute()
+
+// 点位位置展示：WKT 几何串转为可读提示
+function formatLocationText(v?: string) {
+  if (!v) return ''
+  if (/^(MULTILINESTRING|LINESTRING|POINT|MULTIPOINT|POLYGON)\b/i.test(v.trim())) return '已标注点位（查看地图）'
+  return v
+}
+
 
 // 是否显示检测/评价单位列（从检测评价菜单进入时显示）
 const showEvalUnit = computed(() => route.query.showEvalUnit === '1')
@@ -1029,6 +1071,12 @@ const addForm = reactive({
   name: '',
   type: undefined as string | undefined,
   liningType: '',
+  liningStructure: '',
+  buildTime: undefined as string | undefined,
+  completionDate: undefined as string | undefined,
+  detectionPeriodValue: undefined as number | undefined,
+  detectionPeriodUnit: '年' as string,
+  constructionMethod: undefined as string | undefined,
   region: undefined as string | undefined,
   location: '',
   cityClassification: undefined as string | undefined,
@@ -1038,13 +1086,13 @@ const addForm = reactive({
   industryPerson: '',
   industryContact: '',
   // 三级责任体系 - 设施管理单位
-  facilityUnit: '',
-  facilityPerson: '',
-  facilityContact: '',
+  facilityManageUnit: '',
+  facilityManagePerson: '',
+  facilityManageContact: '',
   // 三级责任体系 - 设施养护单位
-  maintainUnit: '',
-  maintainPerson: '',
-  maintainContact: '',
+  facilityMaintainUnit: '',
+  facilityMaintainPerson: '',
+  facilityMaintainContact: '',
   // 三级责任体系 - 公安交警联动单位
   policeUnit: '',
   policeContact: '',
@@ -1605,6 +1653,12 @@ function resetAddForm() {
   addForm.name = ''
   addForm.type = undefined
   addForm.liningType = ''
+  addForm.liningStructure = ''
+  addForm.buildTime = undefined
+  addForm.completionDate = undefined
+  addForm.detectionPeriodValue = undefined
+  addForm.detectionPeriodUnit = '年'
+  addForm.constructionMethod = undefined
   addForm.region = undefined
   addForm.location = ''
   addForm.cityClassification = undefined
@@ -1612,12 +1666,12 @@ function resetAddForm() {
   addForm.industryUnit = ''
   addForm.industryPerson = ''
   addForm.industryContact = ''
-  addForm.facilityUnit = ''
-  addForm.facilityPerson = ''
-  addForm.facilityContact = ''
-  addForm.maintainUnit = ''
-  addForm.maintainPerson = ''
-  addForm.maintainContact = ''
+  addForm.facilityManageUnit = ''
+  addForm.facilityManagePerson = ''
+  addForm.facilityManageContact = ''
+  addForm.facilityMaintainUnit = ''
+  addForm.facilityMaintainPerson = ''
+  addForm.facilityMaintainContact = ''
   addForm.policeUnit = ''
   addForm.policeContact = ''
   addForm.policeContactPhone = ''
@@ -1666,19 +1720,25 @@ function openEditModal(record: TunnelItem) {
   addForm.name = record.name
   addForm.type = record.type
   addForm.liningType = record.liningType || ''
+  addForm.liningStructure = record.liningStructure || ''
+  addForm.buildTime = record.buildTime || undefined
+  addForm.completionDate = record.completionDate || undefined
+  addForm.detectionPeriodValue = record.detectionPeriodValue
+  addForm.detectionPeriodUnit = record.detectionPeriodUnit || '年'
+  addForm.constructionMethod = record.constructionMethod || undefined
   addForm.region = record.region
-  addForm.location = record.tunnelLocation || ''
+  addForm.location = formatLocationText(record.tunnelLocation)
   addForm.cityClassification = record.cityClassification
   addForm.isUnderground = record.isUnderground
   addForm.industryUnit = record.industryUnit || ''
   addForm.industryPerson = record.industryPerson || ''
   addForm.industryContact = record.industryContact || ''
-  addForm.facilityUnit = record.facilityManageUnit || ''
-  addForm.facilityPerson = record.facilityManagePerson || ''
-  addForm.facilityContact = record.facilityManageContact || ''
-  addForm.maintainUnit = record.facilityMaintainUnit || ''
-  addForm.maintainPerson = record.facilityMaintainPerson || ''
-  addForm.maintainContact = record.facilityMaintainContact || ''
+  addForm.facilityManageUnit = record.facilityManageUnit || ''
+  addForm.facilityManagePerson = record.facilityManagePerson || ''
+  addForm.facilityManageContact = record.facilityManageContact || ''
+  addForm.facilityMaintainUnit = record.facilityMaintainUnit || ''
+  addForm.facilityMaintainPerson = record.facilityMaintainPerson || ''
+  addForm.facilityMaintainContact = record.facilityMaintainContact || ''
   addForm.policeUnit = record.policeUnit || ''
   addForm.policeContact = record.policeContact || ''
   addForm.policeContactPhone = record.policeContactPhone || ''
@@ -1710,19 +1770,25 @@ function openViewModal(record: TunnelItem) {
   addForm.name = record.name
   addForm.type = record.type
   addForm.liningType = record.liningType || ''
+  addForm.liningStructure = record.liningStructure || ''
+  addForm.buildTime = record.buildTime || undefined
+  addForm.completionDate = record.completionDate || undefined
+  addForm.detectionPeriodValue = record.detectionPeriodValue
+  addForm.detectionPeriodUnit = record.detectionPeriodUnit || '年'
+  addForm.constructionMethod = record.constructionMethod || undefined
   addForm.region = record.region
-  addForm.location = record.tunnelLocation || ''
+  addForm.location = formatLocationText(record.tunnelLocation)
   addForm.cityClassification = record.cityClassification
   addForm.isUnderground = record.isUnderground
   addForm.industryUnit = record.industryUnit || ''
   addForm.industryPerson = record.industryPerson || ''
   addForm.industryContact = record.industryContact || ''
-  addForm.facilityUnit = record.facilityManageUnit || ''
-  addForm.facilityPerson = record.facilityManagePerson || ''
-  addForm.facilityContact = record.facilityManageContact || ''
-  addForm.maintainUnit = record.facilityMaintainUnit || ''
-  addForm.maintainPerson = record.facilityMaintainPerson || ''
-  addForm.maintainContact = record.facilityMaintainContact || ''
+  addForm.facilityManageUnit = record.facilityManageUnit || ''
+  addForm.facilityManagePerson = record.facilityManagePerson || ''
+  addForm.facilityManageContact = record.facilityManageContact || ''
+  addForm.facilityMaintainUnit = record.facilityMaintainUnit || ''
+  addForm.facilityMaintainPerson = record.facilityMaintainPerson || ''
+  addForm.facilityMaintainContact = record.facilityMaintainContact || ''
   addForm.policeUnit = record.policeUnit || ''
   addForm.policeContact = record.policeContact || ''
   addForm.policeContactPhone = record.policeContactPhone || ''

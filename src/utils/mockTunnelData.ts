@@ -1535,7 +1535,14 @@ export function getTunnelList(
 ): Promise<{ list: TunnelItem[]; total: number; page: number; pageSize: number }> {
   return new Promise((resolve) => {
     setTimeout(() => {
-      let filteredList = [...mockTunnels]
+      let filteredList: TunnelItem[] = mockTunnels.map((item) => ({
+        liningStructure: '钢筋混凝土衬砌',
+        completionDate: item.buildTime,
+        constructionMethod: '明（盖）挖法',
+        detectionPeriodValue: 1,
+        detectionPeriodUnit: '年',
+        ...item,
+      })) as TunnelItem[]
 
       // 筛选
       if (params.region) {
@@ -1618,6 +1625,16 @@ export const tunnelTypeOptions = [
   { label: '城市隧道', value: '城市隧道', group: '城市隧道' },
   { label: '人行地道', value: '人行地道', group: '人行地道' },
   { label: '下穿通道', value: '下穿通道', group: '下穿通道' },
+]
+
+// 施工方法选项（隧道基础信息）
+export const constructionMethodOptions = [
+  { label: '明（盖）挖法', value: '明（盖）挖法' },
+  { label: '矿山法', value: '矿山法' },
+  { label: '盾构法', value: '盾构法' },
+  { label: '沉管法', value: '沉管法' },
+  { label: '顶管法', value: '顶管法' },
+  { label: '其他', value: '其他' },
 ]
 
 // 城市隧道分类选项

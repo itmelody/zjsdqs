@@ -5,6 +5,13 @@ export interface RoadItem {
   name: string
   level: string
   buildTime: string
+  // 基础信息（对齐线上）
+  detectionPeriodValue?: number
+  detectionPeriodUnit?: string
+  roadLength?: number
+  roadArea?: number
+  maintainLevel?: string
+  isImportantSection?: boolean
   hasMonitorDevice: boolean
   hasMonitorFacility: boolean
   evalLevel?: string

@@ -17,6 +17,11 @@ export interface TunnelItem {
   isOverdue?: string
   status?: string
   liningType?: string
+  liningStructure?: string
+  completionDate?: string
+  constructionMethod?: string
+  detectionPeriodValue?: number
+  detectionPeriodUnit?: string
   hasMultiUnit?: boolean
   // 三级责任体系
   industryUnit?: string
