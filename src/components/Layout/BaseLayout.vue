@@ -507,7 +507,7 @@ const handleMenuClick: MenuProps['onClick'] = (info) => {
   } else if (info.key === 'online-projects') {
     router.push('/online-projects/risk-road')
   } else if (info.key === '1') {
-    router.push('/bridge-info')
+    router.push('/road-info')
   } else if (info.key === '5') {
     router.push('/hazard-checklist-config')
   } else if (info.key === '2') {
