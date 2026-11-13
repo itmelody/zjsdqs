@@ -5,12 +5,12 @@ const routes = [
   {
     path: '/',
     component: BaseLayout,
-    redirect: '/bridge-info',
+    redirect: '/road-info',
     children: [
       {
         // 工作台页面已隐藏，访问时回到档案管理
         path: 'dashboard',
-        redirect: '/bridge-info',
+        redirect: '/road-info',
       },
       {
         path: 'todo',
