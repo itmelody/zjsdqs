@@ -5,15 +5,12 @@ const routes = [
   {
     path: '/',
     component: BaseLayout,
-    redirect: '/dashboard',
+    redirect: '/bridge-info',
     children: [
       {
+        // 工作台页面已隐藏，访问时回到档案管理
         path: 'dashboard',
-        name: 'Dashboard',
-        component: () => import('@/views/Dashboard.vue'),
-        meta: {
-          title: '工作台',
-        },
+        redirect: '/bridge-info',
       },
       {
         path: 'todo',

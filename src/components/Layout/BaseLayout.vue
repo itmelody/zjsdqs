@@ -171,7 +171,7 @@ const currentSiderMenuItems = computed(() => {
   return siderMenuItems.value
 })
 
-const selectedKeys = ref<string[]>(['dashboard'])
+const selectedKeys = ref<string[]>(['1'])
 const collapsed = ref(false)
 const siderSelectedKeys = ref<string[]>(['bridge-info'])
 const openKeys = ref<string[]>(['basic-info'])
@@ -354,7 +354,6 @@ watch(
 
 // 顶部菜单
 const menuItems = ref<MenuProps['items']>([
-  { key: 'dashboard', label: '工作台' },
   { key: '1', label: '档案管理' },
   { key: '5', label: '隐患排查' },
   { key: '2', label: '检测管理' },
