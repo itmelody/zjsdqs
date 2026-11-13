@@ -173,7 +173,7 @@ const currentSiderMenuItems = computed(() => {
 
 const selectedKeys = ref<string[]>(['1'])
 const collapsed = ref(false)
-const siderSelectedKeys = ref<string[]>(['bridge-info'])
+const siderSelectedKeys = ref<string[]>(['road-info'])
 const openKeys = ref<string[]>(['basic-info'])
 
 // 监听路由变化，同步顶部和侧边栏高亮
@@ -256,6 +256,7 @@ watch(
       siderSelectedKeys.value = ['tunnel-info']
     } else if (path.includes('road-info')) {
       siderSelectedKeys.value = ['road-info']
+      openKeys.value = ['basic-info']
     } else if (path.includes('monitor-statistics')) {
       siderSelectedKeys.value = ['monitor-statistics']
     } else if (path.includes('flood-monitor-device')) {
