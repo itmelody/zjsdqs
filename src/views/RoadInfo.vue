@@ -2417,19 +2417,24 @@ onMounted(() => {
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
-  // 有/无 + 数量输入 单行排布（数字框紧跟"有"右侧）
+  // 有/无 + 数量输入 单行排布（组内统一间距）
   .survey-ctrl .ant-radio-group.inline-group {
     display: inline-flex;
     align-items: center;
     flex-wrap: nowrap;
     white-space: nowrap;
+    gap: 8px;
+
+    .ant-radio-wrapper {
+      margin-inline-end: 0;
+    }
 
     .ant-input-number {
-      margin-left: 4px;
+      margin: 0;
     }
   }
 
@@ -2442,7 +2447,7 @@ onMounted(() => {
   .survey-inline {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 6px;
     flex: none;
     white-space: nowrap;
   }
