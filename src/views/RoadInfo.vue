@@ -276,7 +276,7 @@
     <a-modal
       v-model:open="addModalVisible"
       :footer="null"
-      width="1000px"
+      width="min(1100px, calc(100vw - 32px))"
       :body-style="{ padding: '0' }"
       class="add-road-modal"
     >
@@ -706,7 +706,7 @@
                   <div class="survey-cell">
                     <span class="survey-label">高架数量</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.elevatedHas" :disabled="isViewMode">
+                      <a-radio-group v-model:value="surveyForm.elevatedHas" class="inline-group" :disabled="isViewMode">
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
                       </a-radio-group>
@@ -715,81 +715,95 @@
                   <div class="survey-cell">
                     <span class="survey-label">沿线立交数量</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.interchangeHas" :disabled="isViewMode">
+                      <a-radio-group v-model:value="surveyForm.interchangeHas" class="inline-group" :disabled="isViewMode">
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
-                        <a-input-number v-model:value="surveyForm.interchangeCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                        <span class="survey-unit">处</span>
+                        <template v-if="surveyForm.interchangeHas">
+                          <a-input-number v-model:value="surveyForm.interchangeCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                          <span class="survey-unit">处</span>
+                        </template>
                       </a-radio-group>
                     </div>
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label">沿线交叉口数量</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.intersectionHas" :disabled="isViewMode">
+                      <a-radio-group v-model:value="surveyForm.intersectionHas" class="inline-group" :disabled="isViewMode">
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
-                        <a-input-number v-model:value="surveyForm.intersectionCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                        <span class="survey-unit">处</span>
+                        <template v-if="surveyForm.intersectionHas">
+                          <a-input-number v-model:value="surveyForm.intersectionCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                          <span class="survey-unit">处</span>
+                        </template>
                       </a-radio-group>
                     </div>
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label">&gt;8m高填方路基情况/处</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.highFillHas" :disabled="isViewMode">
+                      <a-radio-group v-model:value="surveyForm.highFillHas" class="inline-group" :disabled="isViewMode">
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
-                        <a-input-number v-model:value="surveyForm.highFillCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                        <span class="survey-unit">处</span>
+                        <template v-if="surveyForm.highFillHas">
+                          <a-input-number v-model:value="surveyForm.highFillCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                          <span class="survey-unit">处</span>
+                        </template>
                       </a-radio-group>
                     </div>
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label">&gt;10m高挖方边坡情况/处</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.highCutHas" :disabled="isViewMode">
+                      <a-radio-group v-model:value="surveyForm.highCutHas" class="inline-group" :disabled="isViewMode">
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
-                        <a-input-number v-model:value="surveyForm.highCutCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                        <span class="survey-unit">处</span>
+                        <template v-if="surveyForm.highCutHas">
+                          <a-input-number v-model:value="surveyForm.highCutCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                          <span class="survey-unit">处</span>
+                        </template>
                       </a-radio-group>
                     </div>
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label">&gt;6m高档墙情况/处</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.highWallHas" :disabled="isViewMode">
+                      <a-radio-group v-model:value="surveyForm.highWallHas" class="inline-group" :disabled="isViewMode">
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
-                        <a-input-number v-model:value="surveyForm.highWallCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                        <span class="survey-unit">处</span>
+                        <template v-if="surveyForm.highWallHas">
+                          <a-input-number v-model:value="surveyForm.highWallCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                          <span class="survey-unit">处</span>
+                        </template>
                       </a-radio-group>
                     </div>
                   </div>
                   <div class="survey-cell wide">
                     <span class="survey-label">沿线桥梁长度/数量</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.alongBridgeHas" :disabled="isViewMode">
+                      <a-radio-group v-model:value="surveyForm.alongBridgeHas" class="inline-group" :disabled="isViewMode">
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
-                        <a-input-number v-model:value="surveyForm.alongBridgeCount" :min="0" style="width: 76px" :disabled="isViewMode" />
-                        <span class="survey-unit">处&nbsp;&nbsp;合计</span>
-                        <a-input-number v-model:value="surveyForm.alongBridgeLength" :min="0" style="width: 110px" :disabled="isViewMode" />
-                        <span class="survey-unit">米</span>
+                        <template v-if="surveyForm.alongBridgeHas">
+                          <a-input-number v-model:value="surveyForm.alongBridgeCount" :min="0" style="width: 76px" :disabled="isViewMode" />
+                          <span class="survey-unit">处&nbsp;&nbsp;合计</span>
+                          <a-input-number v-model:value="surveyForm.alongBridgeLength" :min="0" style="width: 110px" :disabled="isViewMode" />
+                          <span class="survey-unit">米</span>
+                        </template>
                       </a-radio-group>
                     </div>
                   </div>
                   <div class="survey-cell wide">
                     <span class="survey-label">沿线隧道长度/数量</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.alongTunnelHas" :disabled="isViewMode">
+                      <a-radio-group v-model:value="surveyForm.alongTunnelHas" class="inline-group" :disabled="isViewMode">
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
-                        <a-input-number v-model:value="surveyForm.alongTunnelCount" :min="0" style="width: 76px" :disabled="isViewMode" />
-                        <span class="survey-unit">处&nbsp;&nbsp;合计</span>
-                        <a-input-number v-model:value="surveyForm.alongTunnelLength" :min="0" style="width: 110px" :disabled="isViewMode" />
-                        <span class="survey-unit">米</span>
+                        <template v-if="surveyForm.alongTunnelHas">
+                          <a-input-number v-model:value="surveyForm.alongTunnelCount" :min="0" style="width: 76px" :disabled="isViewMode" />
+                          <span class="survey-unit">处&nbsp;&nbsp;合计</span>
+                          <a-input-number v-model:value="surveyForm.alongTunnelLength" :min="0" style="width: 110px" :disabled="isViewMode" />
+                          <span class="survey-unit">米</span>
+                        </template>
                       </a-radio-group>
                     </div>
                   </div>
@@ -2408,7 +2422,7 @@ onMounted(() => {
   }
 
   // 有/无 + 数量输入 单行排布（数字框紧跟"有"右侧）
-  .survey-ctrl .ant-radio-group {
+  .survey-ctrl .ant-radio-group.inline-group {
     display: inline-flex;
     align-items: center;
     flex-wrap: nowrap;
