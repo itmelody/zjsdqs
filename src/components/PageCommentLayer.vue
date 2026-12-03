@@ -3,13 +3,14 @@
   <div v-if="isDevMode" class="page-comment-layer">
     <!-- 锚点 marks：备忘录/文本说明图标（文档坐标，随页面滚动） -->
     <div
-      v-for="mark in visibilityFilteredMarks"
+      v-for="mark in currentPageMarks"
       :key="mark.id"
       class="pc-mark"
-      :class="{ resolved: mark.resolved }"
       :style="{ left: mark.x + 'px', top: mark.y + 'px' }"
-      :title="mark.resolved ? '文本说明（已解决）' : '文本说明（未解决）'"
-      @click.stop="openDetail(mark)"
+      :title="mark.resolved ? '文本说明（已解决，可拖动）' : '文本说明（未解决，可拖动）'"
+      :class="{ resolved: mark.resolved, dragging: markDrag.active && markDrag.id === mark.id }"
+      @mousedown.stop="onMarkMouseDown($event, mark)"
+      @click.stop="onMarkClick(mark)"
     >
       <svg viewBox="0 0 28 28" fill="none">
         <path d="M22 3 H6 C4.3 3 3 4.3 3 6 V19 C3 20.7 4.3 22 6 22 H10 V26.5 L14 22 H22 C23.7 22 25 20.7 25 19 V6 C25 4.3 23.7 3 22 3 Z" :fill="mark.resolved ? '#52c41a' : '#ff4d4f'" stroke="#ffffff" stroke-width="1.6" />
@@ -100,7 +101,7 @@
               <path d="M8 12 L11 15 L16.5 9.5" />
             </svg>
           </button>
-          <button class="pc-head-btn danger" title="删除该说明" @click="removeMark">
+          <button class="pc-head-btn danger" title="删除该说明" @click="confirmRemoveMark">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 7 H20" /><path d="M9 7 V4.5 H15 V7" /><path d="M6.5 7 L7.5 20 H16.5 L17.5 7" />
             </svg>
@@ -153,6 +154,15 @@
       <div v-if="detail.mark.resolved" class="pc-resolved-bar">✓ 已解决</div>
     </div>
 
+    <!-- 删除二次确认 -->
+    <div v-if="removeConfirm.show" class="pc-confirm" :style="{ left: removeConfirm.x + 'px', top: removeConfirm.y + 'px' }" @click.stop>
+      <div class="pc-confirm-text">确定删除该说明吗？删除后不可恢复。</div>
+      <div class="pc-confirm-actions">
+        <button class="pc-confirm-cancel" @click="removeConfirm.show = false">取消</button>
+        <button class="pc-confirm-ok" @click="doRemoveMark">删除</button>
+      </div>
+    </div>
+
     <!-- 右侧说明列表面板 -->
     <div class="pc-side" :class="{ collapsed: sideCollapsed }">
       <div v-if="!sideCollapsed" class="pc-side-body">
@@ -187,7 +197,7 @@
             <div class="pc-avatar small">Y</div>
             <div class="pc-side-item-main">
               <div class="pc-side-item-meta">
-                <span class="pc-side-item-anchor">#{{ m.id.slice(-4) }} · {{ anchorPageLabel }}</span>
+                <span class="pc-side-item-anchor">#{{ m.id.slice(-4) }} · {{ m.pageTitle }}</span>
                 <span v-if="m.resolved" class="pc-side-item-check" title="已解决">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7" /></svg>
                 </span>
@@ -214,7 +224,7 @@
     </div>
 
     <!-- 点击空白关闭气泡 -->
-    <div v-if="(composer.show || detail.mark) && !drag.active" class="pc-mask" @click="closeAll"></div>
+    <div v-if="(composer.show || detail.mark || removeConfirm.show) && !drag.active" class="pc-mask" @click="closeAll"></div>
 
     <input ref="imageInputRef" type="file" accept="image/*" multiple hidden @change="onImagePicked" />
     <input ref="fileInputRef" type="file" multiple hidden @change="onFilePicked" />
@@ -241,6 +251,9 @@ interface PcMark {
   resolved: boolean
   createdAt: number
   comments: PcComment[]
+  // 所属页面（跨页聚合用）
+  pagePath: string
+  pageTitle: string
 }
 
 const route = useRoute()
@@ -279,9 +292,9 @@ const listFilter = ref<'all' | 'unresolved' | 'resolved'>('all')
 const filterMenuOpen = ref(false)
 
 const filterOptions = computed(() => [
-  { value: 'all' as const, label: '显示全部', count: marks.value.length },
-  { value: 'unresolved' as const, label: '仅未完成', count: marks.value.filter((m) => !m.resolved).length },
-  { value: 'resolved' as const, label: '仅已完成', count: marks.value.filter((m) => m.resolved).length },
+  { value: 'all' as const, label: '显示全部', count: allMarks.value.length },
+  { value: 'unresolved' as const, label: '仅未完成', count: allMarks.value.filter((m) => !m.resolved).length },
+  { value: 'resolved' as const, label: '仅已完成', count: allMarks.value.filter((m) => m.resolved).length },
 ])
 
 const filterLabel = computed(() => filterOptions.value.find((o) => o.value === listFilter.value)?.label || '显示全部')
@@ -291,8 +304,8 @@ function applyFilter(v: 'all' | 'unresolved' | 'resolved') {
   filterMenuOpen.value = false
 }
 
-// 页面图标显隐与列表筛选联动
-const visibilityFilteredMarks = computed(() => {
+// 当前页图标（含状态筛选）
+const currentPageMarks = computed(() => {
   if (listFilter.value === 'unresolved') return marks.value.filter((m) => !m.resolved)
   if (listFilter.value === 'resolved') return marks.value.filter((m) => m.resolved)
   return marks.value
@@ -314,15 +327,56 @@ function readMode(): 'dev' | 'demo' {
 
 function loadMarks() {
   try {
+    // 当前页 marks 仍写入独立 key；读取时聚合全部页面
     marks.value = JSON.parse(localStorage.getItem(storageKey.value) || '[]')
+    if (Array.isArray(marks.value)) {
+      marks.value.forEach((m) => {
+        if (!m.pagePath) { m.pagePath = route.path; m.pageTitle = pageTitleOf(route.path) }
+      })
+    }
   } catch {
     marks.value = []
   }
 }
 
+function pageTitleOf(path: string) {
+  return decodeURIComponent(path.replace(/^\//, '').split('/').pop() || '当前页') || '当前页'
+}
+
+// localStorage 中全部评论键
+function allCommentKeys(): string[] {
+  const keys: string[] = []
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i)
+    if (k && k.startsWith('page-comments:')) keys.push(k)
+  }
+  return keys
+}
+
+// 全部页面的说明（用于右侧列表 + 图标渲染）
+const allMarks = ref<PcMark[]>([])
+
+function loadAllMarks() {
+  const list: PcMark[] = []
+  allCommentKeys().forEach((k) => {
+    try {
+      const arr = JSON.parse(localStorage.getItem(k) || '[]')
+      const path = k.replace('page-comments:', '')
+      if (Array.isArray(arr)) {
+        arr.forEach((m) => {
+          if (!m.pagePath) { m.pagePath = path; m.pageTitle = pageTitleOf(path) }
+          list.push(m)
+        })
+      }
+    } catch { /* ignore */ }
+  })
+  allMarks.value = list
+}
+
 function saveMarks() {
   try {
     localStorage.setItem(storageKey.value, JSON.stringify(marks.value))
+    loadAllMarks()
   } catch {
     alert('保存失败：附件过大导致本地存储超限，请减少图片数量')
   }
@@ -392,6 +446,55 @@ function endDrag() {
   drag.target = ''
 }
 
+// ---------- 图标拖动（重新定位锚点，详情气泡跟随移动） ----------
+const markDrag = reactive({
+  active: false,
+  id: '',
+  startX: 0,
+  startY: 0,
+  origX: 0,
+  origY: 0,
+  moved: false,
+})
+
+function onMarkMouseDown(e: MouseEvent, mark: PcMark) {
+  if (e.button !== 0) return
+  markDrag.active = true
+  markDrag.id = mark.id
+  markDrag.startX = e.clientX
+  markDrag.startY = e.clientY
+  markDrag.origX = mark.x
+  markDrag.origY = mark.y
+  markDrag.moved = false
+  e.preventDefault()
+}
+
+function onMarkDragMove(e: MouseEvent) {
+  if (!markDrag.active) return
+  const dx = e.clientX - markDrag.startX
+  const dy = e.clientY - markDrag.startY
+  if (!markDrag.moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) markDrag.moved = true
+  if (!markDrag.moved) return
+  const mark = marks.value.find((m2) => m2.id === markDrag.id)
+  if (!mark) return
+  mark.x = Math.max(0, markDrag.origX + dx)
+  mark.y = Math.max(0, markDrag.origY + dy)
+}
+
+function onMarkDragEnd() {
+  if (!markDrag.active) return
+  if (markDrag.moved) {
+    saveMarks() // 拖动结束持久化新位置
+  }
+  // 未移动则交给 click 处理（打开详情）
+  markDrag.active = false
+}
+
+function onMarkClick(mark: PcMark) {
+  if (markDrag.moved) return // 拖动产生的 click 不打开
+  openDetail(mark)
+}
+
 // ---------- 右键新建 ----------
 function onContextMenu(e: MouseEvent) {
   if (mode.value !== 'dev') return
@@ -454,6 +557,8 @@ function submitCreate() {
     y: composer.y + 26 + window.scrollY,
     resolved: false,
     createdAt: Date.now(),
+    pagePath: route.path,
+    pageTitle: pageTitleOf(route.path),
     comments: [{
       id: uid(),
       author: AUTHOR,
@@ -492,6 +597,7 @@ function closeAll() {
   detail.mark = null
   emojiOpen.value = false
   filterMenuOpen.value = false
+  removeConfirm.show = false
 }
 
 function submitReply() {
@@ -514,12 +620,23 @@ function toggleResolved() {
   saveMarks()
 }
 
-function removeMark() {
+const removeConfirm = reactive({ show: false, x: 0, y: 0 })
+
+function confirmRemoveMark() {
+  if (!detail.mark) return
+  const rect = detailRef.value?.getBoundingClientRect()
+  removeConfirm.x = Math.min((rect?.left || 200) + 130, window.innerWidth - 240)
+  removeConfirm.y = Math.max((rect?.top || 60) - 30, 70)
+  removeConfirm.show = true
+}
+
+function doRemoveMark() {
   if (!detail.mark) return
   const idx = marks.value.findIndex((m) => m.id === detail.mark!.id)
   if (idx > -1) marks.value.splice(idx, 1)
   saveMarks()
   detail.mark = null
+  removeConfirm.show = false
 }
 
 function runtimeFileUrl(f: PcFile) {
@@ -542,19 +659,23 @@ function previewImage(src: string) {
 }
 
 // ---------- 右侧列表 ----------
-const unresolvedCount = computed(() => marks.value.filter((m) => !m.resolved).length)
-const anchorPageLabel = computed(() => {
-  const t = route.meta?.title as string | undefined
-  if (t) return t
-  return decodeURIComponent(route.path.replace(/^\//, '').split('/').pop() || '当前页') || '当前页'
-})
+
 
 const filteredMarks = computed(() => {
-  const sorted = [...marks.value].sort((a, b) => b.createdAt - a.createdAt)
+  let sorted = [...allMarks.value]
+  // 当前页排前面
+  sorted.sort((a, b) => {
+    const aCur = a.pagePath === route.path ? 0 : 1
+    const bCur = b.pagePath === route.path ? 0 : 1
+    if (aCur !== bCur) return aCur - bCur
+    return b.createdAt - a.createdAt
+  })
   if (listFilter.value === 'unresolved') return sorted.filter((m) => !m.resolved)
   if (listFilter.value === 'resolved') return sorted.filter((m) => m.resolved)
   return sorted
 })
+
+const unresolvedCount = computed(() => allMarks.value.filter((m) => !m.resolved).length)
 
 function lastComment(m: PcMark): PcComment {
   return m.comments[m.comments.length - 1] || { id: '', author: AUTHOR, time: m.createdAt, text: '', images: [], files: [] }
@@ -567,11 +688,19 @@ function previewOf(m: PcMark) {
 }
 
 function jumpToMark(m: PcMark) {
+  if (m.pagePath !== route.path) {
+    // 跨页：切换路由，切换后自动打开
+    pendingOpenId.value = m.id
+    window.location.hash = '#' + m.pagePath
+    return
+  }
   const tx = m.x - window.innerWidth / 2
   const ty = m.y - window.innerHeight / 2
   window.scrollTo({ top: Math.max(0, ty), left: Math.max(0, tx), behavior: 'smooth' })
   openDetail(m)
 }
+
+const pendingOpenId = ref('')
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
@@ -588,11 +717,14 @@ function onGlobalMouseDown(e: MouseEvent) {
 
 onMounted(() => {
   loadMarks()
+  loadAllMarks()
   document.addEventListener('contextmenu', onContextMenu)
   document.addEventListener('keydown', onKeydown)
   document.addEventListener('mousemove', onDragMove)
   document.addEventListener('mouseup', endDrag)
   document.addEventListener('mousedown', onGlobalMouseDown)
+  document.addEventListener('mousemove', onMarkDragMove)
+  document.addEventListener('mouseup', onMarkDragEnd)
 })
 
 onBeforeUnmount(() => {
@@ -601,12 +733,25 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousemove', onDragMove)
   document.removeEventListener('mouseup', endDrag)
   document.removeEventListener('mousedown', onGlobalMouseDown)
+  document.removeEventListener('mousemove', onMarkDragMove)
+  document.removeEventListener('mouseup', onMarkDragEnd)
   window.removeEventListener('pagecomment-mode', onModeChange)
 })
 
 watch(() => route.path, () => {
   closeAll()
   loadMarks()
+  loadAllMarks()
+  // 跨页跳转后自动打开目标说明
+  if (pendingOpenId.value) {
+    const target = marks.value.find((m) => m.id === pendingOpenId.value)
+    pendingOpenId.value = ''
+    if (target) {
+      nextTick(() => {
+        openDetail(target)
+      })
+    }
+  }
 })
 </script>
 
@@ -623,11 +768,18 @@ watch(() => route.path, () => {
 // ---------- 锚点图标（备忘录样式） ----------
 .pc-mark {
   position: absolute;
+  z-index: 95; // 高于遮罩(90)，图标始终可点可拖
   width: 34px;
   height: 36px;
   margin: -8px 0 0 -14px;
   pointer-events: auto;
-  cursor: pointer;
+  cursor: grab;
+
+  &.dragging {
+    cursor: grabbing;
+    opacity: 0.85;
+    transform: scale(1.12);
+  }
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28));
   transition: transform 0.12s ease;
 
@@ -1355,6 +1507,55 @@ watch(() => route.path, () => {
       font-size: 11px;
       font-weight: 600;
       padding: 0 4px;
+    }
+  }
+}
+
+// ---------- 删除二次确认 ----------
+.pc-confirm {
+  position: fixed;
+  width: 232px;
+  background: #23262d;
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.3);
+  pointer-events: auto;
+  z-index: 200;
+
+  .pc-confirm-text {
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .pc-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+
+    button {
+      font-size: 12px;
+      padding: 4px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .pc-confirm-ok {
+      background: #ff4d4f;
+      border-color: #ff4d4f;
+      color: #fff;
+
+      &:hover {
+        background: #e03c3e;
+      }
+    }
+
+    .pc-confirm-cancel:hover {
+      background: rgba(255, 255, 255, 0.12);
     }
   }
 }
