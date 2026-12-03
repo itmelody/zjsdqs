@@ -1,10 +1,10 @@
 <template>
   <!-- 开发模式：右键评论层；演示模式完全不渲染 -->
   <div v-if="isDevMode" class="page-comment-layer">
-    <!-- 锚点 marks：备忘录/文本说明图标（文档坐标，随页面滚动；弹窗打开时隐藏） -->
+    <!-- 页面锚点：备忘录图标（文档坐标；弹窗打开时隐藏） -->
     <div
       v-show="!modalOpen"
-      v-for="mark in currentPageMarks"
+      v-for="mark in pageMarks"
       :key="mark.id"
       class="pc-mark"
       :style="{ left: mark.x + 'px', top: mark.y + 'px' }"
@@ -23,7 +23,7 @@
 
     <!-- 新建评论气泡（可拖动） -->
     <div
-      v-if="composer.show"
+      v-if="composer.show && !modalOpen"
       ref="composerRef"
       class="pc-bubble pc-create"
       :class="{ dragging: drag.active && drag.target === 'create' }"
@@ -78,7 +78,7 @@
 
     <!-- 评论详情气泡（可拖动） -->
     <div
-      v-if="detail.mark"
+      v-if="detail.mark && !detail.mark.belongModal && !modalOpen"
       ref="detailRef"
       class="pc-bubble pc-detail"
       :class="{ dragging: drag.active && drag.target === 'detail' }"
@@ -164,8 +164,108 @@
       </div>
     </div>
 
-    <!-- 右侧说明列表面板（弹窗打开时隐藏） -->
-    <div v-show="!modalOpen" class="pc-side" :class="{ collapsed: sideCollapsed }">
+    <!-- 弹窗锚点：Teleport 到弹窗本体，跟随弹窗显示/隐藏/定位 -->
+    <teleport v-if="modalOpen && visibleModalEl" :to="visibleModalEl">
+      <div
+        v-for="mark in modalMarks"
+        :key="mark.id"
+        class="pc-mark pc-mark-modal"
+        :class="{ resolved: mark.resolved, dragging: markDrag.active && markDrag.id === mark.id }"
+        :style="{ left: mark.x + 'px', top: mark.y + 'px' }"
+        :title="mark.resolved ? '文本说明（已解决，可拖动）' : '文本说明（未解决，可拖动）'"
+        @mousedown.stop="onMarkMouseDown($event, mark)"
+        @click.stop="onMarkClick(mark)"
+      >
+        <svg viewBox="0 0 28 28" fill="none">
+          <path d="M22 3 H6 C4.3 3 3 4.3 3 6 V19 C3 20.7 4.3 22 6 22 H10 V26.5 L14 22 H22 C23.7 22 25 20.7 25 19 V6 C25 4.3 23.7 3 22 3 Z" :fill="mark.resolved ? '#52c41a' : '#ff4d4f'" stroke="#ffffff" stroke-width="1.6" />
+          <path d="M9 9 H19" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
+          <path d="M9 13 H19" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
+          <path d="M9 17 H15" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
+        </svg>
+      </div>
+    </teleport>
+
+    <!-- 弹窗内新建/详情气泡也要渲染进弹窗 wrap 跟随弹窗 -->
+    <teleport v-if="modalOpen && visibleModalEl" :to="visibleModalEl">
+      <div v-if="composer.show" ref="composerRef" class="pc-bubble pc-create pc-in-modal" :class="{ dragging: drag.active && drag.target === 'create' }" :style="composerStyle" @mousedown="startDrag($event, 'create')" @click.stop @contextmenu.stop.prevent>
+        <div class="pc-create-input">
+          <textarea ref="createInputRef" v-model="composer.text" placeholder="添加文本说明…" rows="3" @keydown.esc="closeComposer"></textarea>
+          <div v-if="composer.images.length || composer.files.length" class="pc-attach-preview">
+            <div v-for="(img, i) in composer.images" :key="'i' + i" class="pc-attach-item">
+              <img :src="img" />
+              <span class="pc-attach-del" @click="composer.images.splice(i, 1)">×</span>
+            </div>
+            <div v-for="(f, i) in composer.files" :key="'f' + i" class="pc-attach-item file">
+              <span class="pc-file-chip">📄 {{ f.name }}</span>
+              <span class="pc-attach-del" @click="composer.files.splice(i, 1)">×</span>
+            </div>
+          </div>
+        </div>
+        <div class="pc-divider"></div>
+        <div class="pc-create-bar">
+          <div class="pc-create-tools">
+            <span class="pc-tool" title="表情" @click="emojiOpen = !emojiOpen">😊</span>
+            <span class="pc-tool" title="图片" @click="pickImage">🖼️</span>
+            <span class="pc-tool" title="文件" @click="pickFile">📎</span>
+            <div v-if="emojiOpen" class="pc-emoji-panel">
+              <span v-for="e in emojiList" :key="e" @click="composer.text += e; emojiOpen = false">{{ e }}</span>
+            </div>
+          </div>
+          <button class="pc-send" :disabled="!canSend" @click="submitCreate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19 V5" /><path d="M5 12 L12 5 L19 12" /></svg>
+          </button>
+        </div>
+      </div>
+      <div v-if="modalMarks.length && detail.mark && detail.mark.belongModal" ref="detailRef" class="pc-bubble pc-detail pc-in-modal" :class="{ dragging: drag.active && drag.target === 'detail' }" :style="modalDetailStyle" @mousedown="startDrag($event, 'detail')" @click.stop @contextmenu.stop.prevent>
+        <!-- 详情头部 + 列表 + 回复（与页面版一致，嵌入弹窗） -->
+        <div class="pc-detail-head">
+          <span class="pc-detail-title">文本说明</span>
+          <span class="pc-detail-count" v-if="detail.mark.comments.length">{{ detail.mark.comments.length }} 条</span>
+          <div class="pc-detail-actions">
+            <button class="pc-head-btn" :class="{ active: detail.mark.resolved }" @click="toggleResolved">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8 12 L11 15 L16.5 9.5" /></svg>
+            </button>
+            <button class="pc-head-btn danger" @click="confirmRemoveMark">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 H20" /><path d="M9 7 V4.5 H15 V7" /><path d="M6.5 7 L7.5 20 H16.5 L17.5 7" /></svg>
+            </button>
+            <button class="pc-head-btn" @click="detail.mark = null">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6 L18 18" /><path d="M18 6 L6 18" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="pc-divider"></div>
+        <div class="pc-comments">
+          <div v-if="!detail.mark.comments.length" class="pc-empty">暂无内容</div>
+          <div v-for="c in detail.mark.comments" :key="c.id" class="pc-comment">
+            <div class="pc-avatar">Y</div>
+            <div class="pc-comment-main">
+              <div class="pc-comment-meta">
+                <span class="pc-comment-author">{{ c.author }}</span>
+                <span class="pc-comment-time">{{ formatTime(c.time) }}</span>
+              </div>
+              <div class="pc-comment-text">{{ c.text }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="pc-reply">
+          <div class="pc-avatar">Y</div>
+          <div class="pc-reply-box" :class="{ focused: replyFocused }">
+            <textarea v-model="detail.reply" placeholder="回复…" rows="1" @focus="replyFocused = true" @blur="replyFocused = false"></textarea>
+            <button class="pc-send small" :disabled="!detail.reply.trim()" @click="submitReply">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19 V5" /><path d="M5 12 L12 5 L19 12" /></svg>
+            </button>
+          </div>
+        </div>
+        <div v-if="detail.mark.resolved" class="pc-resolved-bar">✓ 已解决</div>
+      </div>
+    </teleport>
+
+    <!-- 右侧说明列表面板（始终显示；弹窗评论可通过列表跳转查看） -->
+    <div
+      class="pc-side"
+      :class="{ collapsed: sideCollapsed }"
+      :style="sidePositionStyle"
+    >
       <div v-if="!sideCollapsed" class="pc-side-body">
         <div class="pc-side-head">
           <span class="pc-side-title">说明列表</span>
@@ -204,13 +304,19 @@
                 </span>
                 <span v-else class="pc-side-item-dot" title="未解决"></span>
               </div>
-              <div class="pc-side-item-author">{{ lastComment(m).author }} · {{ formatTime(lastComment(m).time) }}</div>
+              <div class="pc-side-item-author">{{ m.belongModal ? '📄 ' + m.belongModal : '' }}{{ lastComment(m).author }} · {{ formatTime(lastComment(m).time) }}</div>
               <div class="pc-side-item-text">{{ previewOf(m) }}</div>
             </div>
           </div>
         </div>
       </div>
-      <button class="pc-side-toggle" :title="sideCollapsed ? '展开说明列表' : '收起说明列表'" @click.stop="sideCollapsed = !sideCollapsed">
+      <button
+        class="pc-side-toggle"
+        :class="{ grabbing: sideDrag.active }"
+        :title="sideCollapsed ? '展开说明列表' : '收起说明列表（可按住此按钮拖动）'"
+        @mousedown.stop="onSideToggleDown"
+        @click.stop="onSideToggleClick"
+      >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 11.5 a8.5 8.5 0 0 1 -8.5 8.5 c-1.6 0 -3.1 -0.4 -4.4 -1.2 L3 20 l1.2 -5.1 A8.5 8.5 0 1 1 21 11.5 Z" />
           <path d="M8.5 10.5 h7" /><path d="M8.5 13.5 h4.5" />
@@ -224,8 +330,8 @@
       <img :src="previewSrc" />
     </div>
 
-    <!-- 点击空白关闭气泡 -->
-    <div v-if="(composer.show || detail.mark || removeConfirm.show) && !drag.active" class="pc-mask" @click="closeAll"></div>
+    <!-- 点击空白关闭气泡（弹窗态不显示：弹窗自身有遮罩，teleport 气浮无需页面遮罩） -->
+    <div v-if="!modalOpen && (composer.show || detail.mark || removeConfirm.show) && !drag.active" class="pc-mask" @click="closeAll"></div>
 
     <input ref="imageInputRef" type="file" accept="image/*" multiple hidden @change="onImagePicked" />
     <input ref="fileInputRef" type="file" multiple hidden @change="onFilePicked" />
@@ -236,6 +342,7 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import router from '@/router'
+import { Modal } from 'ant-design-vue'
 
 interface PcFile { name: string; size: number; type: string; blob?: string }
 interface PcComment {
@@ -256,6 +363,8 @@ interface PcMark {
   // 所属页面（跨页聚合用）
   pagePath: string
   pageTitle: string
+  // 弹窗归属（有值 = 跟随弹窗显示；弹窗标题文本）
+  belongModal?: string
 }
 
 const route = useRoute()
@@ -266,23 +375,33 @@ const mode = ref<'dev' | 'demo'>(readMode())
 const isDevMode = computed(() => mode.value === 'dev')
 
 // 检测 Ant Design 弹窗（Modal）打开状态：弹窗打开时隐藏页面级评论图标与说明列表，
-// 但在弹窗内容上右键仍可新建评论（保存后弹窗关闭时显示于页面）
+// 弹窗上的右键新建评论会自动归属到该弹窗（belongModal = 弹窗标题）
 const modalOpen = ref(false)
+const activeModalTitle = ref('')
 let modalObserver: MutationObserver | null = null
 
+
+function visibleModalElFn(): HTMLElement | null {
+  for (const w of document.querySelectorAll<HTMLElement>('.ant-modal-wrap')) {
+    if (getComputedStyle(w).display !== 'none' && w.querySelector('.ant-modal')) return w
+  }
+  for (const w of document.querySelectorAll<HTMLElement>('.ant-modal-confirm-wrap')) {
+    if (getComputedStyle(w).display !== 'none') return w
+  }
+  return null
+}
+
 function refreshModalState() {
-  let open = false
-  // a-modal 弹窗：wrap 常驻 DOM，靠 display 判断可见性
-  document.querySelectorAll<HTMLElement>('.ant-modal-wrap').forEach((w) => {
-    if (getComputedStyle(w).display !== 'none' && w.querySelector('.ant-modal')) open = true
-  })
-  // Modal.confirm 等静态方法场景
-  document.querySelectorAll<HTMLElement>('.ant-modal-confirm-wrap').forEach((w) => {
-    if (getComputedStyle(w).display !== 'none') open = true
-  })
+  const w = visibleModalElFn()
+  const open = !!w
+  if (open) {
+    const t = w.querySelector('.ant-modal-title')?.textContent?.trim() || '当前弹窗'
+    if (t !== activeModalTitle.value) activeModalTitle.value = t
+  }
   if (open !== modalOpen.value) {
     modalOpen.value = open
     if (open) closeAll()
+    else activeModalTitle.value = ''
   }
 }
 
@@ -309,10 +428,52 @@ const detail = reactive({
 const replyFocused = ref(false)
 const previewSrc = ref('')
 
-// 右侧列表
+// 右侧列表（位置可拖动）
 const sideCollapsed = ref(false)
 const listFilter = ref<'all' | 'unresolved' | 'resolved'>('all')
 const filterMenuOpen = ref(false)
+
+// 侧栏自由定位（初始右上；拖动切换按钮改变）
+const sidePos = reactive<{ x: number | null; y: number | null }>({ x: null, y: null })
+const sideDrag = reactive({ active: false, startX: 0, startY: 0, origX: 0, origY: 0, moved: false })
+
+const sidePositionStyle = computed(() => {
+  if (sidePos.x == null) return {}
+  return { right: 'auto', left: sidePos.x + 'px', top: sidePos.y + 'px' }
+})
+
+function onSideToggleDown(e: MouseEvent) {
+  if (e.button !== 0) return
+  sideDrag.active = true
+  sideDrag.moved = false
+  sideDrag.startX = e.clientX
+  sideDrag.startY = e.clientY
+  const el = document.querySelector('.pc-side') as HTMLElement | null
+  const r = el?.getBoundingClientRect()
+  sideDrag.origX = r?.left ?? 0
+  sideDrag.origY = r?.top ?? 0
+  e.preventDefault()
+}
+
+function onSideDragMove(e: MouseEvent) {
+  if (!sideDrag.active) return
+  const dx = e.clientX - sideDrag.startX
+  const dy = e.clientY - sideDrag.startY
+  if (!sideDrag.moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) sideDrag.moved = true
+  if (!sideDrag.moved) return
+  sidePos.x = Math.max(8, Math.min(sideDrag.origX + dx, window.innerWidth - 60))
+  sidePos.y = Math.max(8, Math.min(sideDrag.origY + dy, window.innerHeight - 60))
+}
+
+function onSideDragEnd() {
+  if (!sideDrag.active) return
+  sideDrag.active = false
+}
+
+function onSideToggleClick() {
+  if (sideDrag.moved) return // 拖动不触发收起
+  sideCollapsed.value = !sideCollapsed.value
+}
 
 const filterOptions = computed(() => [
   { value: 'all' as const, label: '显示全部', count: allMarks.value.length },
@@ -332,6 +493,32 @@ const currentPageMarks = computed(() => {
   if (listFilter.value === 'unresolved') return marks.value.filter((m) => !m.resolved)
   if (listFilter.value === 'resolved') return marks.value.filter((m) => m.resolved)
   return marks.value
+})
+
+// 页面级图标（不含弹窗归属）
+const pageMarks = computed(() => currentPageMarks.value.filter((m) => !m.belongModal))
+
+// 弹窗归属图标（属于当前打开的弹窗标题）
+const modalMarks = computed(() => marks.value.filter((m) => m.belongModal && m.belongModal === activeModalTitle.value))
+
+// 弹窗 wrap 元素（响应 modalOpen），供 teleport（落到 .ant-modal 本体上）
+const visibleModalEl = computed<HTMLElement | null>(() => {
+  if (!modalOpen.value) return null
+  const wrap = visibleModalElFn()
+  return (wrap?.querySelector('.ant-modal') as HTMLElement) || wrap
+})
+
+// 弹窗内详情气泡定位（相对弹窗内坐标）
+const modalDetailStyle = computed(() => {
+  if (!detail.mark) return {}
+  const m = detail.mark
+  let x = m.x + 30
+  let y = m.y + 8
+  const wrap = visibleModalEl.value?.querySelector('.ant-modal')?.getBoundingClientRect()
+  const w = wrap?.width || 1000
+  if (x + 352 > w) x = Math.max(8, m.x - 382)
+  if (y + 400 > (wrap?.height || 520)) y = Math.max(8, (wrap?.height || 520) - 412)
+  return { left: x + 'px', top: y + 'px' }
 })
 
 const createInputRef = ref<HTMLTextAreaElement>()
@@ -582,14 +769,19 @@ function onFilePicked(e: Event) {
 
 function submitCreate() {
   if (!canSend.value) return
+  // 弹窗开着 → 归属弹窗，记录弹窗内相对坐标；否则记页面文档坐标
+  const modalEl = visibleModalElFn()
+  const mr = modalEl?.querySelector('.ant-modal')?.getBoundingClientRect()
+  const inModal = modalOpen.value && !!mr
   const mark: PcMark = {
     id: uid(),
-    x: composer.x + 18 + window.scrollX,
-    y: composer.y + 26 + window.scrollY,
+    x: inModal ? Math.max(0, composer.x + 18 - (mr?.left || 0)) : composer.x + 18 + window.scrollX,
+    y: inModal ? Math.max(0, composer.y + 26 - (mr?.top || 0)) : composer.y + 26 + window.scrollY,
     resolved: false,
     createdAt: Date.now(),
     pagePath: route.path,
     pageTitle: pageTitleOf(route.path),
+    belongModal: inModal ? activeModalTitle.value : undefined,
     comments: [{
       id: uid(),
       author: AUTHOR,
@@ -726,6 +918,17 @@ function jumpToMark(m: PcMark) {
     window.location.hash = '#' + m.pagePath
     return
   }
+  if (m.belongModal) {
+    // 弹窗评论：弹窗已开直接定位；未开则提示点击页面对应按钮打开
+    if (modalOpen.value && activeModalTitle.value === m.belongModal) {
+      openDetail(m)
+    } else {
+      const hint = ['请先打开弹窗「' + m.belongModal + '」以查看该说明', '我知道了']
+      Modal.info({ title: '说明位于弹窗内', content: hint[0], okText: hint[1] })
+      openDetail(m)
+    }
+    return
+  }
   const tx = m.x - window.innerWidth / 2
   const ty = m.y - window.innerHeight / 2
   window.scrollTo({ top: Math.max(0, ty), left: Math.max(0, tx), behavior: 'smooth' })
@@ -760,6 +963,8 @@ onMounted(() => {
   document.addEventListener('mousedown', onGlobalMouseDown)
   document.addEventListener('mousemove', onMarkDragMove)
   document.addEventListener('mouseup', onMarkDragEnd)
+  document.addEventListener('mousemove', onSideDragMove)
+  document.addEventListener('mouseup', onSideDragEnd)
 })
 
 onBeforeUnmount(() => {
@@ -771,6 +976,8 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onGlobalMouseDown)
   document.removeEventListener('mousemove', onMarkDragMove)
   document.removeEventListener('mouseup', onMarkDragEnd)
+  document.removeEventListener('mousemove', onSideDragMove)
+  document.removeEventListener('mouseup', onSideDragEnd)
   window.removeEventListener('pagecomment-mode', onModeChange)
 })
 
@@ -802,6 +1009,20 @@ watch(() => route.path, () => {
 }
 
 // ---------- 锚点图标（备忘录样式） ----------
+// 弹窗内：ant-modal 需要定位上下文
+:global(.ant-modal) {
+  position: relative;
+}
+
+.pc-in-modal {
+  position: absolute !important;
+}
+
+.pc-mark-modal {
+  position: absolute !important;
+  z-index: 1200;
+}
+
 .pc-mark {
   position: absolute;
   z-index: 95; // 图标仅在无弹窗时显示
@@ -1509,6 +1730,7 @@ watch(() => route.path, () => {
     width: 40px;
     height: 40px;
     border-radius: 50%;
+    cursor: grab;
     border: 1px solid rgba(0, 0, 0, 0.1);
     background: #fff;
     box-shadow: 0 3px 14px rgba(0, 0, 0, 0.14);
@@ -1527,6 +1749,11 @@ watch(() => route.path, () => {
 
     &:hover {
       transform: scale(1.06);
+    }
+
+    &.grabbing {
+      cursor: grabbing;
+      transform: scale(1.15);
     }
 
     .pc-side-badge {
