@@ -260,7 +260,7 @@
       </div>
     </teleport>
 
-    <!-- 右侧说明列表面板（始终显示；弹窗评论可通过列表跳转查看） -->
+    <!-- 说明列表：列表始终在圆形按钮左侧，整块可随按钮拖动 -->
     <div
       class="pc-side"
       :class="{ collapsed: sideCollapsed }"
@@ -442,6 +442,7 @@ const sidePositionStyle = computed(() => {
   return { right: 'auto', left: sidePos.x + 'px', top: sidePos.y + 'px' }
 })
 
+
 function onSideToggleDown(e: MouseEvent) {
   if (e.button !== 0) return
   sideDrag.active = true
@@ -455,13 +456,18 @@ function onSideToggleDown(e: MouseEvent) {
   e.preventDefault()
 }
 
+// 拖动结束后把按钮推回视口内（列表在左跟随）
+
 function onSideDragMove(e: MouseEvent) {
   if (!sideDrag.active) return
   const dx = e.clientX - sideDrag.startX
   const dy = e.clientY - sideDrag.startY
   if (!sideDrag.moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) sideDrag.moved = true
   if (!sideDrag.moved) return
-  sidePos.x = Math.max(8, Math.min(sideDrag.origX + dx, window.innerWidth - 60))
+  // 以整块为参照，右侧按钮不超出视口
+  const el = document.querySelector('.pc-side') as HTMLElement | null
+  const w = el?.offsetWidth || 340
+  sidePos.x = Math.max(8, Math.min(sideDrag.origX + dx, window.innerWidth - w - 8))
   sidePos.y = Math.max(8, Math.min(sideDrag.origY + dy, window.innerHeight - 60))
 }
 
@@ -472,7 +478,18 @@ function onSideDragEnd() {
 
 function onSideToggleClick() {
   if (sideDrag.moved) return // 拖动不触发收起
+  // 自由定位下，收起/展开都会改变整块宽度：以按钮左缘为锚补偿，保证按钮视觉位置不动
+  const toggle = document.querySelector('.pc-side-toggle') as HTMLElement | null
+  const btnLeft = toggle ? Math.round(toggle.getBoundingClientRect().left) : null
+  const wasFree = sidePos.x != null
   sideCollapsed.value = !sideCollapsed.value
+  if (btnLeft == null || !wasFree) return
+  nextTick(() => {
+    const side = document.querySelector('.pc-side') as HTMLElement | null
+    if (!side) return
+    // 收起：整块只剩按钮(40px)，容器左缘对齐按钮左缘；展开：整块变宽，容器左缘左移(宽-40px)
+    sidePos.x = sideCollapsed.value ? btnLeft : Math.max(8, btnLeft - (side.offsetWidth - 40))
+  })
 }
 
 const filterOptions = computed(() => [
@@ -919,14 +936,13 @@ function jumpToMark(m: PcMark) {
     return
   }
   if (m.belongModal) {
-    // 弹窗评论：弹窗已开直接定位；未开则提示点击页面对应按钮打开
+    // 弹窗已开：直接定位说明
     if (modalOpen.value && activeModalTitle.value === m.belongModal) {
       openDetail(m)
-    } else {
-      const hint = ['请先打开弹窗「' + m.belongModal + '」以查看该说明', '我知道了']
-      Modal.info({ title: '说明位于弹窗内', content: hint[0], okText: hint[1] })
-      openDetail(m)
+      return
     }
+    // 弹窗未开：自动点击表格行操作按钮打开对应弹窗
+    tryOpenModalForMark(m)
     return
   }
   const tx = m.x - window.innerWidth / 2
@@ -936,6 +952,38 @@ function jumpToMark(m: PcMark) {
 }
 
 const pendingOpenId = ref('')
+
+// 根据弹窗标题自动打开：标题形如「查看道路」「编辑桥梁」→ 找表格行的同文本按钮点击
+function tryOpenModalForMark(m: PcMark) {
+  // 匹配规则：标题去掉记录类型词 → 操作动词（查看/编辑/新增）
+  const title = m.belongModal || ''
+  const verb = title.startsWith('查看') ? '查看' : title.startsWith('编辑') ? '编辑' : ''
+  if (!verb) {
+    // 无法识别动作（如复杂标题）：退化为提示
+    Modal.info({ title: '请打开弹窗「' + title + '」后查看该说明', okText: '知道了' })
+    return
+  }
+  // 在当前列表中找第一个该动词按钮（含展开分页可后续增强：先找当前页）
+  const btn = [...document.querySelectorAll('.ant-table-tbody button')].find((b) => b.textContent?.trim() === verb)
+  if (!btn) {
+    Modal.info({ title: '当前列表未找到可打开的记录', content: '请在对应页面打开弹窗「' + title + '」后查看该说明', okText: '知道了' })
+    return
+  }
+  ;(btn as HTMLElement).click()
+  // 等弹窗渲染完成后打开说明详情
+  pendingOpenId.value = m.id
+  const t = setInterval(() => {
+    if (modalOpen.value && activeModalTitle.value === title) {
+      clearInterval(t)
+      const target = marks.value.find((x) => x.id === m.id)
+      if (target) {
+        openDetail(target)
+        pendingOpenId.value = ''
+      }
+    }
+  }, 120)
+  setTimeout(() => clearInterval(t), 5000)
+}
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
@@ -1501,18 +1549,18 @@ watch(() => route.path, () => {
   top: 76px;
   right: 16px;
   display: flex;
+  flex-direction: row;
   align-items: flex-start;
   gap: 10px;
   pointer-events: auto;
   z-index: 98;
 
   &.collapsed {
-    // 收起时按钮贴右
+    // 收起：只剩右侧圆形按钮
     .pc-side-body {
       display: none;
     }
 
-    flex-direction: row-reverse;
     gap: 0;
   }
 
@@ -1526,6 +1574,11 @@ watch(() => route.path, () => {
     border: 1px solid rgba(0, 0, 0, 0.06);
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
     overflow: hidden;
+  }
+
+  // 自由拖动定位使用 right 锚定：以按钮右侧为基准
+  &.free-pos {
+    right: auto;
   }
 
   .pc-side-head {
