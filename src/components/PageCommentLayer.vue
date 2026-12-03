@@ -395,6 +395,7 @@ function refreshModalState() {
   if (open) {
     const t = w.querySelector('.ant-modal-title')?.textContent?.trim() || '当前弹窗'
     if (t !== activeModalTitle.value) activeModalTitle.value = t
+    ensureModalRectTracking() // 弹窗打开/切换/尺寸变化：重启矩形跟踪（幂等）
   }
   if (open !== modalOpen.value) {
     modalOpen.value = open
@@ -523,19 +524,61 @@ const visibleModalEl = computed<HTMLElement | null>(() => {
   return (wrap?.querySelector('.ant-modal') as HTMLElement) || wrap
 })
 
+// 弹窗矩形（响应式）：弹窗打开动画期间逐帧刷新，位置稳定后自动停帧。
+// 不能在 computed 里一次性读 rect——打开瞬间取到的是动画起始的瞬时矩形，导致气泡错位且永不重算
+const modalRect = reactive({ left: 0, top: 0, width: 0, height: 0, ready: false })
+let modalRectRaf: number | null = null
+let modalRectStable = 0
+let modalRectKey = ''
+
+function refreshModalRect() {
+  const wrap = visibleModalElFn()
+  const el = (wrap?.querySelector('.ant-modal') as HTMLElement) || wrap
+  if (!el) { modalRect.ready = false; return }
+  const r = el.getBoundingClientRect()
+  modalRect.left = r.left
+  modalRect.top = r.top
+  modalRect.width = r.width
+  modalRect.height = r.height
+  modalRect.ready = r.width > 0 && r.height > 0
+}
+
+function trackModalRect() {
+  refreshModalRect()
+  const key = modalRect.ready
+    ? [Math.round(modalRect.left), Math.round(modalRect.top), Math.round(modalRect.width), Math.round(modalRect.height)].join(',')
+    : 'null'
+  if (key === modalRectKey) modalRectStable++
+  else { modalRectStable = 0; modalRectKey = key }
+  if (modalRectStable > 30) { modalRectRaf = null; return } // 约0.5s无变化：动画/布局已稳定，停帧
+  modalRectRaf = requestAnimationFrame(trackModalRect)
+}
+
+function ensureModalRectTracking() {
+  if (modalRectRaf == null) {
+    modalRectStable = 0
+    modalRectKey = ''
+    modalRectRaf = requestAnimationFrame(trackModalRect)
+  }
+}
+
+function stopModalRectTracking() {
+  if (modalRectRaf != null) { cancelAnimationFrame(modalRectRaf); modalRectRaf = null }
+}
+
 // 弹窗内详情气泡定位：锚点存的是弹窗内坐标，fixed 定位需加回弹窗原点转为视口坐标；detailOffset 为拖动偏移
 const modalDetailStyle = computed(() => {
   if (!detail.mark) return {}
   const m = detail.mark
   let x = m.x + 30 + detailOffset.x
   let y = m.y + 8 + detailOffset.y
-  const mr = visibleModalEl.value?.getBoundingClientRect()
-  const w = mr?.width || 1000
-  const h = mr?.height || 520
+  const L = modalRect.ready ? modalRect.left : 0
+  const T = modalRect.ready ? modalRect.top : 0
+  const w = modalRect.ready ? modalRect.width : 1000
+  const h = modalRect.ready ? modalRect.height : 520
   if (x + 352 > w) x = Math.max(8, m.x - 382) + detailOffset.x
   if (y + 400 > h) y = Math.max(8, h - 412) + detailOffset.y
-  // visibleModalEl 即 .ant-modal 本体
-  return { left: (mr?.left || 0) + x + 'px', top: (mr?.top || 0) + y + 'px' }
+  return { left: L + x + 'px', top: T + y + 'px' }
 })
 
 const createInputRef = ref<HTMLTextAreaElement>()
@@ -830,6 +873,7 @@ function openDetail(mark: PcMark) {
   detailOffset.y = 0
   detail.mark = mark
   detail.reply = ''
+  ensureModalRectTracking() // 详情打开时确保矩形已同步（避免动画期旧值）
 }
 
 function closeAll() {
@@ -1013,10 +1057,13 @@ onMounted(() => {
   document.addEventListener('mouseup', onMarkDragEnd)
   document.addEventListener('mousemove', onSideDragMove)
   document.addEventListener('mouseup', onSideDragEnd)
+  window.addEventListener('resize', ensureModalRectTracking) // 窗口变化弹窗重新居中
 })
 
 onBeforeUnmount(() => {
   modalObserver?.disconnect()
+  stopModalRectTracking()
+  window.removeEventListener('resize', ensureModalRectTracking)
   document.removeEventListener('contextmenu', onContextMenu)
   document.removeEventListener('keydown', onKeydown)
   document.removeEventListener('mousemove', onDragMove)
