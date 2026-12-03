@@ -970,6 +970,12 @@ function previewOf(m: PcMark) {
   return t.length > 34 ? t.slice(0, 34) + '…' : t
 }
 
+function scrollToMark(m: PcMark) {
+  const tx = m.x - window.innerWidth / 2
+  const ty = m.y - window.innerHeight / 2
+  window.scrollTo({ top: Math.max(0, ty), left: Math.max(0, tx), behavior: 'smooth' })
+}
+
 function jumpToMark(m: PcMark) {
   if (m.pagePath !== route.path) {
     // 跨页：切换路由，切换后自动打开
@@ -987,9 +993,24 @@ function jumpToMark(m: PcMark) {
     tryOpenModalForMark(m)
     return
   }
-  const tx = m.x - window.innerWidth / 2
-  const ty = m.y - window.innerHeight / 2
-  window.scrollTo({ top: Math.max(0, ty), left: Math.max(0, tx), behavior: 'smooth' })
+  // 同页页面级评论：若弹窗开着会遮挡锚点与气泡（页面级渲染条件含 !modalOpen），
+  // 先关闭弹窗再定位打开；关闭按钮不存在时直接尝试打开（无碍）
+  if (modalOpen.value) {
+    const closeBtn = document.querySelector('.ant-modal-wrap:not([style*="display: none"]) .ant-modal-close') as HTMLElement | null
+    if (closeBtn) {
+      closeBtn.click()
+      const t = setInterval(() => {
+        if (!modalOpen.value) {
+          clearInterval(t)
+          scrollToMark(m)
+          openDetail(m)
+        }
+      }, 100)
+      setTimeout(() => clearInterval(t), 3000)
+      return
+    }
+  }
+  scrollToMark(m)
   openDetail(m)
 }
 
