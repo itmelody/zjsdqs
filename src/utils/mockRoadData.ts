@@ -54,7 +54,7 @@ const mockRoads: RoadItem[] = [
       alongBridgeHas: false,
       alongTunnelHas: false,
       currentSeismicIntensity: 6,
-      surveyNumber: 'ZJ-HZ-YH-2026-0001',
+      buildUnit: '杭州城市建设投资集团有限公司',
       isSegmented: true,
       noMoreSegments: true,
       segments: [

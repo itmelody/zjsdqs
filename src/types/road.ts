@@ -67,7 +67,7 @@ export interface RoadSurveyData {
   alongTunnelLength?: number
   currentSeismicIntensity?: number
   // 二、道路基本信息及安全信息
-  surveyNumber?: string
+  buildUnit?: string
   isSegmented?: boolean
   noMoreSegments?: boolean
   segments?: { start: string; end: string }[]

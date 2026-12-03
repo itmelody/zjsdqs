@@ -680,226 +680,198 @@
             </div>
           </a-tab-pane>
 
-          <!-- 承灾体普查表 Tab（市政道路普查信息采集表） -->
+          <!-- 承灾体普查表 Tab（市政道路普查信息采集表，样式对齐线上表单网格） -->
           <a-tab-pane key="survey" tab="承灾体普查表">
             <div class="survey-form">
-              <a-form :model="surveyForm" layout="horizontal" label-wrap :label-col="{ style: { width: '180px' } }" :disabled="isViewMode">
-                <!-- 表头：调查日期 / 调查人 -->
-                <div class="form-section">
-                  <a-row :gutter="24">
-                    <a-col :span="10">
-                      <a-form-item label="调查日期">
-                        <a-date-picker
-                          v-model:value="surveyForm.surveyDate"
-                          value-format="YYYY-MM-DD"
-                          style="width: 100%"
-                        />
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="10">
-                      <a-form-item label="调查人">
-                        <a-input v-model:value="surveyForm.surveyor" placeholder="请输入调查人" />
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
+              <!-- 表头：调查日期 / 调查人 -->
+              <a-form layout="inline" class="survey-head" :disabled="isViewMode">
+                <a-form-item label="调查日期：">
+                  <a-date-picker
+                    v-model:value="surveyForm.surveyDate"
+                    value-format="YYYY-MM-DD"
+                    style="width: 180px"
+                  />
+                </a-form-item>
+                <a-form-item label="调查人：">
+                  <a-input v-model:value="surveyForm.surveyor" placeholder="请输入调查人" style="width: 180px" />
+                </a-form-item>
+              </a-form>
+
+              <!-- 1. 道路设施信息 -->
+              <div class="survey-section-title">1. 道路设施信息<span class="survey-note">注：该部分通过软件自动生成</span></div>
+              <div class="survey-card">
+                <div class="survey-grid">
+                  <div class="survey-cell">
+                    <span class="survey-label grey">位置行政区划</span>
+                    <a-select v-model:value="addForm.region" placeholder="请选择归属地区" class="survey-ctrl" disabled>
+                      <a-select-option v-for="item in regionOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">分段数量</span>
+                    <a-input-number v-model:value="surveyForm.segmentCount" :min="0" class="survey-ctrl" :disabled="isViewMode" />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">道路总长</span>
+                    <a-input-number v-model:value="roadLengthKm" :min="0" class="survey-ctrl" disabled>
+                      <template #addonAfter>公里</template>
+                    </a-input-number>
+                  </div>
+                  <div class="survey-cell stack">
+                    <span class="survey-label">高架数量</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.elevatedHas" :disabled="isViewMode">
+                        <a-radio :value="true">有</a-radio>
+                        <a-radio :value="false">无</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell stack">
+                    <span class="survey-label">沿线立交数量</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.interchangeHas" :disabled="isViewMode">
+                        <a-radio :value="true">有</a-radio>
+                        <a-radio :value="false">无</a-radio>
+                      </a-radio-group>
+                      <span v-if="surveyForm.interchangeHas" class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.interchangeCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                        <span class="survey-unit">)处</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell stack">
+                    <span class="survey-label">沿线交叉口数量</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.intersectionHas" :disabled="isViewMode">
+                        <a-radio :value="true">有</a-radio>
+                        <a-radio :value="false">无</a-radio>
+                      </a-radio-group>
+                      <span v-if="surveyForm.intersectionHas" class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.intersectionCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                        <span class="survey-unit">)处</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell stack">
+                    <span class="survey-label">&gt;8m高填方路基情况/处</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.highFillHas" :disabled="isViewMode">
+                        <a-radio :value="true">有</a-radio>
+                        <a-radio :value="false">无</a-radio>
+                      </a-radio-group>
+                      <span v-if="surveyForm.highFillHas" class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.highFillCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                        <span class="survey-unit">)处</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell stack">
+                    <span class="survey-label">&gt;10m高挖方边坡情况/处</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.highCutHas" :disabled="isViewMode">
+                        <a-radio :value="true">有</a-radio>
+                        <a-radio :value="false">无</a-radio>
+                      </a-radio-group>
+                      <span v-if="surveyForm.highCutHas" class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.highCutCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                        <span class="survey-unit">)处</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell stack">
+                    <span class="survey-label">&gt;6m高档墙情况/处</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.highWallHas" :disabled="isViewMode">
+                        <a-radio :value="true">有</a-radio>
+                        <a-radio :value="false">无</a-radio>
+                      </a-radio-group>
+                      <span v-if="surveyForm.highWallHas" class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.highWallCount" :min="0" style="width: 56px" :disabled="isViewMode" />
+                        <span class="survey-unit">)处</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">现阶段项目场地抗震设防烈度</span>
+                    <div class="survey-ctrl">
+                      <span class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.currentSeismicIntensity" :min="0" :max="12" style="width: 72px" :disabled="isViewMode" />
+                        <span class="survey-unit">)度</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">沿线桥梁长度/数量</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.alongBridgeHas" :disabled="isViewMode">
+                        <a-radio :value="true">有</a-radio>
+                        <a-radio :value="false">无</a-radio>
+                      </a-radio-group>
+                      <span v-if="surveyForm.alongBridgeHas" class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.alongBridgeCount" :min="0" style="width: 76px" :disabled="isViewMode" />
+                        <span class="survey-unit">)处&nbsp;&nbsp;合计(</span>
+                        <a-input-number v-model:value="surveyForm.alongBridgeLength" :min="0" style="width: 110px" :disabled="isViewMode" />
+                        <span class="survey-unit">)米</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">沿线隧道长度/数量</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.alongTunnelHas" :disabled="isViewMode">
+                        <a-radio :value="true">有</a-radio>
+                        <a-radio :value="false">无</a-radio>
+                      </a-radio-group>
+                      <span v-if="surveyForm.alongTunnelHas" class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.alongTunnelCount" :min="0" style="width: 76px" :disabled="isViewMode" />
+                        <span class="survey-unit">)处&nbsp;&nbsp;合计(</span>
+                        <a-input-number v-model:value="surveyForm.alongTunnelLength" :min="0" style="width: 110px" :disabled="isViewMode" />
+                        <span class="survey-unit">)米</span>
+                      </span>
+                    </div>
+                  </div>
                 </div>
+              </div>
 
-                <!-- 一、道路设施信息 -->
-                <div class="form-section">
-                  <h3 class="form-section-title">一、道路设施信息：</h3>
-                  <div class="survey-tip">注：该部分通过软件自动生成</div>
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="位置行政区划" required>
-                        <a-select v-model:value="addForm.region" placeholder="请选择归属地区">
-                          <a-select-option
-                            v-for="item in regionOptions"
-                            :key="item.value"
-                            :value="item.value"
-                          >
-                            {{ item.label }}
-                          </a-select-option>
-                        </a-select>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="分段数量">
-                        <a-input-number v-model:value="surveyForm.segmentCount" :min="0" style="width: 100%" />
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="道路总长（公里）">
-                        <a-input-number v-model:value="roadLengthKm" :min="0" style="width: 100%">
-                          <template #addonAfter>公里</template>
-                        </a-input-number>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="高架数量">
-                        <a-radio-group v-model:value="surveyForm.elevatedHas">
-                          <a-radio :value="true">有</a-radio>
-                          <a-radio :value="false">无</a-radio>
-                        </a-radio-group>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="沿线立交数量">
-                        <div style="display: flex; align-items: center; gap: 8px">
-                          <a-radio-group v-model:value="surveyForm.interchangeHas" style="display: inline-flex; flex-wrap: nowrap; align-items: center">
-                            <a-radio :value="true">有</a-radio>
-                            <a-radio :value="false">无</a-radio>
-                          </a-radio-group>
-                          <template v-if="surveyForm.interchangeHas">
-                            <a-input-number v-model:value="surveyForm.interchangeCount" :min="0" style="width: 76px" />
-                            <span>处</span>
-                          </template>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="沿线交叉口数量">
-                        <div style="display: flex; align-items: center; gap: 8px">
-                          <a-radio-group v-model:value="surveyForm.intersectionHas" style="display: inline-flex; flex-wrap: nowrap; align-items: center">
-                            <a-radio :value="true">有</a-radio>
-                            <a-radio :value="false">无</a-radio>
-                          </a-radio-group>
-                          <template v-if="surveyForm.intersectionHas">
-                            <a-input-number v-model:value="surveyForm.intersectionCount" :min="0" style="width: 76px" />
-                            <span>处</span>
-                          </template>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label=">8m高填方路基情况/处" :label-col="{ style: { width: '210px' } }">
-                        <div style="display: flex; align-items: center; gap: 8px">
-                          <a-radio-group v-model:value="surveyForm.highFillHas" style="display: inline-flex; flex-wrap: nowrap; align-items: center">
-                            <a-radio :value="true">有</a-radio>
-                            <a-radio :value="false">无</a-radio>
-                          </a-radio-group>
-                          <template v-if="surveyForm.highFillHas">
-                            <a-input-number v-model:value="surveyForm.highFillCount" :min="0" style="width: 76px" />
-                            <span>处</span>
-                          </template>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label=">10m高挖方边坡情况/处" :label-col="{ style: { width: '210px' } }">
-                        <div style="display: flex; align-items: center; gap: 8px">
-                          <a-radio-group v-model:value="surveyForm.highCutHas" style="display: inline-flex; flex-wrap: nowrap; align-items: center">
-                            <a-radio :value="true">有</a-radio>
-                            <a-radio :value="false">无</a-radio>
-                          </a-radio-group>
-                          <template v-if="surveyForm.highCutHas">
-                            <a-input-number v-model:value="surveyForm.highCutCount" :min="0" style="width: 76px" />
-                            <span>处</span>
-                          </template>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label=">6m高档墙情况/处" :label-col="{ style: { width: '210px' } }">
-                        <div style="display: flex; align-items: center; gap: 8px">
-                          <a-radio-group v-model:value="surveyForm.highWallHas" style="display: inline-flex; flex-wrap: nowrap; align-items: center">
-                            <a-radio :value="true">有</a-radio>
-                            <a-radio :value="false">无</a-radio>
-                          </a-radio-group>
-                          <template v-if="surveyForm.highWallHas">
-                            <a-input-number v-model:value="surveyForm.highWallCount" :min="0" style="width: 76px" />
-                            <span>处</span>
-                          </template>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="现阶段项目场地抗震设防烈度" :label-col="{ style: { width: '220px' } }">
-                        <a-input-number v-model:value="surveyForm.currentSeismicIntensity" :min="0" :max="12" style="width: 100px" />
-                        <span style="margin-left: 8px">度</span>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-                  <a-row :gutter="24">
-                    <a-col :span="24">
-                      <a-form-item label="沿线桥梁长度/数量">
-                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-                          <a-radio-group v-model:value="surveyForm.alongBridgeHas">
-                            <a-radio :value="true">有</a-radio>
-                            <a-radio :value="false">无</a-radio>
-                          </a-radio-group>
-                          <template v-if="surveyForm.alongBridgeHas">
-                            <a-input-number v-model:value="surveyForm.alongBridgeCount" :min="0" style="width: 90px" />
-                            <span>处</span>
-                            <span>合计</span>
-                            <a-input-number v-model:value="surveyForm.alongBridgeLength" :min="0" style="width: 110px" />
-                            <span>米</span>
-                          </template>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="24">
-                      <a-form-item label="沿线隧道长度/数量">
-                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-                          <a-radio-group v-model:value="surveyForm.alongTunnelHas">
-                            <a-radio :value="true">有</a-radio>
-                            <a-radio :value="false">无</a-radio>
-                          </a-radio-group>
-                          <template v-if="surveyForm.alongTunnelHas">
-                            <a-input-number v-model:value="surveyForm.alongTunnelCount" :min="0" style="width: 90px" />
-                            <span>处</span>
-                            <span>合计</span>
-                            <a-input-number v-model:value="surveyForm.alongTunnelLength" :min="0" style="width: 110px" />
-                            <span>米</span>
-                          </template>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-                </div>
+              <!-- 2. 道路基本信息及安全信息 -->
+              <div class="survey-section-title">2. 道路基本信息及安全信息<span class="survey-note">注：该部分需查询相关资料</span></div>
+              <div class="survey-card">
+                <div class="survey-grid">
+                  <div class="survey-cell">
+                    <span class="survey-label grey">道路名称</span>
+                    <a-input v-model:value="addForm.name" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">编号</span>
+                    <a-input v-model:value="roadCardForm.roadCode" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">是否分段</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.isSegmented" :disabled="isViewMode">
+                        <a-radio :value="true">是</a-radio>
+                        <a-radio :value="false">否</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
 
-                <!-- 二、道路基本信息及安全信息 -->
-                <div class="form-section">
-                  <h3 class="form-section-title">二、道路基本信息及安全信息：</h3>
-                  <div class="survey-tip">注：该部分需查询相关资料</div>
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="道路名称" required>
-                        <a-input v-model:value="addForm.name" placeholder="请输入道路名称" />
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="编号">
-                        <a-input v-model:value="surveyForm.surveyNumber" placeholder="请输入普查编号" />
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="24">
-                      <a-form-item label="是否分段">
-                        <a-radio-group v-model:value="surveyForm.isSegmented">
-                          <a-radio :value="true">是</a-radio>
-                          <a-radio :value="false">否</a-radio>
-                        </a-radio-group>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-                  <a-row v-if="surveyForm.isSegmented" :gutter="24">
-                    <a-col :span="24">
+                  <template v-if="surveyForm.isSegmented">
+                    <div class="survey-cell wide segment-cell">
+                      <span class="survey-label">分段信息</span>
                       <div class="segment-list">
                         <div v-for="(seg, idx) in surveyForm.segments" :key="idx" class="segment-row">
                           <span class="segment-label">第{{ idx + 1 }}段</span>
-                          <a-input v-model:value="seg.start" placeholder="分段起点" style="width: 260px" />
+                          <a-input v-model:value="seg.start" placeholder="分段起点" style="width: 230px" :disabled="isViewMode" />
                           <span class="segment-arrow">至</span>
-                          <a-input v-model:value="seg.end" placeholder="分段终点" style="width: 260px" />
+                          <a-input v-model:value="seg.end" placeholder="分段终点" style="width: 230px" :disabled="isViewMode" />
                           <a-button v-if="!isViewMode" type="link" danger size="small" @click="removeSegment(idx)">删除</a-button>
                         </div>
                         <div class="segment-tools">
@@ -907,259 +879,212 @@
                           <a-button v-if="!isViewMode" type="link" size="small" @click="addSegment">+ 添加分段</a-button>
                         </div>
                       </div>
-                    </a-col>
-                  </a-row>
-                  <a-row v-else :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="道路起点">
-                        <a-input v-model:value="surveyForm.roadStart" placeholder="请输入道路起点" />
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="道路终点">
-                        <a-input v-model:value="surveyForm.roadEnd" placeholder="请输入道路终点" />
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="survey-cell">
+                      <span class="survey-label grey">道路起点</span>
+                      <a-input v-model:value="roadCardForm.startPoint" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
+                    </div>
+                    <div class="survey-cell">
+                      <span class="survey-label grey">道路终点</span>
+                      <a-input v-model:value="roadCardForm.endPoint" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
+                    </div>
+                  </template>
 
-                  <a-row :gutter="24">
-                    <a-col :span="24">
-                      <a-form-item label="工程投资（万元）">
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-                          <a-radio-group v-model:value="surveyForm.investmentSource">
-                            <a-radio value="根据资料查实">根据资料查实</a-radio>
-                            <a-radio value="估算数据">估算数据</a-radio>
-                          </a-radio-group>
-                          <a-input-number v-model:value="surveyForm.surveyInvestment" :min="0" style="width: 140px" />
-                          <span>万元</span>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="是否为城市救灾生命线">
-                        <a-radio-group v-model:value="surveyForm.isLifeline">
-                          <a-radio :value="true">是</a-radio>
-                          <a-radio :value="false">否</a-radio>
-                        </a-radio-group>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="道路等级" required>
-                        <div style="display: flex; align-items: center; gap: 8px">
-                          <a-select v-model:value="addForm.level" placeholder="请选择道路等级" style="flex: 1">
-                            <a-select-option
-                              v-for="item in roadLevelOptions"
-                              :key="item.value"
-                              :value="item.value"
-                            >
-                              {{ item.label }}
-                            </a-select-option>
-                          </a-select>
-                          <a-input
-                            v-if="addForm.level === '其他'"
-                            v-model:value="surveyForm.otherLevelDesc"
-                            placeholder="其他类型"
-                            style="width: 160px"
-                          />
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="通车日期">
-                        <a-date-picker
-                          v-model:value="openYear"
-                          picker="year"
-                          value-format="YYYY"
-                          placeholder="请选择年份"
-                          style="width: 160px"
-                        />
-                        <span style="margin-left: 8px">年</span>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="路幅形式">
-                        <div style="display: flex; align-items: center; gap: 8px">
-                          <a-select v-model:value="surveyForm.roadWidthType" placeholder="请选择路幅形式" style="flex: 1">
-                            <a-select-option v-for="item in roadWidthTypeOptions" :key="item.value" :value="item.value">
-                              {{ item.label }}
-                            </a-select-option>
-                          </a-select>
-                          <a-input
-                            v-if="surveyForm.roadWidthType === '其他'"
-                            v-model:value="surveyForm.otherWidthDesc"
-                            placeholder="其他类型"
-                            style="width: 160px"
-                          />
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                    <a-col v-if="surveyForm.roadWidthType === '一幅路' || surveyForm.roadWidthType === '三幅路'" :span="12">
-                      <a-form-item label="路面宽度">
-                        <a-input-number v-model:value="surveyForm.roadWidthTotal" :min="0" style="width: 130px" />
-                        <span style="margin-left: 8px">m</span>
-                      </a-form-item>
-                    </a-col>
-                    <a-col v-else-if="surveyForm.roadWidthType === '二幅路' || surveyForm.roadWidthType === '四幅路'" :span="12">
-                      <a-form-item label="路面宽度">
-                        <div style="display: flex; align-items: center; gap: 6px">
-                          <span>左侧</span>
-                          <a-input-number v-model:value="surveyForm.roadWidthLeft" :min="0" style="width: 110px" />
-                          <span>m</span>
-                          <span>右侧</span>
-                          <a-input-number v-model:value="surveyForm.roadWidthRight" :min="0" style="width: 110px" />
-                          <span>m</span>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="最窄机动车道宽度（m）">
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-                          <a-radio-group v-model:value="surveyForm.minMotorLaneWidth">
-                            <a-radio value="3.75">3.75m</a-radio>
-                            <a-radio value="3.5">3.5m</a-radio>
-                            <a-radio value="3.25">3.25m</a-radio>
-                            <a-radio value="机非混行">机非混行</a-radio>
-                            <a-radio value="其他">其他</a-radio>
-                          </a-radio-group>
-                          <a-input
-                            v-if="surveyForm.minMotorLaneWidth === '机非混行' || surveyForm.minMotorLaneWidth === '其他'"
-                            v-model:value="surveyForm.minMotorLaneWidthDesc"
-                            placeholder="宽度(m)"
-                            style="width: 110px"
-                          />
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="机动车道数">
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-                          <a-radio-group v-model:value="surveyForm.motorDirection">
-                            <a-radio value="单向行驶">单向行驶</a-radio>
-                            <a-radio value="双向行驶">双向行驶</a-radio>
-                          </a-radio-group>
-                          <span>车道数</span>
-                          <a-select v-model:value="surveyForm.motorLaneCount" placeholder="选择" style="width: 90px">
-                            <a-select-option v-for="n in 8" :key="n" :value="n">{{ n }}</a-select-option>
-                          </a-select>
-                          <span>车道</span>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="最窄非机动车道宽度（m）">
-                        <a-input-number v-model:value="surveyForm.minNonMotorLaneWidth" :min="0" style="width: 160px" />
-                        <span style="margin-left: 8px">m</span>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="最窄人行道宽度（m）">
-                        <a-input-number v-model:value="surveyForm.minSidewalkWidth" :min="0" style="width: 160px" />
-                        <span style="margin-left: 8px">m</span>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="红线宽度（米）">
-                        <div style="display: flex; align-items: center; gap: 6px">
-                          <a-input-number v-model:value="surveyForm.redLineFrom" :min="0" style="width: 110px" />
-                          <span>至</span>
-                          <a-input-number v-model:value="surveyForm.redLineTo" :min="0" style="width: 110px" />
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="设计速度（公里/小时）">
-                        <a-input v-model:value="roadCardForm.designSpeed" placeholder="请输入设计速度" style="width: 160px" />
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="建设单位">
-                        <a-input v-model:value="roadCardForm.constructionUnit" placeholder="请输入建设单位" />
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="设计单位">
-                        <a-input v-model:value="roadCardForm.designUnit" placeholder="请输入设计单位" />
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="12">
-                      <a-form-item label="管理单位">
-                        <a-input v-model:value="addForm.facilityManageUnit" placeholder="请输入管理单位" />
-                      </a-form-item>
-                    </a-col>
-                    <a-col :span="12">
-                      <a-form-item label="养护单位">
-                        <a-input v-model:value="addForm.facilityMaintainUnit" placeholder="请输入养护单位" />
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="24">
-                      <a-form-item label="设计阶段项目场地抗震设防烈度" :label-col="{ style: { width: '220px' } }">
-                        <a-radio-group v-model:value="surveyForm.designSeismicIntensity">
-                          <a-radio v-for="item in designSeismicOptions" :key="item" :value="item">{{ item }}</a-radio>
-                        </a-radio-group>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="24">
-                      <a-form-item label="区域地质构造及不良地质简述">
-                        <a-checkbox-group v-model:value="surveyForm.geologicalHazards" class="geo-check-group">
-                          <a-checkbox v-for="item in geologicalOptions" :key="item" :value="item">{{ item }}</a-checkbox>
-                        </a-checkbox-group>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
-
-                  <a-row :gutter="24">
-                    <a-col :span="24">
-                      <a-form-item label="最近一次大中修或改扩建时间" :label-col="{ style: { width: '220px' } }">
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-                          <a-radio-group v-model:value="surveyForm.lastRepairType">
-                            <a-radio value="大修">大修</a-radio>
-                            <a-radio value="中修">中修</a-radio>
-                            <a-radio value="改扩建">改扩建</a-radio>
-                            <a-radio value="无">无</a-radio>
-                          </a-radio-group>
-                          <template v-if="surveyForm.lastRepairType === '大修' || surveyForm.lastRepairType === '中修' || surveyForm.lastRepairType === '改扩建'">
-                            <a-date-picker
-                              v-model:value="surveyForm.lastRepairYear"
-                              picker="year"
-                              value-format="YYYY"
-                              placeholder="年份"
-                              style="width: 110px"
-                            />
-                            <span>年</span>
-                          </template>
-                        </div>
-                      </a-form-item>
-                    </a-col>
-                  </a-row>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">工程投资（万元）</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.investmentSource" :disabled="isViewMode">
+                        <a-radio value="根据资料查实">根据资料查实</a-radio>
+                        <a-radio value="估算数据">估算数据</a-radio>
+                      </a-radio-group>
+                      <span class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.surveyInvestment" :min="0" style="width: 120px" :disabled="isViewMode" />
+                        <span class="survey-unit">)万元</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">是否为城市救灾生命线</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.isLifeline" :disabled="isViewMode">
+                        <a-radio :value="true">是</a-radio>
+                        <a-radio :value="false">否</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">道路等级</span>
+                    <div class="survey-ctrl">
+                      <a-select v-model:value="addForm.level" placeholder="请选择" style="flex: 1" disabled>
+                        <a-select-option v-for="item in roadLevelOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                      </a-select>
+                      <a-input
+                        v-if="addForm.level === '其他'"
+                        v-model:value="surveyForm.otherLevelDesc"
+                        placeholder="其他类型"
+                        style="width: 110px"
+                        :disabled="isViewMode"
+                      />
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">通车日期</span>
+                    <div class="survey-ctrl">
+                      <span class="survey-inline">
+                        <a-date-picker v-model:value="openYear" picker="year" value-format="YYYY" placeholder="请选择年份" style="width: 126px" disabled />
+                        <span class="survey-unit">年</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">路幅形式</span>
+                    <div class="survey-ctrl">
+                      <a-select v-model:value="surveyForm.roadWidthType" placeholder="请选择" style="flex: 1" :disabled="isViewMode">
+                        <a-select-option v-for="item in roadWidthTypeOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                      </a-select>
+                      <a-input
+                        v-if="surveyForm.roadWidthType === '其他'"
+                        v-model:value="surveyForm.otherWidthDesc"
+                        placeholder="其他类型"
+                        style="width: 110px"
+                        :disabled="isViewMode"
+                      />
+                    </div>
+                  </div>
+                  <div class="survey-cell" :class="{ wide: surveyForm.roadWidthType === '两幅路' || surveyForm.roadWidthType === '四幅路' }">
+                    <span class="survey-label">路面宽度</span>
+                    <div class="survey-ctrl">
+                      <span v-if="surveyForm.roadWidthType === '一幅路' || surveyForm.roadWidthType === '三幅路'" class="survey-inline">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.roadWidthTotal" :min="0" style="width: 56px" :disabled="isViewMode" />
+                        <span class="survey-unit">)m</span>
+                      </span>
+                      <span v-else-if="surveyForm.roadWidthType === '两幅路' || surveyForm.roadWidthType === '四幅路'" class="survey-inline">
+                        <span class="survey-unit">左侧(</span>
+                        <a-input-number v-model:value="surveyForm.roadWidthLeft" :min="0" style="width: 88px" :disabled="isViewMode" />
+                        <span class="survey-unit">)m&nbsp;&nbsp;右侧(</span>
+                        <a-input-number v-model:value="surveyForm.roadWidthRight" :min="0" style="width: 88px" :disabled="isViewMode" />
+                        <span class="survey-unit">)m</span>
+                      </span>
+                      <span v-else class="survey-unit">请先选择路幅形式</span>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">最窄非机动车道宽度</span>
+                    <div class="survey-ctrl">
+                      <a-input-number v-model:value="surveyForm.minNonMotorLaneWidth" :min="0" style="width: 120px" :disabled="isViewMode">
+                        <template #addonAfter>m</template>
+                      </a-input-number>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">最窄人行道宽度</span>
+                    <div class="survey-ctrl">
+                      <a-input-number v-model:value="surveyForm.minSidewalkWidth" :min="0" style="width: 120px" :disabled="isViewMode">
+                        <template #addonAfter>m</template>
+                      </a-input-number>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">红线宽度（米）</span>
+                    <div class="survey-ctrl">
+                      <span class="survey-inline">
+                        <a-input-number v-model:value="surveyForm.redLineFrom" :min="0" style="width: 84px" :disabled="isViewMode" />
+                        <span class="survey-unit">至</span>
+                        <a-input-number v-model:value="surveyForm.redLineTo" :min="0" style="width: 84px" :disabled="isViewMode" />
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">最窄机动车道宽度（m）</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.minMotorLaneWidth" :disabled="isViewMode">
+                        <a-radio value="3.75">3.75m</a-radio>
+                        <a-radio value="3.5">3.5m</a-radio>
+                        <a-radio value="3.25">3.25m</a-radio>
+                        <a-radio value="机非混行">机非混行</a-radio>
+                        <a-radio value="其他">其他</a-radio>
+                      </a-radio-group>
+                      <template v-if="surveyForm.minMotorLaneWidth === '机非混行' || surveyForm.minMotorLaneWidth === '其他'">
+                        <span class="survey-unit">(</span>
+                        <a-input-number v-model:value="surveyForm.minMotorLaneWidthDesc" :min="0" :precision="2" style="width: 76px" :disabled="isViewMode" />
+                        <span class="survey-unit">)m</span>
+                      </template>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">机动车道数</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.motorDirection" :disabled="isViewMode">
+                        <a-radio value="单向行驶">单向行驶</a-radio>
+                        <a-radio value="双向行驶">双向行驶</a-radio>
+                      </a-radio-group>
+                      <span class="survey-inline">
+                        <span class="survey-unit">车道数(</span>
+                        <a-select v-model:value="surveyForm.motorLaneCount" placeholder="—" style="width: 72px" :disabled="isViewMode">
+                          <a-select-option v-for="n in 8" :key="n" :value="n">{{ n }}</a-select-option>
+                        </a-select>
+                        <span class="survey-unit">)车道</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">设计速度（公里/小时）</span>
+                    <a-input v-model:value="roadCardForm.designSpeed" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">建设单位</span>
+                    <a-input v-model:value="surveyForm.buildUnit" placeholder="请输入建设单位" class="survey-ctrl" :disabled="isViewMode" />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">设计单位</span>
+                    <a-input v-model:value="roadCardForm.designUnit" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">管理单位</span>
+                    <a-input v-model:value="addForm.facilityManageUnit" placeholder="基础信息内填写" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">养护单位</span>
+                    <a-input v-model:value="addForm.facilityMaintainUnit" placeholder="基础信息内填写" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">设计阶段项目场地抗震设防烈度</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.designSeismicIntensity" :disabled="isViewMode">
+                        <a-radio v-for="item in designSeismicOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">区域地质构造及不良地质简述</span>
+                    <div class="survey-ctrl geo-check-grid">
+                      <a-checkbox-group v-model:value="surveyForm.geologicalHazards" :disabled="isViewMode">
+                        <a-checkbox v-for="item in geologicalOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">最近一次大中修或改扩建时间</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.lastRepairType" :disabled="isViewMode">
+                        <a-radio value="大修">大修</a-radio>
+                        <a-radio value="中修">中修</a-radio>
+                        <a-radio value="改扩建">改扩建</a-radio>
+                        <a-radio value="无">无</a-radio>
+                      </a-radio-group>
+                      <span v-if="surveyForm.lastRepairType === '大修' || surveyForm.lastRepairType === '中修' || surveyForm.lastRepairType === '改扩建'" class="survey-inline">
+                        <span class="survey-unit">/</span>
+                        <a-date-picker v-model:value="surveyForm.lastRepairYear" picker="year" value-format="YYYY" placeholder="年份" style="width: 108px" :disabled="isViewMode" />
+                        <span class="survey-unit">年</span>
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </a-form>
+              </div>
             </div>
           </a-tab-pane>
 
@@ -1597,7 +1522,7 @@ const surveyForm = reactive({
   alongTunnelLength: undefined as number | undefined,
   currentSeismicIntensity: undefined as number | undefined,
   // 二、道路基本信息及安全信息
-  surveyNumber: '' as string,
+  buildUnit: '' as string,
   isSegmented: undefined as boolean | undefined,
   noMoreSegments: false as boolean,
   segments: [] as { start: string; end: string }[],
@@ -1638,12 +1563,14 @@ const openYear = computed({
   set: (v) => { addForm.buildTime = v ? `${v}-01-01` : undefined },
 })
 
-// 分段列表操作
+// 分段列表操作（增删分段时同步分段数量）
 function addSegment() {
   surveyForm.segments.push({ start: '', end: '' })
+  surveyForm.segmentCount = surveyForm.segments.length
 }
 function removeSegment(idx: number) {
   surveyForm.segments.splice(idx, 1)
+  surveyForm.segmentCount = surveyForm.segments.length
 }
 
 // 重置普查表单
@@ -1687,7 +1614,7 @@ function fillSurveyForm(record: RoadItem) {
   surveyForm.alongTunnelCount = d.alongTunnelCount
   surveyForm.alongTunnelLength = d.alongTunnelLength
   surveyForm.currentSeismicIntensity = d.currentSeismicIntensity
-  surveyForm.surveyNumber = d.surveyNumber || ''
+  surveyForm.buildUnit = d.buildUnit || ''
   surveyForm.isSegmented = d.isSegmented
   surveyForm.noMoreSegments = !!d.noMoreSegments
   surveyForm.segments = Array.isArray(d.segments) ? d.segments.map((x: any) => ({ ...x })) : []
@@ -2419,66 +2346,183 @@ onMounted(() => {
   }
 }
 
-// 承灾体普查表
+// 承灾体普查表（样式对齐线上表单网格）
 .survey-form {
-    max-height: 520px;
-    overflow-y: auto;
-    padding: 16px 0;
+  max-height: 520px;
+  overflow-y: auto;
+  padding: 12px 16px;
 
-    .survey-tip {
+  .survey-head {
+    margin-bottom: 2px;
+
+    :deep(.ant-form-item) {
+      margin-bottom: 12px;
+      margin-right: 48px;
+    }
+  }
+
+  .survey-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+    margin: 14px 0 12px;
+
+    .survey-note {
+      font-weight: 400;
       font-size: 12px;
       color: rgba(0, 0, 0, 0.45);
-      margin: -8px 0 12px 13px;
+      margin-left: 10px;
+    }
+  }
+
+  .survey-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .survey-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: row dense;
+    gap: 1px;
+    background: #f0f1f3;
+  }
+
+  .survey-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 12px;
+    background: #fff;
+    min-height: 52px;
+  }
+
+  .survey-cell.wide {
+    grid-column: 1 / -1;
+  }
+
+  .survey-cell.stack {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+
+    .survey-label {
+      width: auto;
+      line-height: 22px;
     }
 
-    .segment-list {
-      background: #fafafa;
-      border: 1px solid #f0f0f0;
-      border-radius: 4px;
-      padding: 12px;
-      margin-left: 24px;
+    .survey-ctrl {
+      width: 100%;
+    }
+  }
 
-      .segment-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 10px;
+  .survey-cell.segment-cell {
+    align-items: flex-start;
 
-        .segment-label {
-          color: rgba(0, 0, 0, 0.65);
-          white-space: nowrap;
-        }
+    .survey-label {
+      margin-top: 6px;
+    }
+  }
 
-        .segment-arrow {
-          color: rgba(0, 0, 0, 0.45);
-        }
-      }
+  .survey-label {
+    flex: none;
+    width: 104px;
+    font-size: 14px;
+    line-height: 20px;
+    color: rgba(0, 0, 0, 0.65);
 
-      .segment-tools {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-      }
+    &.required::before {
+      content: '*';
+      color: #ff4d4f;
+      margin-right: 2px;
     }
 
-    .geo-check-group {
+    &.grey {
+      color: rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  .survey-ctrl {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .survey-unit {
+    flex: none;
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.45);
+  }
+
+  .survey-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .survey-cell.wide .survey-label {
+    width: 196px;
+  }
+
+  .segment-list {
+    flex: 1;
+    min-width: 0;
+    background: #fafafa;
+    border: 1px dashed #e5e7eb;
+    border-radius: 4px;
+    padding: 10px 12px;
+
+    .segment-row {
       display: flex;
-      flex-wrap: wrap;
-      gap: 4px 0;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
 
-      :deep(.ant-checkbox-wrapper) {
-        margin-inline-start: 0;
-        width: 25%;
-        min-width: 0;
+      .segment-label {
+        color: rgba(0, 0, 0, 0.65);
+        white-space: nowrap;
+      }
 
-        span:last-child {
-          white-space: normal;
-          word-break: break-word;
-          line-height: 20px;
-        }
+      .segment-arrow {
+        color: rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    .segment-tools {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+  }
+
+  .geo-check-grid {
+    display: block;
+
+    :deep(.ant-checkbox-group) {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px 0;
+      width: 100%;
+    }
+
+    :deep(.ant-checkbox-wrapper) {
+      margin-inline-start: 0;
+      min-width: 0;
+
+      span:last-child {
+        white-space: normal;
+        word-break: break-word;
+        line-height: 20px;
       }
     }
   }
+}
 
 // 道路资料卡表单
 .road-card-form {
