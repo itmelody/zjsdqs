@@ -1,8 +1,9 @@
 <template>
   <!-- 开发模式：右键评论层；演示模式完全不渲染 -->
   <div v-if="isDevMode" class="page-comment-layer">
-    <!-- 锚点 marks：备忘录/文本说明图标（文档坐标，随页面滚动） -->
+    <!-- 锚点 marks：备忘录/文本说明图标（文档坐标，随页面滚动；弹窗打开时隐藏） -->
     <div
+      v-show="!modalOpen"
       v-for="mark in currentPageMarks"
       :key="mark.id"
       class="pc-mark"
@@ -163,8 +164,8 @@
       </div>
     </div>
 
-    <!-- 右侧说明列表面板 -->
-    <div class="pc-side" :class="{ collapsed: sideCollapsed }">
+    <!-- 右侧说明列表面板（弹窗打开时隐藏） -->
+    <div v-show="!modalOpen" class="pc-side" :class="{ collapsed: sideCollapsed }">
       <div v-if="!sideCollapsed" class="pc-side-body">
         <div class="pc-side-head">
           <span class="pc-side-title">说明列表</span>
@@ -234,6 +235,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
+import router from '@/router'
 
 interface PcFile { name: string; size: number; type: string; blob?: string }
 interface PcComment {
@@ -262,6 +264,27 @@ const AUTHOR = 'YanBilian'
 const MODE_KEY = 'page-comment-mode'
 const mode = ref<'dev' | 'demo'>(readMode())
 const isDevMode = computed(() => mode.value === 'dev')
+
+// 检测 Ant Design 弹窗（Modal）打开状态：弹窗打开时隐藏页面级评论图标与说明列表，
+// 但在弹窗内容上右键仍可新建评论（保存后弹窗关闭时显示于页面）
+const modalOpen = ref(false)
+let modalObserver: MutationObserver | null = null
+
+function refreshModalState() {
+  let open = false
+  // a-modal 弹窗：wrap 常驻 DOM，靠 display 判断可见性
+  document.querySelectorAll<HTMLElement>('.ant-modal-wrap').forEach((w) => {
+    if (getComputedStyle(w).display !== 'none' && w.querySelector('.ant-modal')) open = true
+  })
+  // Modal.confirm 等静态方法场景
+  document.querySelectorAll<HTMLElement>('.ant-modal-confirm-wrap').forEach((w) => {
+    if (getComputedStyle(w).display !== 'none') open = true
+  })
+  if (open !== modalOpen.value) {
+    modalOpen.value = open
+    if (open) closeAll()
+  }
+}
 
 const marks = ref<PcMark[]>([])
 const storageKey = computed(() => `page-comments:${route.path}`)
@@ -331,7 +354,8 @@ function loadMarks() {
     marks.value = JSON.parse(localStorage.getItem(storageKey.value) || '[]')
     if (Array.isArray(marks.value)) {
       marks.value.forEach((m) => {
-        if (!m.pagePath) { m.pagePath = route.path; m.pageTitle = pageTitleOf(route.path) }
+        if (!m.pagePath) m.pagePath = route.path
+        m.pageTitle = pageTitleOf(m.pagePath)
       })
     }
   } catch {
@@ -340,6 +364,12 @@ function loadMarks() {
 }
 
 function pageTitleOf(path: string) {
+  // 优先取路由表中文标题
+  try {
+    const r = router.resolve(path)
+    const t = (r?.meta?.title || (r?.matched?.[r.matched.length - 1]?.meta?.title)) as string | undefined
+    if (t) return t
+  } catch { /* ignore */ }
   return decodeURIComponent(path.replace(/^\//, '').split('/').pop() || '当前页') || '当前页'
 }
 
@@ -364,7 +394,8 @@ function loadAllMarks() {
       const path = k.replace('page-comments:', '')
       if (Array.isArray(arr)) {
         arr.forEach((m) => {
-          if (!m.pagePath) { m.pagePath = path; m.pageTitle = pageTitleOf(path) }
+          if (!m.pagePath) m.pagePath = path
+          m.pageTitle = pageTitleOf(m.pagePath) // 始终刷新为中文标题
           list.push(m)
         })
       }
@@ -625,8 +656,9 @@ const removeConfirm = reactive({ show: false, x: 0, y: 0 })
 function confirmRemoveMark() {
   if (!detail.mark) return
   const rect = detailRef.value?.getBoundingClientRect()
-  removeConfirm.x = Math.min((rect?.left || 200) + 130, window.innerWidth - 240)
-  removeConfirm.y = Math.max((rect?.top || 60) - 30, 70)
+  // 显示在气泡头部下方，避免遮挡操作按钮
+  removeConfirm.x = Math.min((rect?.left || 200) + 120, window.innerWidth - 244)
+  removeConfirm.y = Math.max((rect?.top || 60) + 52, 70)
   removeConfirm.show = true
 }
 
@@ -718,6 +750,9 @@ function onGlobalMouseDown(e: MouseEvent) {
 onMounted(() => {
   loadMarks()
   loadAllMarks()
+  refreshModalState()
+  modalObserver = new MutationObserver(() => refreshModalState())
+  modalObserver.observe(document.body, { childList: true, subtree: true })
   document.addEventListener('contextmenu', onContextMenu)
   document.addEventListener('keydown', onKeydown)
   document.addEventListener('mousemove', onDragMove)
@@ -728,6 +763,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  modalObserver?.disconnect()
   document.removeEventListener('contextmenu', onContextMenu)
   document.removeEventListener('keydown', onKeydown)
   document.removeEventListener('mousemove', onDragMove)
@@ -768,7 +804,7 @@ watch(() => route.path, () => {
 // ---------- 锚点图标（备忘录样式） ----------
 .pc-mark {
   position: absolute;
-  z-index: 95; // 高于遮罩(90)，图标始终可点可拖
+  z-index: 95; // 图标仅在无弹窗时显示
   width: 34px;
   height: 36px;
   margin: -8px 0 0 -14px;
@@ -797,7 +833,7 @@ watch(() => route.path, () => {
   box-shadow: 0 6px 28px rgba(0, 0, 0, 0.18), 0 1px 4px rgba(0, 0, 0, 0.1);
   border: 1px solid rgba(0, 0, 0, 0.06);
   pointer-events: auto;
-  z-index: 100;
+  z-index: 1100; // 高于 ant-modal(1000)：弹窗上右键新建的气泡可见
   user-select: none;
 
   &.dragging {
@@ -821,7 +857,7 @@ watch(() => route.path, () => {
   position: fixed;
   inset: 0;
   pointer-events: auto;
-  z-index: 90;
+  z-index: 1090; // 高于 ant-modal(1000)，弹窗内操作气泡时背景遮罩
 }
 
 .pc-divider {
@@ -1520,7 +1556,7 @@ watch(() => route.path, () => {
   padding: 12px;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.3);
   pointer-events: auto;
-  z-index: 200;
+  z-index: 1200; // 高于详情气泡(1100)与遮罩(1090)
 
   .pc-confirm-text {
     color: rgba(255, 255, 255, 0.92);
