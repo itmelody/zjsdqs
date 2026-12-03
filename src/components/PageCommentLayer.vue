@@ -377,6 +377,7 @@ const isDevMode = computed(() => mode.value === 'dev')
 const modalOpen = ref(false)
 const activeModalTitle = ref('')
 let modalObserver: MutationObserver | null = null
+let modalPollTimer: number | undefined
 
 
 function visibleModalElFn(): HTMLElement | null {
@@ -399,8 +400,10 @@ function refreshModalState() {
   }
   if (open !== modalOpen.value) {
     modalOpen.value = open
-    if (open) closeAll()
-    else activeModalTitle.value = ''
+    if (open) {
+      // 自动化流程进行中（点击列表项自动开弹窗）：不要清掉即将/刚打开的详情，避免竞态吞掉气泡
+      if (!pendingOpenId.value) closeAll()
+    } else activeModalTitle.value = ''
   }
 }
 
@@ -990,10 +993,24 @@ function jumpToMark(m: PcMark) {
   openDetail(m)
 }
 
+// 自动化兜底：弹窗状态就绪且 pendingOpenId 仍未消费时补开详情（覆盖各种竞态时序）
+// 竞态场景：点击列表项自动开弹窗期间弹窗重挂载（false→true）会触发 closeAll，若无此兑底详情会被吞掉
+watch([modalOpen, activeModalTitle], () => {
+  if (!pendingOpenId.value || !modalOpen.value) return
+  const target = marks.value.find((x) => x.id === pendingOpenId.value) || allMarks.value.find((x) => x.id === pendingOpenId.value)
+  if (!target || !target.belongModal) return
+  if (target.belongModal === activeModalTitle.value) {
+    if (!detail.mark) openDetail(target) // 仅补开：用户后续手动点开的详情不覆盖
+    pendingOpenId.value = ''
+  }
+})
+
 const pendingOpenId = ref('')
 
-// 根据弹窗标题自动打开：标题形如「查看道路」「编辑桥梁」→ 找表格行的同文本按钮点击
-// attempt：跨页跳转后表格数据可能未就绪，找不利按钮时先重试等待
+// 根据弹窗标题自动打开：标题形如「查看道路」「编辑桥梁」→ 点列表中该动词按钮打开同名词弹窗
+// attempt：跨页跳转后表格数据可能未就绪，找不到按钮时先重试等待
+// 说明：评论锚点存的是弹窗内坐标、与具体记录无关（同一弹窗任何记录打开后评论都在原位），
+// 因此只需打开"标题一致"的弹窗即可，无需定位到特定行
 function tryOpenModalForMark(m: PcMark, attempt = 0) {
   // 匹配规则：标题去掉记录类型词 → 操作动词（查看/编辑/新增）
   const title = m.belongModal || ''
@@ -1003,8 +1020,8 @@ function tryOpenModalForMark(m: PcMark, attempt = 0) {
     Modal.info({ title: '请打开弹窗「' + title + '」后查看该说明', okText: '知道了' })
     return
   }
-  // 在当前列表中找第一个该动词按钮（含展开分页可后续增强：先找当前页）
-  const btn = [...document.querySelectorAll('.ant-table-tbody button')].find((b) => b.textContent?.trim() === verb)
+  // 找第一个该动词按钮（固定列镜像行的按钮绑定同一处理器，点击同样有效）
+  const btn = [...document.querySelectorAll('.ant-table-tbody button')].find((b) => b.textContent?.trim() === verb) as HTMLElement | null
   if (!btn) {
     if (attempt < 12) {
       setTimeout(() => tryOpenModalForMark(m, attempt + 1), 250)
@@ -1013,20 +1030,17 @@ function tryOpenModalForMark(m: PcMark, attempt = 0) {
     Modal.info({ title: '当前列表未找到可打开的记录', content: '请在对应页面打开弹窗「' + title + '」后查看该说明', okText: '知道了' })
     return
   }
-  ;(btn as HTMLElement).click()
-  // 等弹窗渲染完成后打开说明详情
+  btn.click()
+  // 等弹窗渲染完成后打开说明详情（标题必须匹配：编辑弹窗的评论不能落在查看弹窗里）
   pendingOpenId.value = m.id
   const t = setInterval(() => {
     if (modalOpen.value && activeModalTitle.value === title) {
       clearInterval(t)
-      const target = marks.value.find((x) => x.id === m.id)
-      if (target) {
-        openDetail(target)
-        pendingOpenId.value = ''
-      }
+      if (!detail.mark || detail.mark.id !== m.id) openDetail(m)
+      pendingOpenId.value = ''
     }
   }, 120)
-  setTimeout(() => clearInterval(t), 5000)
+  setTimeout(() => clearInterval(t), 8000)
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -1048,6 +1062,9 @@ onMounted(() => {
   refreshModalState()
   modalObserver = new MutationObserver(() => refreshModalState())
   modalObserver.observe(document.body, { childList: true, subtree: true })
+  // 低频轮询兑底：antd Modal 关闭后 wrap 保留在 DOM（仅 style 变化），重开时无 childList 变化，
+  // MutationObserver 无法感知，modalOpen 会残留旧值（图标/详情/点击分支全部失效）。轮询与 observer 互补。
+  modalPollTimer = window.setInterval(refreshModalState, 300)
   document.addEventListener('contextmenu', onContextMenu)
   document.addEventListener('keydown', onKeydown)
   document.addEventListener('mousemove', onDragMove)
@@ -1062,6 +1079,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   modalObserver?.disconnect()
+  if (modalPollTimer != null) clearInterval(modalPollTimer)
   stopModalRectTracking()
   window.removeEventListener('resize', ensureModalRectTracking)
   document.removeEventListener('contextmenu', onContextMenu)
