@@ -1,34 +1,32 @@
 <template>
   <!-- 开发模式：右键评论层；演示模式完全不渲染 -->
   <div v-if="isDevMode" class="page-comment-layer">
-    <!-- 评论图标 marks（文档坐标，随页面滚动） -->
+    <!-- 锚点 marks：备忘录/文本说明图标（文档坐标，随页面滚动） -->
     <div
-      v-for="mark in marks"
+      v-for="mark in visibilityFilteredMarks"
       :key="mark.id"
       class="pc-mark"
       :class="{ resolved: mark.resolved }"
       :style="{ left: mark.x + 'px', top: mark.y + 'px' }"
-      :title="mark.resolved ? '评论（已解决）' : '评论（未解决）'"
+      :title="mark.resolved ? '文本说明（已解决）' : '文本说明（未解决）'"
       @click.stop="openDetail(mark)"
     >
       <svg viewBox="0 0 28 28" fill="none">
-        <path
-          d="M24 4 H4 V19 H10 V25 L16 19 H24 Z"
-          :fill="mark.resolved ? '#52c41a' : '#ff4d4f'"
-          stroke="#ffffff"
-          stroke-width="1.6"
-        />
-        <circle cx="10" cy="11.5" r="1.7" fill="#fff" />
-        <circle cx="14" cy="11.5" r="1.7" fill="#fff" />
-        <circle cx="18" cy="11.5" r="1.7" fill="#fff" />
+        <path d="M22 3 H6 C4.3 3 3 4.3 3 6 V19 C3 20.7 4.3 22 6 22 H10 V26.5 L14 22 H22 C23.7 22 25 20.7 25 19 V6 C25 4.3 23.7 3 22 3 Z" :fill="mark.resolved ? '#52c41a' : '#ff4d4f'" stroke="#ffffff" stroke-width="1.6" />
+        <path d="M9 9 H19" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
+        <path d="M9 13 H19" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
+        <path d="M9 17 H15" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
       </svg>
     </div>
 
-    <!-- 新建评论气泡 -->
+    <!-- 新建评论气泡（可拖动） -->
     <div
       v-if="composer.show"
+      ref="composerRef"
       class="pc-bubble pc-create"
+      :class="{ dragging: drag.active && drag.target === 'create' }"
       :style="composerStyle"
+      @mousedown="startDrag($event, 'create')"
       @click.stop
       @contextmenu.stop.prevent
     >
@@ -36,7 +34,7 @@
         <textarea
           ref="createInputRef"
           v-model="composer.text"
-          placeholder="添加评论…"
+          placeholder="添加文本说明…"
           rows="3"
           @keydown.esc="closeComposer"
         ></textarea>
@@ -46,7 +44,7 @@
             <span class="pc-attach-del" @click="composer.images.splice(i, 1)">×</span>
           </div>
           <div v-for="(f, i) in composer.files" :key="'f' + i" class="pc-attach-item file">
-            <a :href="f.blob" :download="f.name">📄 {{ f.name }}</a>
+            <span class="pc-file-chip">📄 {{ f.name }}</span>
             <span class="pc-attach-del" @click="composer.files.splice(i, 1)">×</span>
           </div>
         </div>
@@ -57,6 +55,7 @@
           <span class="pc-tool" title="表情" @click="emojiOpen = !emojiOpen">😊</span>
           <span class="pc-tool" title="图片" @click="pickImage">🖼️</span>
           <span class="pc-tool" title="文件" @click="pickFile">📎</span>
+          <span class="pc-tool drag-hint" title="按住此栏可拖动">✥</span>
           <div v-if="emojiOpen" class="pc-emoji-panel">
             <span v-for="e in emojiList" :key="e" @click="composer.text += e; emojiOpen = false">{{ e }}</span>
           </div>
@@ -75,10 +74,19 @@
       </div>
     </div>
 
-    <!-- 评论详情气泡 -->
-    <div v-if="detail.mark" class="pc-bubble pc-detail" :style="detailStyle" @click.stop @contextmenu.stop.prevent>
+    <!-- 评论详情气泡（可拖动） -->
+    <div
+      v-if="detail.mark"
+      ref="detailRef"
+      class="pc-bubble pc-detail"
+      :class="{ dragging: drag.active && drag.target === 'detail' }"
+      :style="detailStyle"
+      @mousedown="startDrag($event, 'detail')"
+      @click.stop
+      @contextmenu.stop.prevent
+    >
       <div class="pc-detail-head">
-        <span class="pc-detail-title">评论</span>
+        <span class="pc-detail-title">文本说明</span>
         <span class="pc-detail-count" v-if="detail.mark.comments.length">{{ detail.mark.comments.length }} 条</span>
         <div class="pc-detail-actions">
           <button
@@ -92,7 +100,7 @@
               <path d="M8 12 L11 15 L16.5 9.5" />
             </svg>
           </button>
-          <button class="pc-head-btn danger" title="删除该评论" @click="removeMark">
+          <button class="pc-head-btn danger" title="删除该说明" @click="removeMark">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 7 H20" /><path d="M9 7 V4.5 H15 V7" /><path d="M6.5 7 L7.5 20 H16.5 L17.5 7" />
             </svg>
@@ -106,7 +114,7 @@
       </div>
       <div class="pc-divider"></div>
       <div class="pc-comments">
-        <div v-if="!detail.mark.comments.length" class="pc-empty">暂无评论</div>
+        <div v-if="!detail.mark.comments.length" class="pc-empty">暂无内容</div>
         <div v-for="c in detail.mark.comments" :key="c.id" class="pc-comment">
           <div class="pc-avatar">Y</div>
           <div class="pc-comment-main">
@@ -145,13 +153,68 @@
       <div v-if="detail.mark.resolved" class="pc-resolved-bar">✓ 已解决</div>
     </div>
 
+    <!-- 右侧说明列表面板 -->
+    <div class="pc-side" :class="{ collapsed: sideCollapsed }">
+      <div v-if="!sideCollapsed" class="pc-side-body">
+        <div class="pc-side-head">
+          <span class="pc-side-title">说明列表</span>
+          <button class="pc-filter-trigger" :class="{ on: listFilter !== 'all' }" @click.stop="filterMenuOpen = !filterMenuOpen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5 H21 L14.5 12.5 V19 L9.5 21 V12.5 Z" />
+            </svg>
+            <span>{{ filterLabel }}</span>
+            <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9 L12 15 L18 9" />
+            </svg>
+          </button>
+          <div v-if="filterMenuOpen" class="pc-filter-menu" @click.stop>
+            <button v-for="opt in filterOptions" :key="opt.value" class="pc-filter-opt" :class="{ on: listFilter === opt.value }" @click="applyFilter(opt.value)">
+              <span class="pc-filter-check">{{ listFilter === opt.value ? '✓' : '' }}</span>
+              <span>{{ opt.label }}</span>
+              <span v-if="opt.count != null" class="pc-filter-count">{{ opt.count }}</span>
+            </button>
+          </div>
+        </div>
+        <div class="pc-side-list">
+          <div v-if="!filteredMarks.length" class="pc-side-empty">暂无说明</div>
+          <div
+            v-for="m in filteredMarks"
+            :key="m.id"
+            class="pc-side-item"
+            :class="{ resolved: m.resolved, active: detail.mark?.id === m.id }"
+            @click="jumpToMark(m)"
+          >
+            <div class="pc-avatar small">Y</div>
+            <div class="pc-side-item-main">
+              <div class="pc-side-item-meta">
+                <span class="pc-side-item-anchor">#{{ m.id.slice(-4) }} · {{ anchorPageLabel }}</span>
+                <span v-if="m.resolved" class="pc-side-item-check" title="已解决">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7" /></svg>
+                </span>
+                <span v-else class="pc-side-item-dot" title="未解决"></span>
+              </div>
+              <div class="pc-side-item-author">{{ lastComment(m).author }} · {{ formatTime(lastComment(m).time) }}</div>
+              <div class="pc-side-item-text">{{ previewOf(m) }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="pc-side-toggle" :title="sideCollapsed ? '展开说明列表' : '收起说明列表'" @click.stop="sideCollapsed = !sideCollapsed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5 a8.5 8.5 0 0 1 -8.5 8.5 c-1.6 0 -3.1 -0.4 -4.4 -1.2 L3 20 l1.2 -5.1 A8.5 8.5 0 1 1 21 11.5 Z" />
+          <path d="M8.5 10.5 h7" /><path d="M8.5 13.5 h4.5" />
+        </svg>
+        <span v-if="sideCollapsed && unresolvedCount" class="pc-side-badge">{{ unresolvedCount }}</span>
+      </button>
+    </div>
+
     <!-- 图片预览 -->
     <div v-if="previewSrc" class="pc-preview" @click="previewSrc = ''">
       <img :src="previewSrc" />
     </div>
 
-    <!-- 点击空白关闭 -->
-    <div v-if="composer.show || detail.mark" class="pc-mask" @click="closeAll"></div>
+    <!-- 点击空白关闭气泡 -->
+    <div v-if="(composer.show || detail.mark) && !drag.active" class="pc-mask" @click="closeAll"></div>
 
     <input ref="imageInputRef" type="file" accept="image/*" multiple hidden @change="onImagePicked" />
     <input ref="fileInputRef" type="file" multiple hidden @change="onFilePicked" />
@@ -210,9 +273,36 @@ const detail = reactive({
 const replyFocused = ref(false)
 const previewSrc = ref('')
 
+// 右侧列表
+const sideCollapsed = ref(false)
+const listFilter = ref<'all' | 'unresolved' | 'resolved'>('all')
+const filterMenuOpen = ref(false)
+
+const filterOptions = computed(() => [
+  { value: 'all' as const, label: '显示全部', count: marks.value.length },
+  { value: 'unresolved' as const, label: '仅未完成', count: marks.value.filter((m) => !m.resolved).length },
+  { value: 'resolved' as const, label: '仅已完成', count: marks.value.filter((m) => m.resolved).length },
+])
+
+const filterLabel = computed(() => filterOptions.value.find((o) => o.value === listFilter.value)?.label || '显示全部')
+
+function applyFilter(v: 'all' | 'unresolved' | 'resolved') {
+  listFilter.value = v
+  filterMenuOpen.value = false
+}
+
+// 页面图标显隐与列表筛选联动
+const visibilityFilteredMarks = computed(() => {
+  if (listFilter.value === 'unresolved') return marks.value.filter((m) => !m.resolved)
+  if (listFilter.value === 'resolved') return marks.value.filter((m) => m.resolved)
+  return marks.value
+})
+
 const createInputRef = ref<HTMLTextAreaElement>()
 const imageInputRef = ref<HTMLInputElement>()
 const fileInputRef = ref<HTMLInputElement>()
+const composerRef = ref<HTMLElement>()
+const detailRef = ref<HTMLElement>()
 
 function readMode(): 'dev' | 'demo' {
   try {
@@ -234,7 +324,6 @@ function saveMarks() {
   try {
     localStorage.setItem(storageKey.value, JSON.stringify(marks.value))
   } catch {
-    // 超容量（大图）时提醒
     alert('保存失败：附件过大导致本地存储超限，请减少图片数量')
   }
 }
@@ -243,22 +332,76 @@ function uid() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 }
 
-// ---------- 模式切换联动（Portal 等页面派发） ----------
+// ---------- 模式切换联动（Portal 派发） ----------
 function onModeChange() {
   mode.value = readMode()
 }
 window.addEventListener('pagecomment-mode', onModeChange)
-// 同页多组件（storage 事件不触发自身页）由自定义事件负责
+
+// ---------- 气泡拖动 ----------
+const drag = reactive({
+  active: false,
+  target: '' as '' | 'create' | 'detail',
+  offsetX: 0,
+  offsetY: 0,
+})
+
+// 详情气泡独立位移（相对默认位置）
+const detailOffset = reactive({ x: 0, y: 0 })
+const dragOrigin = reactive({ x: 0, y: 0 })
+const basePos = reactive({ detailX: 0, detailY: 0 })
+
+function startDrag(e: MouseEvent, target: 'create' | 'detail') {
+  const el = e.currentTarget as HTMLElement
+  const handle = (target === 'create') ? el.querySelector('.pc-create-bar') : el.querySelector('.pc-detail-head')
+  if (!handle || !handle.contains(e.target as Node)) return
+  if ((e.target as HTMLElement).closest('button, .pc-tool, .pc-send')) return
+  drag.active = true
+  drag.target = target
+  if (target === 'create') {
+    drag.offsetX = e.clientX - composer.x
+    drag.offsetY = e.clientY - composer.y
+  } else {
+    // 捕获当前渲染位置与默认基准位置，拖动时只累计偏移
+    const rect = detailRef.value?.getBoundingClientRect()
+    const dx = (rect?.left ?? 0) - detailOffset.x
+    const dy = (rect?.top ?? 0) - detailOffset.y
+    drag.offsetX = e.clientX - (rect?.left ?? 0)
+    drag.offsetY = e.clientY - (rect?.top ?? 0)
+    dragOrigin.x = detailOffset.x
+    dragOrigin.y = detailOffset.y
+    basePos.detailX = dx
+    basePos.detailY = dy
+  }
+  e.preventDefault()
+}
+
+function onDragMove(e: MouseEvent) {
+  if (!drag.active) return
+  if (drag.target === 'create') {
+    composer.x = Math.max(8, Math.min(e.clientX - drag.offsetX, window.innerWidth - 348))
+    composer.y = Math.max(8, Math.min(e.clientY - drag.offsetY, window.innerHeight - 120))
+  } else if (drag.target === 'detail') {
+    detailOffset.x = dragOrigin.x + (e.clientX - drag.offsetX - basePos.detailX)
+    detailOffset.y = dragOrigin.y + (e.clientY - drag.offsetY - basePos.detailY)
+  }
+}
+
+function endDrag() {
+  drag.active = false
+  drag.target = ''
+}
 
 // ---------- 右键新建 ----------
 function onContextMenu(e: MouseEvent) {
   if (mode.value !== 'dev') return
   const target = e.target as HTMLElement
-  // 输入类控件保留浏览器默认菜单
-  if (target.matches('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) return
+  if (target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], .pc-bubble, .pc-side, .pc-preview')) return
   e.preventDefault()
   emojiOpen.value = false
   detail.mark = null
+  detailOffset.x = 0
+  detailOffset.y = 0
   composer.show = true
   composer.x = Math.min(e.clientX, window.innerWidth - 360)
   composer.y = Math.min(e.clientY, window.innerHeight - 240)
@@ -285,7 +428,7 @@ function onImagePicked(e: Event) {
   if (!files) return
   Array.from(files).forEach((f) => {
     if (f.size > 400 * 1024) {
-      if (!confirm(`图片「${f.name}」超过 400KB，dataURL 可能超出本地存储容量，仍要添加吗？`)) return
+      if (!confirm(`图片「${f.name}」超过 400KB，可能超出本地存储容量，仍要添加吗？`)) return
     }
     const reader = new FileReader()
     reader.onload = () => composer.images.push(String(reader.result))
@@ -307,7 +450,6 @@ function submitCreate() {
   if (!canSend.value) return
   const mark: PcMark = {
     id: uid(),
-    // 气泡尖角指向右键点，mark 定位在尖角处（+18px 偏移避免遮住尖角）
     x: composer.x + 18 + window.scrollX,
     y: composer.y + 26 + window.scrollY,
     resolved: false,
@@ -327,19 +469,20 @@ function submitCreate() {
 }
 
 // ---------- 详情 ----------
-const bubblesHeight = 380
 const detailStyle = computed(() => {
   if (!detail.mark) return {}
   const m = detail.mark
-  let x = m.x - window.scrollX + 30
-  let y = m.y - window.scrollY + 8
-  if (x + 360 > window.innerWidth) x = m.x - window.scrollX - 390
-  if (y + bubblesHeight > window.innerHeight) y = Math.max(12, window.innerHeight - bubblesHeight - 12)
+  let x = m.x - window.scrollX + 30 + detailOffset.x
+  let y = m.y - window.scrollY + 8 + detailOffset.y
+  if (x + 360 > window.innerWidth) x = m.x - window.scrollX - 390 + detailOffset.x
+  if (y + 400 > window.innerHeight) y = Math.max(12, window.innerHeight - 412)
   return { left: x + 'px', top: y + 'px' }
 })
 
 function openDetail(mark: PcMark) {
   composer.show = false
+  detailOffset.x = 0
+  detailOffset.y = 0
   detail.mark = mark
   detail.reply = ''
 }
@@ -348,6 +491,7 @@ function closeAll() {
   composer.show = false
   detail.mark = null
   emojiOpen.value = false
+  filterMenuOpen.value = false
 }
 
 function submitReply() {
@@ -378,7 +522,6 @@ function removeMark() {
   detail.mark = null
 }
 
-// 运行中新上传的文件用 blob 链接；刷新后 blob 失效则回退 #
 function runtimeFileUrl(f: PcFile) {
   return f.blob || '#'
 }
@@ -398,6 +541,38 @@ function previewImage(src: string) {
   previewSrc.value = src
 }
 
+// ---------- 右侧列表 ----------
+const unresolvedCount = computed(() => marks.value.filter((m) => !m.resolved).length)
+const anchorPageLabel = computed(() => {
+  const t = route.meta?.title as string | undefined
+  if (t) return t
+  return decodeURIComponent(route.path.replace(/^\//, '').split('/').pop() || '当前页') || '当前页'
+})
+
+const filteredMarks = computed(() => {
+  const sorted = [...marks.value].sort((a, b) => b.createdAt - a.createdAt)
+  if (listFilter.value === 'unresolved') return sorted.filter((m) => !m.resolved)
+  if (listFilter.value === 'resolved') return sorted.filter((m) => m.resolved)
+  return sorted
+})
+
+function lastComment(m: PcMark): PcComment {
+  return m.comments[m.comments.length - 1] || { id: '', author: AUTHOR, time: m.createdAt, text: '', images: [], files: [] }
+}
+
+function previewOf(m: PcMark) {
+  const c = lastComment(m)
+  const t = c.text || (c.files?.length ? `[文件] ${c.files.map((f) => f.name).join('、')}` : c.images?.length ? '[图片]' : '')
+  return t.length > 34 ? t.slice(0, 34) + '…' : t
+}
+
+function jumpToMark(m: PcMark) {
+  const tx = m.x - window.innerWidth / 2
+  const ty = m.y - window.innerHeight / 2
+  window.scrollTo({ top: Math.max(0, ty), left: Math.max(0, tx), behavior: 'smooth' })
+  openDetail(m)
+}
+
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     closeAll()
@@ -405,19 +580,30 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+function onGlobalMouseDown(e: MouseEvent) {
+  if (filterMenuOpen.value && !(e.target as HTMLElement).closest('.pc-filter-trigger, .pc-filter-menu')) {
+    filterMenuOpen.value = false
+  }
+}
+
 onMounted(() => {
   loadMarks()
   document.addEventListener('contextmenu', onContextMenu)
   document.addEventListener('keydown', onKeydown)
+  document.addEventListener('mousemove', onDragMove)
+  document.addEventListener('mouseup', endDrag)
+  document.addEventListener('mousedown', onGlobalMouseDown)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('contextmenu', onContextMenu)
   document.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('mousemove', onDragMove)
+  document.removeEventListener('mouseup', endDrag)
+  document.removeEventListener('mousedown', onGlobalMouseDown)
   window.removeEventListener('pagecomment-mode', onModeChange)
 })
 
-// 路由切换 → 重载当前页评论
 watch(() => route.path, () => {
   closeAll()
   loadMarks()
@@ -434,7 +620,7 @@ watch(() => route.path, () => {
   z-index: 9990;
 }
 
-// ---------- 评论图标 ----------
+// ---------- 锚点图标（备忘录样式） ----------
 .pc-mark {
   position: absolute;
   width: 34px;
@@ -460,9 +646,14 @@ watch(() => route.path, () => {
   border: 1px solid rgba(0, 0, 0, 0.06);
   pointer-events: auto;
   z-index: 100;
+  user-select: none;
+
+  &.dragging {
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.26), 0 2px 8px rgba(0, 0, 0, 0.14);
+    opacity: 0.96;
+  }
 
   &::before {
-    // 指向尖角
     content: '';
     position: absolute;
     left: 14px;
@@ -500,6 +691,7 @@ watch(() => route.path, () => {
     line-height: 22px;
     color: rgba(0, 0, 0, 0.85);
     background: transparent;
+    user-select: text;
 
     &::placeholder {
       color: rgba(0, 0, 0, 0.25);
@@ -525,20 +717,16 @@ watch(() => route.path, () => {
       border: 1px solid rgba(0, 0, 0, 0.1);
     }
 
-    a {
+    .pc-file-chip {
       font-size: 12px;
       color: #2A64FF;
       background: #f5f7ff;
       border-radius: 6px;
       padding: 5px 8px;
-      max-width: 260px;
+      max-width: 240px;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
-
-      &:hover {
-        text-decoration: underline;
-      }
     }
 
     .pc-attach-del {
@@ -563,6 +751,12 @@ watch(() => route.path, () => {
   align-items: center;
   justify-content: space-between;
   padding: 7px 10px 9px;
+  cursor: move; // 兼作拖动手柄
+
+  // 工具栏空隙区域也响应拖动
+  .pc-create-tools {
+    flex: 1;
+  }
 }
 
 .pc-create-tools {
@@ -583,6 +777,11 @@ watch(() => route.path, () => {
 
     &:hover {
       background: rgba(0, 0, 0, 0.05);
+    }
+
+    &.drag-hint {
+      cursor: move;
+      color: rgba(42, 100, 255, 0.55);
     }
   }
 }
@@ -665,6 +864,7 @@ watch(() => route.path, () => {
     display: flex;
     align-items: center;
     padding: 10px 12px 8px;
+    cursor: move; // 拖动手柄
 
     .pc-detail-title {
       font-size: 15px;
@@ -780,6 +980,7 @@ watch(() => route.path, () => {
         color: rgba(0, 0, 0, 0.75);
         word-break: break-word;
         white-space: pre-wrap;
+        user-select: text;
       }
 
       .pc-comment-imgs {
@@ -866,6 +1067,7 @@ watch(() => route.path, () => {
         line-height: 20px;
         max-height: 90px;
         color: rgba(0, 0, 0, 0.85);
+        user-select: text;
 
         &::placeholder {
           color: rgba(0, 0, 0, 0.3);
@@ -881,6 +1083,279 @@ watch(() => route.path, () => {
     background: rgba(82, 196, 26, 0.08);
     padding: 6px 0;
     border-radius: 0 0 13px 13px;
+  }
+}
+
+// ---------- 右侧说明列表 ----------
+.pc-side {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: auto;
+  z-index: 98;
+
+  &.collapsed {
+    // 收起时按钮贴右
+    .pc-side-body {
+      display: none;
+    }
+
+    flex-direction: row-reverse;
+    gap: 0;
+  }
+
+  .pc-side-body {
+    display: flex;
+    flex-direction: column;
+    width: 292px;
+    max-height: calc(100vh - 100px);
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
+    overflow: hidden;
+  }
+
+  .pc-side-head {
+    position: relative;
+    padding: 12px 14px 6px;
+
+    .pc-side-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: rgba(0, 0, 0, 0.88);
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    display: flex;
+    align-items: center;
+
+    .pc-filter-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: #fff;
+      color: rgba(0, 0, 0, 0.65);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+
+      svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .caret {
+        width: 12px;
+        height: 12px;
+        transition: transform 0.15s;
+      }
+
+      &:hover {
+        border-color: rgba(42, 100, 255, 0.5);
+        color: #2A64FF;
+      }
+
+      &.on {
+        border-color: rgba(42, 100, 255, 0.5);
+        color: #2A64FF;
+        font-weight: 600;
+      }
+    }
+
+    .pc-filter-menu {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 74px;
+      background: #23262d;
+      border-radius: 10px;
+      padding: 5px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.3);
+
+      .pc-filter-opt {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.88);
+        font-size: 13px;
+        padding: 8px 10px;
+        border-radius: 7px;
+        cursor: pointer;
+        text-align: left;
+
+        .pc-filter-check {
+          width: 14px;
+          flex: none;
+          color: #fff;
+          font-weight: 700;
+        }
+
+        .pc-filter-count {
+          margin-left: auto;
+          color: rgba(255, 255, 255, 0.45);
+          font-size: 12px;
+        }
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.1);
+        }
+
+        &.on {
+          background: rgba(255, 255, 255, 0.08);
+        }
+      }
+    }
+  }
+
+  .pc-side-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 8px 10px;
+  }
+
+  .pc-side-empty {
+    text-align: center;
+    color: rgba(0, 0, 0, 0.3);
+    font-size: 13px;
+    padding: 26px 0;
+  }
+
+  .pc-side-item {
+    display: flex;
+    gap: 9px;
+    padding: 10px 8px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.12s;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.045);
+    }
+
+    &.active {
+      background: rgba(42, 100, 255, 0.08);
+    }
+
+    .pc-avatar.small {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #6e7b8c;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pc-side-item-main {
+      min-width: 0;
+      flex: 1;
+
+      .pc-side-item-meta {
+        display: flex;
+        align-items: center;
+
+        .pc-side-item-anchor {
+          font-size: 12.5px;
+          color: #2A64FF;
+          font-weight: 500;
+          flex: 1;
+        }
+
+        .pc-side-item-check {
+          color: #52c41a;
+
+          svg {
+            width: 14px;
+            height: 14px;
+          }
+        }
+
+        .pc-side-item-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #ff4d4f;
+        }
+      }
+
+      .pc-side-item-author {
+        font-size: 12px;
+        color: rgba(0, 0, 0, 0.45);
+        margin-top: 3px;
+      }
+
+      .pc-side-item-text {
+        font-size: 13px;
+        color: rgba(0, 0, 0, 0.78);
+        line-height: 19px;
+        margin-top: 3px;
+        word-break: break-word;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+    }
+
+    &.resolved .pc-side-item-text {
+      color: rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  .pc-side-toggle {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: #fff;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.14);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #2A64FF;
+    position: relative;
+    transition: transform 0.15s;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &:hover {
+      transform: scale(1.06);
+    }
+
+    .pc-side-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 17px;
+      height: 17px;
+      line-height: 17px;
+      text-align: center;
+      border-radius: 9px;
+      background: #ff4d4f;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 0 4px;
+    }
   }
 }
 
