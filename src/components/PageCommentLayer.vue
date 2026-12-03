@@ -38,7 +38,7 @@
           v-model="composer.text"
           placeholder="添加文本说明…"
           rows="3"
-          @keydown.esc="closeComposer"
+          @keydown.esc.stop.prevent="closeComposer"
         ></textarea>
         <div v-if="composer.images.length || composer.files.length" class="pc-attach-preview">
           <div v-for="(img, i) in composer.images" :key="'i' + i" class="pc-attach-item">
@@ -143,7 +143,7 @@
             rows="1"
             @focus="replyFocused = true"
             @blur="replyFocused = false"
-            @keydown.esc="detail.mark = null"
+            @keydown.esc.stop.prevent="detail.mark = null"
           ></textarea>
           <button class="pc-send small" :disabled="!detail.reply.trim()" @click="submitReply">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -189,7 +189,7 @@
     <teleport v-if="modalOpen && visibleModalEl" :to="visibleModalEl">
       <div v-if="composer.show" ref="composerRef" class="pc-bubble pc-create pc-in-modal" :class="{ dragging: drag.active && drag.target === 'create' }" :style="composerStyle" @mousedown="startDrag($event, 'create')" @click.stop @contextmenu.stop.prevent>
         <div class="pc-create-input">
-          <textarea ref="createInputRef" v-model="composer.text" placeholder="添加文本说明…" rows="3" @keydown.esc="closeComposer"></textarea>
+          <textarea ref="createInputRef" v-model="composer.text" placeholder="添加文本说明…" rows="3" @keydown.esc.stop.prevent="closeComposer"></textarea>
           <div v-if="composer.images.length || composer.files.length" class="pc-attach-preview">
             <div v-for="(img, i) in composer.images" :key="'i' + i" class="pc-attach-item">
               <img :src="img" />
@@ -250,7 +250,7 @@
         <div class="pc-reply">
           <div class="pc-avatar">Y</div>
           <div class="pc-reply-box" :class="{ focused: replyFocused }">
-            <textarea v-model="detail.reply" placeholder="回复…" rows="1" @focus="replyFocused = true" @blur="replyFocused = false"></textarea>
+            <textarea v-model="detail.reply" placeholder="回复…" rows="1" @focus="replyFocused = true" @blur="replyFocused = false" @keydown.esc.stop.prevent="detail.mark = null"></textarea>
             <button class="pc-send small" :disabled="!detail.reply.trim()" @click="submitReply">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19 V5" /><path d="M5 12 L12 5 L19 12" /></svg>
             </button>
@@ -525,17 +525,19 @@ const visibleModalEl = computed<HTMLElement | null>(() => {
   return (wrap?.querySelector('.ant-modal') as HTMLElement) || wrap
 })
 
-// 弹窗内详情气泡定位（相对弹窗内坐标）
+// 弹窗内详情气泡定位：锚点存的是弹窗内坐标，fixed 定位需加回弹窗原点转为视口坐标；detailOffset 为拖动偏移
 const modalDetailStyle = computed(() => {
   if (!detail.mark) return {}
   const m = detail.mark
-  let x = m.x + 30
-  let y = m.y + 8
-  const wrap = visibleModalEl.value?.querySelector('.ant-modal')?.getBoundingClientRect()
-  const w = wrap?.width || 1000
-  if (x + 352 > w) x = Math.max(8, m.x - 382)
-  if (y + 400 > (wrap?.height || 520)) y = Math.max(8, (wrap?.height || 520) - 412)
-  return { left: x + 'px', top: y + 'px' }
+  let x = m.x + 30 + detailOffset.x
+  let y = m.y + 8 + detailOffset.y
+  const mr = visibleModalEl.value?.getBoundingClientRect()
+  const w = mr?.width || 1000
+  const h = mr?.height || 520
+  if (x + 352 > w) x = Math.max(8, m.x - 382) + detailOffset.x
+  if (y + 400 > h) y = Math.max(8, h - 412) + detailOffset.y
+  // visibleModalEl 即 .ant-modal 本体
+  return { left: (mr?.left || 0) + x + 'px', top: (mr?.top || 0) + y + 'px' }
 })
 
 const createInputRef = ref<HTMLTextAreaElement>()
@@ -1063,7 +1065,9 @@ watch(() => route.path, () => {
 }
 
 .pc-in-modal {
-  position: absolute !important;
+  // 弹窗内气泡仍用视口坐标系：fixed 不受 .ant-modal(relative) 影响，
+  // 右键记录的 clientX/Y 直接生效，气泡出现在鼠标位置
+  position: fixed !important;
 }
 
 .pc-mark-modal {
