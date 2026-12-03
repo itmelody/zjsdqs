@@ -185,9 +185,8 @@
       </div>
     </teleport>
 
-    <!-- 弹窗内新建/详情气泡也要渲染进弹窗 wrap 跟随弹窗 -->
-    <teleport v-if="modalOpen && visibleModalEl" :to="visibleModalEl">
-      <div v-if="composer.show" ref="composerRef" class="pc-bubble pc-create pc-in-modal" :class="{ dragging: drag.active && drag.target === 'create' }" :style="composerStyle" @mousedown="startDrag($event, 'create')" @click.stop @contextmenu.stop.prevent>
+    <!-- 弹窗内新建/详情气泡：fixed 视口坐标，留在评论层内（层级高于弹窗，且不被说明列表遮挡） -->
+      <div v-if="composer.show && modalOpen" ref="composerRef" class="pc-bubble pc-create pc-in-modal" :class="{ dragging: drag.active && drag.target === 'create' }" :style="composerStyle" @mousedown="startDrag($event, 'create')" @click.stop @contextmenu.stop.prevent>
         <div class="pc-create-input">
           <textarea ref="createInputRef" v-model="composer.text" placeholder="添加文本说明…" rows="3" @keydown.esc.stop.prevent="closeComposer"></textarea>
           <div v-if="composer.images.length || composer.files.length" class="pc-attach-preview">
@@ -216,7 +215,7 @@
           </button>
         </div>
       </div>
-      <div v-if="modalMarks.length && detail.mark && detail.mark.belongModal" ref="detailRef" class="pc-bubble pc-detail pc-in-modal" :class="{ dragging: drag.active && drag.target === 'detail' }" :style="modalDetailStyle" @mousedown="startDrag($event, 'detail')" @click.stop @contextmenu.stop.prevent>
+      <div v-if="modalOpen && modalMarks.length && detail.mark && detail.mark.belongModal" ref="detailRef" class="pc-bubble pc-detail pc-in-modal" :class="{ dragging: drag.active && drag.target === 'detail' }" :style="modalDetailStyle" @mousedown="startDrag($event, 'detail')" @click.stop @contextmenu.stop.prevent>
         <!-- 详情头部 + 列表 + 回复（与页面版一致，嵌入弹窗） -->
         <div class="pc-detail-head">
           <span class="pc-detail-title">文本说明</span>
@@ -258,7 +257,6 @@
         </div>
         <div v-if="detail.mark.resolved" class="pc-resolved-bar">✓ 已解决</div>
       </div>
-    </teleport>
 
     <!-- 说明列表：列表始终在圆形按钮左侧，整块可随按钮拖动 -->
     <div
@@ -298,13 +296,13 @@
             <div class="pc-avatar small">Y</div>
             <div class="pc-side-item-main">
               <div class="pc-side-item-meta">
-                <span class="pc-side-item-anchor">#{{ m.id.slice(-4) }} · {{ m.pageTitle }}</span>
+                <span class="pc-side-item-anchor">#{{ m.id.slice(-4) }} · {{ m.pageTitle }}{{ m.belongModal ? '-' + m.belongModal : '' }}</span>
                 <span v-if="m.resolved" class="pc-side-item-check" title="已解决">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7" /></svg>
                 </span>
                 <span v-else class="pc-side-item-dot" title="未解决"></span>
               </div>
-              <div class="pc-side-item-author">{{ m.belongModal ? '📄 ' + m.belongModal : '' }}{{ lastComment(m).author }} · {{ formatTime(lastComment(m).time) }}</div>
+              <div class="pc-side-item-author">{{ lastComment(m).author }} · {{ formatTime(lastComment(m).time) }}</div>
               <div class="pc-side-item-text">{{ previewOf(m) }}</div>
             </div>
           </div>
@@ -905,14 +903,9 @@ function previewImage(src: string) {
 
 
 const filteredMarks = computed(() => {
+  // 固定按创建时间倒序，不随当前页/点击变化重排
   let sorted = [...allMarks.value]
-  // 当前页排前面
-  sorted.sort((a, b) => {
-    const aCur = a.pagePath === route.path ? 0 : 1
-    const bCur = b.pagePath === route.path ? 0 : 1
-    if (aCur !== bCur) return aCur - bCur
-    return b.createdAt - a.createdAt
-  })
+  sorted.sort((a, b) => b.createdAt - a.createdAt)
   if (listFilter.value === 'unresolved') return sorted.filter((m) => !m.resolved)
   if (listFilter.value === 'resolved') return sorted.filter((m) => m.resolved)
   return sorted
@@ -956,7 +949,8 @@ function jumpToMark(m: PcMark) {
 const pendingOpenId = ref('')
 
 // 根据弹窗标题自动打开：标题形如「查看道路」「编辑桥梁」→ 找表格行的同文本按钮点击
-function tryOpenModalForMark(m: PcMark) {
+// attempt：跨页跳转后表格数据可能未就绪，找不利按钮时先重试等待
+function tryOpenModalForMark(m: PcMark, attempt = 0) {
   // 匹配规则：标题去掉记录类型词 → 操作动词（查看/编辑/新增）
   const title = m.belongModal || ''
   const verb = title.startsWith('查看') ? '查看' : title.startsWith('编辑') ? '编辑' : ''
@@ -968,6 +962,10 @@ function tryOpenModalForMark(m: PcMark) {
   // 在当前列表中找第一个该动词按钮（含展开分页可后续增强：先找当前页）
   const btn = [...document.querySelectorAll('.ant-table-tbody button')].find((b) => b.textContent?.trim() === verb)
   if (!btn) {
+    if (attempt < 12) {
+      setTimeout(() => tryOpenModalForMark(m, attempt + 1), 250)
+      return
+    }
     Modal.info({ title: '当前列表未找到可打开的记录', content: '请在对应页面打开弹窗「' + title + '」后查看该说明', okText: '知道了' })
     return
   }
@@ -1041,7 +1039,9 @@ watch(() => route.path, () => {
     pendingOpenId.value = ''
     if (target) {
       nextTick(() => {
-        openDetail(target)
+        // 弹窗评论：需先在新页面自动打开对应弹窗；页面评论：直接打开详情
+        if (target.belongModal) tryOpenModalForMark(target)
+        else openDetail(target)
       })
     }
   }
@@ -1739,6 +1739,9 @@ watch(() => route.path, () => {
           color: #2A64FF;
           font-weight: 500;
           flex: 1;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
         }
 
         .pc-side-item-check {
