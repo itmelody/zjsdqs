@@ -830,24 +830,29 @@
                     <a-input v-model:value="roadCardForm.roadCode" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">是否分段</span>
+                    <span class="survey-label">是否为城市救灾生命线</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.isSegmented" :disabled="isViewMode">
+                      <a-radio-group v-model:value="surveyForm.isLifeline" :disabled="isViewMode">
                         <a-radio :value="true">是</a-radio>
                         <a-radio :value="false">否</a-radio>
                       </a-radio-group>
                     </div>
                   </div>
 
-                  <template v-if="surveyForm.isSegmented">
-                    <div class="survey-cell wide segment-cell">
-                      <span class="survey-label">分段信息</span>
-                      <div class="segment-list">
+                  <!-- 是否分段与对应内容同格显示 -->
+                  <div class="survey-cell wide seg-cell">
+                    <span class="survey-label">是否分段</span>
+                    <div class="survey-ctrl segment-toggle">
+                      <a-radio-group v-model:value="surveyForm.isSegmented" :disabled="isViewMode">
+                        <a-radio :value="true">是</a-radio>
+                        <a-radio :value="false">否</a-radio>
+                      </a-radio-group>
+                      <div v-if="surveyForm.isSegmented" class="segment-list">
                         <div v-for="(seg, idx) in surveyForm.segments" :key="idx" class="segment-row">
                           <span class="segment-label">第{{ idx + 1 }}段</span>
-                          <a-input v-model:value="seg.start" placeholder="分段起点" style="width: 230px" :disabled="isViewMode" />
+                          <a-input v-model:value="seg.start" placeholder="分段起点" style="width: 220px" :disabled="isViewMode" />
                           <span class="segment-arrow">至</span>
-                          <a-input v-model:value="seg.end" placeholder="分段终点" style="width: 230px" :disabled="isViewMode" />
+                          <a-input v-model:value="seg.end" placeholder="分段终点" style="width: 220px" :disabled="isViewMode" />
                           <a-button v-if="!isViewMode" type="link" danger size="small" @click="removeSegment(idx)">删除</a-button>
                         </div>
                         <div class="segment-tools">
@@ -855,18 +860,14 @@
                           <a-button v-if="!isViewMode" type="link" size="small" @click="addSegment">+ 添加分段</a-button>
                         </div>
                       </div>
+                      <div v-else class="endpoint-pair">
+                        <span class="endpoint-label">道路起点</span>
+                        <a-input v-model:value="roadCardForm.startPoint" placeholder="道路资料卡内填写" style="width: 280px" disabled />
+                        <span class="endpoint-label">道路终点</span>
+                        <a-input v-model:value="roadCardForm.endPoint" placeholder="道路资料卡内填写" style="width: 280px" disabled />
+                      </div>
                     </div>
-                  </template>
-                  <template v-else>
-                    <div class="survey-cell">
-                      <span class="survey-label grey">道路起点</span>
-                      <a-input v-model:value="roadCardForm.startPoint" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
-                    </div>
-                    <div class="survey-cell">
-                      <span class="survey-label grey">道路终点</span>
-                      <a-input v-model:value="roadCardForm.endPoint" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
-                    </div>
-                  </template>
+                  </div>
 
                   <div class="survey-cell wide">
                     <span class="survey-label">工程投资（万元）</span>
@@ -879,15 +880,6 @@
                         <a-input-number v-model:value="surveyForm.surveyInvestment" :min="0" style="width: 120px" :disabled="isViewMode" />
                         <span class="survey-unit">万元</span>
                       </span>
-                    </div>
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">是否为城市救灾生命线</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.isLifeline" :disabled="isViewMode">
-                        <a-radio :value="true">是</a-radio>
-                        <a-radio :value="false">否</a-radio>
-                      </a-radio-group>
                     </div>
                   </div>
                   <div class="survey-cell">
@@ -2452,8 +2444,42 @@ onMounted(() => {
     white-space: nowrap;
   }
 
+  // 是否分段 + 对应内容 同格纵排
+  .survey-ctrl.segment-toggle {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+
+    .segment-list {
+      flex: none;
+      width: 100%;
+    }
+  }
+
+  .endpoint-pair {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    .endpoint-label {
+      flex: none;
+      font-size: 14px;
+      color: rgba(0, 0, 0, 0.4);
+    }
+  }
+
   .survey-cell.wide .survey-label {
     width: 196px;
+  }
+
+  .survey-cell.seg-cell {
+    align-items: flex-start;
+
+    .survey-label {
+      width: 104px;
+      margin-top: 5px;
+    }
   }
 
   .segment-list {
