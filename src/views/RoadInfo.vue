@@ -1048,9 +1048,11 @@
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label grey">设计速度</span>
-                    <a-input v-model:value="roadCardForm.designSpeed" placeholder="道路资料卡内填写" class="survey-ctrl" disabled>
-                      <template #suffix><span class="survey-unit">km/h</span></template>
-                    </a-input>
+                    <div class="survey-ctrl">
+                      <a-input v-model:value="roadCardForm.designSpeed" placeholder="道路资料卡内填写" style="width: 190px" disabled>
+                        <template #addonAfter>km/h</template>
+                      </a-input>
+                    </div>
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label">建设单位</span>

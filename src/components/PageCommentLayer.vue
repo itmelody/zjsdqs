@@ -14,9 +14,8 @@
     >
       <svg viewBox="0 0 28 28" fill="none">
         <path d="M22 3 H6 C4.3 3 3 4.3 3 6 V19 C3 20.7 4.3 22 6 22 H10 V26.5 L14 22 H22 C23.7 22 25 20.7 25 19 V6 C25 4.3 23.7 3 22 3 Z" :fill="mark.resolved ? '#52c41a' : '#ff4d4f'" stroke="#ffffff" stroke-width="1.6" />
-        <path d="M9 9 H19" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
-        <path d="M9 13 H19" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
-        <path d="M9 17 H15" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
+        <path d="M9 17 H15" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.9" />
+        <text x="14" y="14.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#ffffff">{{ markNo(mark) }}</text>
       </svg>
     </div>
 
@@ -221,9 +220,8 @@
       >
         <svg viewBox="0 0 28 28" fill="none">
           <path d="M22 3 H6 C4.3 3 3 4.3 3 6 V19 C3 20.7 4.3 22 6 22 H10 V26.5 L14 22 H22 C23.7 22 25 20.7 25 19 V6 C25 4.3 23.7 3 22 3 Z" :fill="mark.resolved ? '#52c41a' : '#ff4d4f'" stroke="#ffffff" stroke-width="1.6" />
-          <path d="M9 9 H19" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
-          <path d="M9 13 H19" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
-          <path d="M9 17 H15" stroke="#fff" stroke-width="1.9" stroke-linecap="round" />
+          <path d="M9 17 H15" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity="0.9" />
+          <text x="14" y="14.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#ffffff">{{ markNo(mark) }}</text>
         </svg>
       </div>
     </teleport>
