@@ -844,8 +844,8 @@
                     <span class="survey-label">是否分段</span>
                     <div class="survey-ctrl segment-toggle">
                       <a-radio-group v-model:value="surveyForm.isSegmented" :disabled="isViewMode">
-                        <a-radio :value="true">是</a-radio>
                         <a-radio :value="false">否</a-radio>
+                        <a-radio :value="true">是</a-radio>
                       </a-radio-group>
                       <div v-if="surveyForm.isSegmented" class="segment-list">
                         <div v-for="(seg, idx) in surveyForm.segments" :key="idx" class="segment-row">
@@ -857,7 +857,7 @@
                         </div>
                         <div class="segment-tools">
                           <a-checkbox v-model:checked="surveyForm.noMoreSegments" :disabled="isViewMode">以下无分段</a-checkbox>
-                          <a-button v-if="!isViewMode" type="link" size="small" @click="addSegment">+ 添加分段</a-button>
+                          <a-button v-if="!isViewMode" type="link" size="small" :disabled="surveyForm.noMoreSegments" @click="addSegment">+ 添加分段</a-button>
                         </div>
                       </div>
                       <div v-else class="endpoint-pair">
@@ -1541,14 +1541,15 @@ const openYear = computed({
   set: (v) => { addForm.buildTime = v ? `${v}-01-01` : undefined },
 })
 
-// 分段数量：软件自动生成分段列表长度（未分段时无值）
-const segmentCountAuto = computed(() => (surveyForm.isSegmented ? surveyForm.segments.length : undefined))
+// 分段数量：软件自动生成分段列表长度（未分段时为0）
+const segmentCountAuto = computed(() => (surveyForm.isSegmented ? surveyForm.segments.length : 0))
 watch(segmentCountAuto, (v) => {
   surveyForm.segmentCount = v
 })
 
 // 分段列表操作
 function addSegment() {
+  if (surveyForm.noMoreSegments) return
   surveyForm.segments.push({ start: '', end: '' })
 }
 function removeSegment(idx: number) {
@@ -1568,6 +1569,8 @@ function resetSurveyForm() {
     }
   })
   surveyForm.noMoreSegments = false
+  // 是否分段默认选中"否"
+  surveyForm.isSegmented = false
   // 有/无字段默认选中"无"
   ;['elevatedHas', 'interchangeHas', 'intersectionHas', 'highFillHas', 'highCutHas', 'highWallHas', 'alongBridgeHas', 'alongTunnelHas'].forEach((k) => {
     (surveyForm as any)[k] = false
@@ -1601,7 +1604,7 @@ function fillSurveyForm(record: RoadItem) {
   surveyForm.alongTunnelLength = d.alongTunnelLength
   surveyForm.currentSeismicIntensity = d.currentSeismicIntensity
   surveyForm.buildUnit = d.buildUnit || ''
-  surveyForm.isSegmented = d.isSegmented
+  surveyForm.isSegmented = d.isSegmented ?? false
   surveyForm.noMoreSegments = !!d.noMoreSegments
   surveyForm.segments = Array.isArray(d.segments) ? d.segments.map((x: any) => ({ ...x })) : []
   surveyForm.roadStart = d.roadStart || ''
@@ -1631,7 +1634,7 @@ function fillSurveyForm(record: RoadItem) {
 
 // 导出普查表单数据（提交时使用；分段数量按分段列表自动生成）
 function surveyDataPayload() {
-  surveyForm.segmentCount = surveyForm.isSegmented ? surveyForm.segments.length : undefined
+  surveyForm.segmentCount = surveyForm.isSegmented ? surveyForm.segments.length : 0
   return JSON.parse(JSON.stringify(toRaw(surveyForm)))
 }
 
