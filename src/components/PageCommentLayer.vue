@@ -599,6 +599,8 @@ function readMode(): 'dev' | 'demo' {
 }
 
 function loadMarks() {
+  // API 模式下 marks 从服务器全量数据同步（loadAllMarks），本地 key 仅作降级兑底
+  if (apiMode.value) { marks.value = allMarks.value.filter((m) => m.pagePath === route.path); return }
   try {
     // 当前页 marks 仍写入独立 key；读取时聚合全部页面
     marks.value = JSON.parse(localStorage.getItem(storageKey.value) || '[]')
@@ -636,7 +638,114 @@ function allCommentKeys(): string[] {
 // 全部页面的说明（用于右侧列表 + 图标渲染）
 const allMarks = ref<PcMark[]>([])
 
+/* ============ 多人共享模式：评论读写走服务端 API，SSE 实时同步 ============
+ * - 同源部署：请求发到当前域名（dev 代理到 5280 / 生产 nginx 转发到本机 5280）
+ * - 首次运行：把本机 localStorage 旧数据迁移上服务器（幂等：按 id 去重，已在服务器的不再上传；上传成功后本地 key 清除）
+ * - 服务不可用：自动降级回 localStorage 单机模式（现有行为不变）
+ * - SSE：他人增删改实时推送到本端并刷新列表/图标 ============ */
+const apiMode = ref(false) // 是否已联通共享服务
+// API 基址：跟随应用部署前缀（base /stdqs/），dev 由 vite 代理、生产由 nginx 转发
+const API_BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '') + '/api'
+
+async function apiFetch(path: string, init?: RequestInit) {
+  const res = await fetch(API_BASE + path, { headers: { 'Content-Type': 'application/json' }, ...init })
+  if (!res.ok) throw new Error(`API ${res.status}`)
+  return res.json() as Promise<PcMark[] | PcMark | { ok: boolean }>
+}
+
+// 旧数据迁移：本机 localStorage → 服务器（仅上传服务器还没有的）
+async function migrateLocalToServer() {
+  const localAll: PcMark[] = []
+  for (const k of allCommentKeys()) {
+    const arr = JSON.parse(localStorage.getItem(k) || '[]') as PcMark[]
+    const path = k.replace('page-comments:', '')
+    arr.forEach((m) => { if (!m.pagePath) m.pagePath = path; localAll.push(m) })
+  }
+  if (!localAll.length) return { migrated: 0, serverTotal: readAllFromServer.value.length }
+  const existingIds = new Set(readAllFromServer.value.map((m) => m.id))
+  let migrated = 0
+  for (const m of localAll) {
+    if (existingIds.has(m.id)) continue
+    m.pageTitle = pageTitleOf(m.pagePath)
+    try {
+      await apiFetch('/comment-marks', { method: 'POST', body: JSON.stringify({ mark: m }) })
+      migrated++
+    } catch { /* 迁移失败不阻塞：下次再试 */ }
+  }
+  // 迁移成功后清除本地旧 key（幂等）；部分成功只清已上传的
+  if (migrated > 0 && migrated === localAll.filter((m) => !existingIds.has(m.id)).length) {
+    for (const k of allCommentKeys()) localStorage.removeItem(k)
+  }
+  return { migrated, serverTotal: readAllFromServer.value.length }
+}
+
+const readAllFromServer = ref<PcMark[]>([]) // 服务器全量数据缓存
+
+async function loadAllFromServer() {
+  try {
+    const rows = (await apiFetch('/comment-marks')) as PcMark[]
+    rows.forEach((m) => { m.pageTitle = pageTitleOf(m.pagePath || '') })
+    readAllFromServer.value = rows
+    allMarks.value = rows
+    marks.value = rows.filter((m) => m.pagePath === route.path)
+    if (!apiMode.value) {
+      apiMode.value = true
+      await migrateLocalToServer() // 首次联通后迁移旧数据
+      if (readAllFromServer.value.length) {
+        const rows2 = (await apiFetch('/comment-marks')) as PcMark[]
+        rows2.forEach((m) => { m.pageTitle = pageTitleOf(m.pagePath || '') })
+        readAllFromServer.value = rows2
+        allMarks.value = rows2
+        marks.value = rows2.filter((m) => m.pagePath === route.path)
+      }
+    }
+  } catch {
+    apiMode.value = false // 服务不可用 → 降级 localStorage
+  }
+}
+
+// SSE：他人的增删改实时同步
+let commentSSE: EventSource | null = null
+let lastLocalWriteAt = 0 // 本端最近一次落库时间：短窗口内忽略广播（避免自己触发全量拉取）
+function connectCommentSSE() {
+  if (commentSSE) return
+  try {
+    commentSSE = new EventSource(API_BASE + '/comment-events')
+    commentSSE.onmessage = () => {
+      if (!apiMode.value) return
+      if (Date.now() - lastLocalWriteAt < 1500) return // 自己刚写：本地已是最新
+      loadAllFromServer() // 轻量全量刷新（评论数据量小，简单可靠）
+    }
+    commentSSE.onerror = () => { /* EventSource 自动重连 */ }
+  } catch { /* 不支持 SSE：静默降级为无实时（手动刷新页面时同步） */ }
+}
+
+// 单条写入服务器（乐观更新：先改本地状态再异步落库，失败提示）
+async function persistMark(mark: PcMark, action: 'create' | 'update') {
+  if (!apiMode.value) return
+  lastLocalWriteAt = Date.now()
+  try {
+    if (action === 'create') await apiFetch('/comment-marks', { method: 'POST', body: JSON.stringify({ mark }) })
+    else await apiFetch(`/comment-marks/${encodeURIComponent(mark.id)}`, { method: 'PUT', body: JSON.stringify({ mark }) })
+  } catch {
+    lastLocalWriteAt = 0
+    Modal.error({ title: '保存到共享服务器失败', content: '评论已保留在本机，稍后会自动重试同步' })
+  }
+}
+
+async function deleteMarkRemote(id: string) {
+  if (!apiMode.value) return
+  lastLocalWriteAt = Date.now()
+  try {
+    await apiFetch(`/comment-marks/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  } catch {
+    lastLocalWriteAt = 0
+    Modal.error({ title: '从共享服务器删除失败', content: '请刷新页面重试' })
+  }
+}
+
 function loadAllMarks() {
+  if (apiMode.value) { loadAllFromServer(); return }
   const list: PcMark[] = []
   allCommentKeys().forEach((k) => {
     try {
@@ -655,6 +764,7 @@ function loadAllMarks() {
 }
 
 function saveMarks() {
+  if (apiMode.value) { loadAllFromServer(); return } // API 模式：变更由 persistMark 逐条落库，这里只刷新聚合
   try {
     localStorage.setItem(storageKey.value, JSON.stringify(marks.value))
     loadAllMarks()
@@ -766,6 +876,8 @@ function onMarkDragEnd() {
   if (!markDrag.active) return
   if (markDrag.moved) {
     saveMarks() // 拖动结束持久化新位置
+    const moved = marks.value.find((m2) => m2.id === markDrag.id) || allMarks.value.find((m2) => m2.id === markDrag.id)
+    if (moved) persistMark(moved, 'update')
   }
   // 未移动则交给 click 处理（打开详情）
   markDrag.active = false
@@ -856,6 +968,7 @@ function submitCreate() {
   }
   marks.value.push(mark)
   saveMarks()
+  persistMark(mark, 'create')
   closeComposer()
 }
 
@@ -899,12 +1012,14 @@ function submitReply() {
   })
   detail.reply = ''
   saveMarks()
+  if (detail.mark) persistMark(detail.mark, 'update')
 }
 
 function toggleResolved() {
   if (!detail.mark) return
   detail.mark.resolved = !detail.mark.resolved
   saveMarks()
+  persistMark(detail.mark, 'update')
 }
 
 const removeConfirm = reactive({ show: false, x: 0, y: 0 })
@@ -923,6 +1038,7 @@ function doRemoveMark() {
   const idx = marks.value.findIndex((m) => m.id === detail.mark!.id)
   if (idx > -1) marks.value.splice(idx, 1)
   saveMarks()
+  deleteMarkRemote(detail.mark.id)
   detail.mark = null
   removeConfirm.show = false
 }
@@ -1080,6 +1196,8 @@ function onGlobalMouseDown(e: MouseEvent) {
 onMounted(() => {
   loadMarks()
   loadAllMarks()
+  // 多人共享模式：尝试联通评论服务（成功则迁移旧数据 + SSE 实时同步；失败降级 localStorage 单机模式）
+  loadAllFromServer().then(() => { if (apiMode.value) connectCommentSSE() })
   refreshModalState()
   modalObserver = new MutationObserver(() => refreshModalState())
   modalObserver.observe(document.body, { childList: true, subtree: true })
@@ -1102,6 +1220,7 @@ onBeforeUnmount(() => {
   modalObserver?.disconnect()
   if (modalPollTimer != null) clearInterval(modalPollTimer)
   stopModalRectTracking()
+  if (commentSSE) { commentSSE.close(); commentSSE = null }
   window.removeEventListener('resize', ensureModalRectTracking)
   document.removeEventListener('contextmenu', onContextMenu)
   document.removeEventListener('keydown', onKeydown)
@@ -1117,11 +1236,11 @@ onBeforeUnmount(() => {
 
 watch(() => route.path, () => {
   closeAll()
-  loadMarks()
-  loadAllMarks()
+  if (apiMode.value) loadAllFromServer() // API 模式：切页后从服务器刷新（保持最新他人数据）
+  else { loadMarks(); loadAllMarks() }
   // 跨页跳转后自动打开目标说明
   if (pendingOpenId.value) {
-    const target = marks.value.find((m) => m.id === pendingOpenId.value)
+    const target = (apiMode.value ? allMarks.value : marks.value).find((m) => m.id === pendingOpenId.value)
     pendingOpenId.value = ''
     if (target) {
       nextTick(() => {

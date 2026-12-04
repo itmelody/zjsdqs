@@ -1,0 +1,13 @@
+{
+  "name": "dqs-comment-server",
+  "version": "1.0.0",
+  "description": "道桥隧监管系统 页面评论共享服务（多人在线互看）",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

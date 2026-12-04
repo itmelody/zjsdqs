@@ -1,0 +1,125 @@
+[
+  {
+    "id": "mx7ktyptbhaks",
+    "x": 1490,
+    "y": 201,
+    "resolved": false,
+    "createdAt": 1796303680769,
+    "pagePath": "/bridge-info",
+    "pageTitle": "桥梁信息",
+    "comments": [
+      {
+        "id": "mx7ktypt9qgwt",
+        "author": "YanBilian",
+        "time": 1796303680769,
+        "text": "这里要斤斤计较",
+        "images": [],
+        "files": []
+      }
+    ],
+    "updatedAt": 1796345022446
+  },
+  {
+    "id": "mx7hz8m652ir9",
+    "x": 760,
+    "y": 271,
+    "resolved": false,
+    "createdAt": 1796298888030,
+    "comments": [
+      {
+        "id": "mx7hz8m6ty7fr",
+        "author": "YanBilian",
+        "time": 1796298888030,
+        "text": "这是测试评论",
+        "images": [],
+        "files": []
+      }
+    ],
+    "pagePath": "/road-info",
+    "pageTitle": "道路信息",
+    "updatedAt": 1796345022451
+  },
+  {
+    "id": "mx7lepst7b179",
+    "x": 1221,
+    "y": 248,
+    "resolved": false,
+    "createdAt": 1796304648990,
+    "pagePath": "/road-info",
+    "pageTitle": "道路信息",
+    "comments": [
+      {
+        "id": "mx7lepsu72ujx",
+        "author": "YanBilian",
+        "time": 1796304648990,
+        "text": "钉钉",
+        "images": [],
+        "files": []
+      }
+    ],
+    "updatedAt": 1796345022492
+  },
+  {
+    "id": "mx7m7ja01y2ek",
+    "x": 591,
+    "y": 397,
+    "resolved": false,
+    "createdAt": 1796305993560,
+    "pagePath": "/road-info",
+    "pageTitle": "道路信息",
+    "belongModal": "查看道路",
+    "comments": [
+      {
+        "id": "mx7m7ja0l64yy",
+        "author": "YanBilian",
+        "time": 1796305993560,
+        "text": "gn",
+        "images": [],
+        "files": []
+      }
+    ],
+    "updatedAt": 1796345022676
+  },
+  {
+    "id": "mx7nskse3xs0b",
+    "x": 269,
+    "y": 190,
+    "resolved": false,
+    "createdAt": 1796308654910,
+    "pagePath": "/road-info",
+    "pageTitle": "道路信息",
+    "belongModal": "查看道路",
+    "comments": [
+      {
+        "id": "mx7nsksew2eii",
+        "author": "YanBilian",
+        "time": 1796308654910,
+        "text": "在新疆一个",
+        "images": [],
+        "files": []
+      }
+    ],
+    "updatedAt": 1796345022682
+  },
+  {
+    "id": "mx7nssm56yupm",
+    "x": 507,
+    "y": 67,
+    "resolved": false,
+    "createdAt": 1796308665053,
+    "pagePath": "/road-info",
+    "pageTitle": "道路信息",
+    "belongModal": "查看道路",
+    "comments": [
+      {
+        "id": "mx7nssm5ttp8l",
+        "author": "YanBilian",
+        "time": 1796308665053,
+        "text": "哈哈",
+        "images": [],
+        "files": []
+      }
+    ],
+    "updatedAt": 1796345022700
+  }
+]
