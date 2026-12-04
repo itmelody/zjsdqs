@@ -2608,11 +2608,14 @@ onMounted(() => {
     }
   }
 
-  // 区域地质选项：与标签同一行，自然换行流式排布
+  // 区域地质选项：与标签同一行起步，4列对齐（长选项完整显示）
   .geo-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: start;
+    align-items: start;
+    gap: 4px 18px;
+    width: 100%;
 
     :deep(.ant-checkbox-wrapper) {
       margin-inline-start: 0;
