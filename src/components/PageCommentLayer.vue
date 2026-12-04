@@ -126,13 +126,30 @@
               <span v-if="editing.id === c.id" class="pc-comment-edited">编辑中</span>
               <span v-else-if="c.edited" class="pc-comment-edited">已编辑</span>
               <button v-if="editing.id !== c.id" class="pc-edit-btn" title="编辑这条评论" @click="startEdit(c)">✎</button>
+              <button v-if="editing.id !== c.id" class="pc-edit-btn del" :class="{ confirming: removeCommentConfirmId === c.id }" :title="removeCommentConfirmId === c.id ? '再次点击确认删除' : '删除这条评论'" @click="onRemoveCommentBtn(c)">{{ removeCommentConfirmId === c.id ? '确认删除' : '🗑' }}</button>
             </div>
             <!-- 编辑态 -->
             <div v-if="editing.id === c.id" class="pc-edit-box">
               <textarea v-model="editing.text" rows="3" placeholder="修改评论内容…" @keydown.esc.stop.prevent="cancelEdit" @keydown.enter.exact.prevent="saveEdit(c)"></textarea>
-              <div class="pc-edit-actions">
-                <button class="pc-edit-cancel" @click="cancelEdit">取消</button>
-                <button class="pc-edit-save" :disabled="!editing.text.trim()" @click="saveEdit(c)">保存</button>
+              <div v-if="editing.images.length || editing.files.length" class="pc-attach-preview">
+                <div v-for="(img, i) in editing.images" :key="'i' + i" class="pc-attach-item">
+                  <img :src="img" />
+                  <span class="pc-attach-del" @click="editing.images.splice(i, 1)">×</span>
+                </div>
+                <div v-for="(f, i) in editing.files" :key="'f' + i" class="pc-attach-item file">
+                  <span class="pc-file-chip">📄 {{ f.name }}</span>
+                  <span class="pc-attach-del" @click="editing.files.splice(i, 1)">×</span>
+                </div>
+              </div>
+              <div class="pc-edit-bar">
+                <div class="pc-create-tools small">
+                  <span class="pc-tool" title="添加图片" @click="pickAttachment('edit', 'image')">🖼️</span>
+                  <span class="pc-tool" title="添加文件" @click="pickAttachment('edit', 'file')">📎</span>
+                </div>
+                <div class="pc-edit-actions">
+                  <button class="pc-edit-cancel" @click="cancelEdit">取消</button>
+                  <button class="pc-edit-save" :disabled="!canSaveEdit" @click="saveEdit(c)">保存</button>
+                </div>
               </div>
             </div>
             <div v-else class="pc-comment-text">{{ c.text }}</div>
@@ -156,11 +173,27 @@
             @blur="replyFocused = false"
             @keydown.esc.stop.prevent="detail.mark = null"
           ></textarea>
-          <button class="pc-send small" :disabled="!detail.reply.trim()" @click="submitReply">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 19 V5" /><path d="M5 12 L12 5 L19 12" />
-            </svg>
-          </button>
+          <div v-if="detail.replyImages.length || detail.replyFiles.length" class="pc-attach-preview">
+            <div v-for="(img, i) in detail.replyImages" :key="'ri' + i" class="pc-attach-item">
+              <img :src="img" />
+              <span class="pc-attach-del" @click="detail.replyImages.splice(i, 1)">×</span>
+            </div>
+            <div v-for="(f, i) in detail.replyFiles" :key="'rf' + i" class="pc-attach-item file">
+              <span class="pc-file-chip">📄 {{ f.name }}</span>
+              <span class="pc-attach-del" @click="detail.replyFiles.splice(i, 1)">×</span>
+            </div>
+          </div>
+          <div class="pc-reply-bar">
+            <div class="pc-create-tools small">
+              <span class="pc-tool" title="添加图片" @click="pickAttachment('reply', 'image')">🖼️</span>
+              <span class="pc-tool" title="添加文件" @click="pickAttachment('reply', 'file')">📎</span>
+            </div>
+            <button class="pc-send small" :disabled="!canReply" @click="submitReply">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19 V5" /><path d="M5 12 L12 5 L19 12" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
       <div v-if="detail.mark.resolved" class="pc-resolved-bar">✓ 已解决</div>
@@ -255,6 +288,7 @@
                 <span v-if="editing.id === c.id" class="pc-comment-edited">编辑中</span>
                 <span v-else-if="c.edited" class="pc-comment-edited">已编辑</span>
                 <button v-if="editing.id !== c.id" class="pc-edit-btn" title="编辑这条评论" @click="startEdit(c)">✎</button>
+              <button v-if="editing.id !== c.id" class="pc-edit-btn del" :class="{ confirming: removeCommentConfirmId === c.id }" :title="removeCommentConfirmId === c.id ? '再次点击确认删除' : '删除这条评论'" @click="onRemoveCommentBtn(c)">{{ removeCommentConfirmId === c.id ? '确认删除' : '🗑' }}</button>
               </div>
               <!-- 编辑态 -->
               <div v-if="editing.id === c.id" class="pc-edit-box">
@@ -278,9 +312,25 @@
           <div class="pc-avatar">Y</div>
           <div class="pc-reply-box" :class="{ focused: replyFocused }">
             <textarea v-model="detail.reply" placeholder="回复…" rows="1" @focus="replyFocused = true" @blur="replyFocused = false" @keydown.esc.stop.prevent="detail.mark = null"></textarea>
-            <button class="pc-send small" :disabled="!detail.reply.trim()" @click="submitReply">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19 V5" /><path d="M5 12 L12 5 L19 12" /></svg>
-            </button>
+            <div v-if="detail.replyImages.length || detail.replyFiles.length" class="pc-attach-preview">
+              <div v-for="(img, i) in detail.replyImages" :key="'ri' + i" class="pc-attach-item">
+                <img :src="img" />
+                <span class="pc-attach-del" @click="detail.replyImages.splice(i, 1)">×</span>
+              </div>
+              <div v-for="(f, i) in detail.replyFiles" :key="'rf' + i" class="pc-attach-item file">
+                <span class="pc-file-chip">📄 {{ f.name }}</span>
+                <span class="pc-attach-del" @click="detail.replyFiles.splice(i, 1)">×</span>
+              </div>
+            </div>
+            <div class="pc-reply-bar">
+              <div class="pc-create-tools small">
+                <span class="pc-tool" title="添加图片" @click="pickAttachment('reply', 'image')">🖼️</span>
+                <span class="pc-tool" title="添加文件" @click="pickAttachment('reply', 'file')">📎</span>
+              </div>
+              <button class="pc-send small" :disabled="!canReply" @click="submitReply">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19 V5" /><path d="M5 12 L12 5 L19 12" /></svg>
+              </button>
+            </div>
           </div>
         </div>
         <div v-if="detail.mark.resolved" class="pc-resolved-bar">✓ 已解决</div>
@@ -481,6 +531,8 @@ const emojiList = ['😀', '😅', '👍', '👎', '🙏', '🎉', '❤️', '�
 const detail = reactive({
   mark: null as PcMark | null,
   reply: '',
+  replyImages: [] as string[],
+  replyFiles: [] as PcFile[],
 })
 const replyFocused = ref(false)
 const previewSrc = ref('')
@@ -948,9 +1000,15 @@ function onMarkClick(mark: PcMark) {
 
 // ---------- 右键新建 ----------
 function onContextMenu(e: MouseEvent) {
-  if (mode.value !== 'dev') return
+  if (mode.value !== 'dev') return // 演示模式：不接管，保留系统菜单
   const target = e.target as HTMLElement
-  if (target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], .pc-bubble, .pc-side, .pc-preview')) return  e.preventDefault()
+  // 输入控件/浮层上：不弹评论框，但也不显示系统菜单（避免误触）
+  if (target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], .pc-bubble, .pc-side, .pc-preview')) {
+    e.preventDefault()
+    return
+  }
+  // 其余位置：阻止系统右键菜单，弹出评论框
+  e.preventDefault()
   emojiOpen.value = false
   detail.mark = null
   detailOffset.x = 0
@@ -973,18 +1031,31 @@ function closeComposer() {
 }
 
 // ---------- 附件 ----------
-function pickImage() { imageInputRef.value?.click() }
-function pickFile() { fileInputRef.value?.click() }
+function pickImage() { pickAttachment('create', 'image') }
+function pickFile() { pickAttachment('create', 'file') }
+
+// 附件选择路由：新建气泡 / 编辑评论 / 回复 三处共用一组隐藏 input
+let attachTarget: 'create' | 'edit' | 'reply' = 'create'
+function pickAttachment(target: 'create' | 'edit' | 'reply', kind: 'image' | 'file') {
+  attachTarget = target
+  if (kind === 'image') imageInputRef.value?.click()
+  else fileInputRef.value?.click()
+}
 
 function onImagePicked(e: Event) {
   const files = (e.target as HTMLInputElement).files
   if (!files) return
   Array.from(files).forEach((f) => {
     if (f.size > 400 * 1024) {
-      if (!confirm(`图片「${f.name}」超过 400KB，可能超出本地存储容量，仍要添加吗？`)) return
+      if (!confirm(`图片「${f.name}」超过 400KB，可能较大，仍要添加吗？`)) return
     }
     const reader = new FileReader()
-    reader.onload = () => composer.images.push(String(reader.result))
+    reader.onload = () => {
+      const url = String(reader.result)
+      if (attachTarget === 'edit') editing.images.push(url)
+      else if (attachTarget === 'reply') detail.replyImages.push(url)
+      else composer.images.push(url)
+    }
     reader.readAsDataURL(f)
   })
   ;(e.target as HTMLInputElement).value = ''
@@ -1000,7 +1071,12 @@ function onFilePicked(e: Event) {
     }
     // 与图片一致：base64 内嵌持久化（blob: URL 刷新即失效，不可用）
     const reader = new FileReader()
-    reader.onload = () => composer.files.push({ name: f.name, size: f.size, type: f.type || 'application/octet-stream', blob: String(reader.result) })
+    reader.onload = () => {
+      const item = { name: f.name, size: f.size, type: f.type || 'application/octet-stream', blob: String(reader.result) }
+      if (attachTarget === 'edit') editing.files.push(item)
+      else if (attachTarget === 'reply') detail.replyFiles.push(item)
+      else composer.files.push(item)
+    }
     reader.readAsDataURL(f)
   })
   ;(e.target as HTMLInputElement).value = ''
@@ -1054,6 +1130,9 @@ function openDetail(mark: PcMark) {
   detailOffset.y = 0
   detail.mark = mark
   detail.reply = ''
+  detail.replyImages = []
+  detail.replyFiles = []
+  cancelEdit()
   ensureModalRectTracking() // 详情打开时确保矩形已同步（避免动画期旧值）
 }
 
@@ -1063,30 +1142,39 @@ function closeAll() {
   emojiOpen.value = false
   filterMenuOpen.value = false
   removeConfirm.show = false
+  removeCommentConfirmId.value = ''
+  cancelEdit()
 }
 
+const canReply = computed(() => !!(detail.reply.trim() || detail.replyImages.length || detail.replyFiles.length))
+
 function submitReply() {
-  if (!detail.mark || !detail.reply.trim()) return
+  if (!detail.mark || !canReply.value) return
   detail.mark.comments.push({
     id: uid(),
     author: AUTHOR,
     time: Date.now(),
     text: detail.reply.trim(),
-    images: [],
-    files: [],
+    images: [...detail.replyImages],
+    files: detail.replyFiles.map((f) => ({ ...f })),
   })
   detail.reply = ''
+  detail.replyImages = []
+  detail.replyFiles = []
   saveMarks()
   if (detail.mark) persistMark(detail.mark, 'update')
 }
 
 // ---------- 评论编辑 ----------
-const editing = reactive({ id: '', text: '', restore: '' })
+const editing = reactive({ id: '', text: '', restore: '', images: [] as string[], files: [] as PcFile[] })
+const canSaveEdit = computed(() => !!(editing.text.trim() || editing.images.length || editing.files.length))
 
 function startEdit(c: PcComment) {
   editing.id = c.id
   editing.text = c.text
   editing.restore = c.text
+  editing.images = [...(c.images || [])]
+  editing.files = (c.files || []).map((f) => ({ ...f }))
   nextTick(() => {
     const boxes = document.querySelectorAll('.pc-edit-box textarea')
     const box = boxes[boxes.length - 1] as HTMLTextAreaElement | undefined // 弹窗版/页面版取当前可见的最后者
@@ -1098,14 +1186,46 @@ function cancelEdit() {
   editing.id = ''
   editing.text = ''
   editing.restore = ''
+  editing.images = []
+  editing.files = []
 }
 
 function saveEdit(c: PcComment) {
-  const t = editing.text.trim()
-  if (!t || !detail.mark) return
-  c.text = t
+  if (!detail.mark || !canSaveEdit.value) return
+  c.text = editing.text.trim()
+  c.images = [...editing.images]
+  c.files = editing.files.map((f) => ({ ...f }))
   c.edited = true
   cancelEdit()
+  saveMarks()
+  persistMark(detail.mark, 'update')
+}
+
+// ---------- 单条评论删除（行内二次确认；全部删光后连锚点一起删除） ----------
+const removeCommentConfirmId = ref('')
+let removeCommentConfirmTimer: number | undefined
+
+function onRemoveCommentBtn(c: PcComment) {
+  if (removeCommentConfirmId.value === c.id) {
+    doRemoveComment(c)
+    return
+  }
+  removeCommentConfirmId.value = c.id
+  window.clearTimeout(removeCommentConfirmTimer)
+  removeCommentConfirmTimer = window.setTimeout(() => { removeCommentConfirmId.value = '' }, 3000)
+}
+
+function doRemoveComment(c: PcComment) {
+  if (!detail.mark) return
+  const idx = detail.mark.comments.findIndex((x) => x.id === c.id)
+  if (idx > -1) detail.mark.comments.splice(idx, 1)
+  removeCommentConfirmId.value = ''
+  window.clearTimeout(removeCommentConfirmTimer)
+  if (!detail.mark.comments.length) {
+    // 评论已全部删除：锚点无内容，随整组删除
+    doRemoveMark()
+    return
+  }
   saveMarks()
   persistMark(detail.mark, 'update')
 }
@@ -1583,6 +1703,12 @@ watch(() => route.path, () => {
   gap: 2px;
   position: relative;
 
+  &.small .pc-tool {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+
   .pc-tool {
     width: 30px;
     height: 30px;
@@ -1806,6 +1932,16 @@ watch(() => route.path, () => {
           line-height: 1;
 
           &:hover { color: #2A64FF; }
+
+          &.del:hover { color: #ff4d4f; }
+
+          &.del.confirming {
+            color: #fff;
+            background: #ff4d4f;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-size: 10.5px;
+          }
         }
       }
 
@@ -1828,11 +1964,17 @@ watch(() => route.path, () => {
           &:focus { border-color: #2A64FF; }
         }
 
+        .pc-edit-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-top: 4px;
+        }
+
         .pc-edit-actions {
           display: flex;
-          justify-content: flex-end;
           gap: 8px;
-          margin-top: 6px;
 
           button {
             font-size: 12px;
@@ -1925,8 +2067,8 @@ watch(() => route.path, () => {
     .pc-reply-box {
       flex: 1;
       display: flex;
-      align-items: flex-end;
-      gap: 6px;
+      flex-direction: column;
+      gap: 4px;
       background: rgba(0, 0, 0, 0.04);
       border: 1.5px solid transparent;
       border-radius: 10px;
@@ -1938,7 +2080,7 @@ watch(() => route.path, () => {
       }
 
       textarea {
-        flex: 1;
+        width: 100%;
         border: none;
         outline: none;
         background: transparent;
@@ -1952,6 +2094,14 @@ watch(() => route.path, () => {
         &::placeholder {
           color: rgba(0, 0, 0, 0.3);
         }
+      }
+
+      .pc-attach-preview { padding: 2px 0 0; }
+
+      .pc-reply-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
       }
     }
   }
