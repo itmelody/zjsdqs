@@ -371,6 +371,12 @@
               <span>{{ opt.label }}</span>
               <span v-if="opt.count != null" class="pc-filter-count">{{ opt.count }}</span>
             </button>
+            <div class="pc-filter-divider"></div>
+            <button class="pc-filter-opt" :class="{ on: onlyCurrentPage }" @click="onlyCurrentPage = !onlyCurrentPage">
+              <span class="pc-filter-check">{{ onlyCurrentPage ? '✓' : '' }}</span>
+              <span>仅显示当前页面</span>
+              <span class="pc-filter-count">{{ currentPageCount }}</span>
+            </button>
           </div>
         </div>
         <div class="pc-side-list">
@@ -547,6 +553,7 @@ const previewSrc = ref('')
 // 右侧列表（位置可拖动）
 const sideCollapsed = ref(false)
 const listFilter = ref<'all' | 'unresolved' | 'resolved' | 'none'>('unresolved') // 默认只看未完成（待办优先）；none=全部隐藏（演示场景）
+const onlyCurrentPage = ref(false) // 仅显示当前页面（与四个状态选项叠加，非互斥）
 const filterMenuOpen = ref(false)
 
 // 侧栏自由定位（初始右上；拖动切换按钮改变）
@@ -608,14 +615,23 @@ function onSideToggleClick() {
   })
 }
 
-const filterOptions = computed(() => [
-  { value: 'all' as const, label: '显示全部', count: allMarks.value.length as number | null },
-  { value: 'unresolved' as const, label: '仅未完成', count: allMarks.value.filter((m) => !m.resolved).length as number | null },
-  { value: 'resolved' as const, label: '仅已完成', count: allMarks.value.filter((m) => m.resolved).length as number | null },
-  { value: 'none' as const, label: '全部不显示', count: null as number | null },
-])
+const filterOptions = computed(() => {
+  const scope = onlyCurrentPage.value ? allMarks.value.filter((m) => m.pagePath === route.path) : allMarks.value
+  return [
+    { value: 'all' as const, label: '显示全部', count: scope.length as number | null },
+    { value: 'unresolved' as const, label: '仅未完成', count: scope.filter((m) => !m.resolved).length as number | null },
+    { value: 'resolved' as const, label: '仅已完成', count: scope.filter((m) => m.resolved).length as number | null },
+    { value: 'none' as const, label: '全部不显示', count: null as number | null },
+  ]
+})
 
-const filterLabel = computed(() => filterOptions.value.find((o) => o.value === listFilter.value)?.label || '仅未完成')
+// 当前页面说明数（供“仅显示当前页面”展示）
+const currentPageCount = computed(() => allMarks.value.filter((m) => m.pagePath === route.path).length)
+
+const filterLabel = computed(() => {
+  const base = filterOptions.value.find((o) => o.value === listFilter.value)?.label || '仅未完成'
+  return onlyCurrentPage.value ? base + ' · 本页' : base
+})
 
 function applyFilter(v: 'all' | 'unresolved' | 'resolved' | 'none') {
   listFilter.value = v
@@ -1331,6 +1347,8 @@ const filteredMarks = computed(() => {
   // 固定按创建时间倒序，不随当前页/点击变化重排
   let sorted = [...allMarks.value]
   sorted.sort((a, b) => b.createdAt - a.createdAt)
+  // “仅显示当前页面”叠加筛选（复选，与状态选项非互斥）
+  if (onlyCurrentPage.value) sorted = sorted.filter((m) => m.pagePath === route.path)
   if (listFilter.value === 'unresolved') return sorted.filter((m) => !m.resolved)
   if (listFilter.value === 'resolved') return sorted.filter((m) => m.resolved)
   return sorted
@@ -2228,6 +2246,12 @@ watch(() => route.path, () => {
       border-radius: 10px;
       padding: 5px;
       box-shadow: 0 8px 26px rgba(0, 0, 0, 0.3);
+
+      .pc-filter-divider {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.12);
+        margin: 4px 6px;
+      }
 
       .pc-filter-opt {
         display: flex;
