@@ -685,7 +685,7 @@
             <div class="survey-form">
               <!-- 1. 道路设施信息 -->
               <div class="survey-section-title">1. 道路设施信息</div>
-              <div class="survey-card tint-blue">
+              <div class="survey-card">
                 <div class="survey-grid">
                   <div class="survey-cell wide">
                     <span class="survey-label grey">位置行政区划</span>
@@ -832,7 +832,7 @@
 
               <!-- 2. 道路基本信息及安全信息 -->
               <div class="survey-section-title">2. 道路基本信息及安全信息</div>
-              <div class="survey-card tint-green">
+              <div class="survey-card">
                 <div class="survey-grid">
                   <div class="survey-cell">
                     <span class="survey-label grey">道路名称</span>
@@ -1076,10 +1076,6 @@
                   <a-input v-model:value="surveyForm.surveyor" placeholder="请输入调查人" style="width: 180px" />
                 </a-form-item>
               </a-form>
-              <div class="survey-legend">
-                <span class="legend-item"><span class="legend-chip chip-blue"></span>软件自动生成</span>
-                <span class="legend-item"><span class="legend-chip chip-green"></span>内业填报</span>
-              </div>
             </div>
           </a-tab-pane>
 
@@ -2377,47 +2373,6 @@ onMounted(() => {
     border: 1px solid #e5e7eb;
     border-radius: 6px;
     overflow: hidden;
-  }
-
-  // 分区底纹（对齐普查登记表图例）：浅蓝=软件自动生成，浅绿=内业填报
-  .survey-card.tint-blue .survey-cell {
-    background: #e9f3fd;
-  }
-
-  .survey-card.tint-green .survey-cell {
-    background: #eef7e9;
-  }
-
-  // 图例（表单底部右侧，同普查登记表）
-  .survey-legend {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 18px;
-    margin-top: 10px;
-    font-size: 13px;
-    color: rgba(0, 0, 0, 0.65);
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .legend-chip {
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-    }
-
-    .chip-blue {
-      background: #e9f3fd;
-    }
-
-    .chip-green {
-      background: #eef7e9;
-    }
   }
 
   // 位置行政区划三级展示（软件自动生成）
