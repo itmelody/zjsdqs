@@ -685,17 +685,30 @@
             <div class="survey-form">
               <!-- 1. 道路设施信息 -->
               <div class="survey-section-title">1. 道路设施信息</div>
-              <div class="survey-card">
+              <div class="survey-card tint-blue">
                 <div class="survey-grid">
-                  <div class="survey-cell">
+                  <div class="survey-cell wide">
                     <span class="survey-label grey">位置行政区划</span>
-                    <a-select v-model:value="addForm.region" placeholder="请选择归属地区" class="survey-ctrl" disabled>
-                      <a-select-option v-for="item in regionOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
-                    </a-select>
+                    <div class="survey-ctrl admin-ctrl">
+                      <span class="admin-item">
+                        <span class="admin-level">省（直辖市）</span>
+                        <span class="admin-value">浙江省</span>
+                      </span>
+                      <span class="admin-item">
+                        <span class="admin-level">市（县、区）</span>
+                        <a-select v-model:value="addForm.region" placeholder="归属地区" style="width: 240px" disabled>
+                          <a-select-option v-for="item in regionOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                        </a-select>
+                      </span>
+                      <span class="admin-item">
+                        <span class="admin-level">街道（镇）</span>
+                        <span class="admin-value">—</span>
+                      </span>
+                    </div>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">分段数量</span>
-                    <a-input-number v-model:value="surveyForm.segmentCount" :min="0" class="survey-ctrl" :disabled="isViewMode" />
+                    <span class="survey-label grey">分段数量</span>
+                    <a-input-number :value="segmentCountAuto" class="survey-ctrl" disabled placeholder="—" />
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label grey">道路总长</span>
@@ -765,7 +778,7 @@
                     </div>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">&gt;6m高档墙情况/处</span>
+                    <span class="survey-label">&gt;6m高挡墙情况/处</span>
                     <div class="survey-ctrl">
                       <a-radio-group v-model:value="surveyForm.highWallHas" class="inline-group" :disabled="isViewMode">
                         <a-radio :value="false">无</a-radio>
@@ -775,6 +788,13 @@
                           <span class="survey-unit">处</span>
                         </template>
                       </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">现阶段项目场地抗震设防烈度</span>
+                    <div class="survey-ctrl">
+                      <a-input-number v-model:value="surveyForm.currentSeismicIntensity" :min="0" :max="12" style="width: 72px" :disabled="isViewMode" />
+                      <span class="survey-unit">度</span>
                     </div>
                   </div>
                   <div class="survey-cell wide">
@@ -807,19 +827,12 @@
                       </a-radio-group>
                     </div>
                   </div>
-                  <div class="survey-cell wide">
-                    <span class="survey-label">现阶段项目场地抗震设防烈度</span>
-                    <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.currentSeismicIntensity" :min="0" :max="12" style="width: 72px" :disabled="isViewMode" />
-                      <span class="survey-unit">度</span>
-                    </div>
-                  </div>
                 </div>
               </div>
 
               <!-- 2. 道路基本信息及安全信息 -->
               <div class="survey-section-title">2. 道路基本信息及安全信息</div>
-              <div class="survey-card">
+              <div class="survey-card tint-green">
                 <div class="survey-grid">
                   <div class="survey-cell">
                     <span class="survey-label grey">道路名称</span>
@@ -938,32 +951,6 @@
                       <span v-else class="survey-unit">请先选择路幅形式</span>
                     </div>
                   </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">最窄非机动车道宽度</span>
-                    <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.minNonMotorLaneWidth" :min="0" style="width: 120px" :disabled="isViewMode">
-                        <template #addonAfter>m</template>
-                      </a-input-number>
-                    </div>
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">最窄人行道宽度</span>
-                    <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.minSidewalkWidth" :min="0" style="width: 120px" :disabled="isViewMode">
-                        <template #addonAfter>m</template>
-                      </a-input-number>
-                    </div>
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">红线宽度（米）</span>
-                    <div class="survey-ctrl">
-                      <span class="survey-inline">
-                        <a-input-number v-model:value="surveyForm.redLineFrom" :min="0" style="width: 84px" :disabled="isViewMode" />
-                        <span class="survey-unit">至</span>
-                        <a-input-number v-model:value="surveyForm.redLineTo" :min="0" style="width: 84px" :disabled="isViewMode" />
-                      </span>
-                    </div>
-                  </div>
                   <div class="survey-cell wide">
                     <span class="survey-label">最窄机动车道宽度（m）</span>
                     <div class="survey-ctrl">
@@ -993,6 +980,32 @@
                           <a-select-option v-for="n in 8" :key="n" :value="n">{{ n }}</a-select-option>
                         </a-select>
                         <span class="survey-unit">车道</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">最窄非机动车道宽度</span>
+                    <div class="survey-ctrl">
+                      <a-input-number v-model:value="surveyForm.minNonMotorLaneWidth" :min="0" style="width: 120px" :disabled="isViewMode">
+                        <template #addonAfter>m</template>
+                      </a-input-number>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">最窄人行道宽度</span>
+                    <div class="survey-ctrl">
+                      <a-input-number v-model:value="surveyForm.minSidewalkWidth" :min="0" style="width: 120px" :disabled="isViewMode">
+                        <template #addonAfter>m</template>
+                      </a-input-number>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">红线宽度（米）</span>
+                    <div class="survey-ctrl">
+                      <span class="survey-inline">
+                        <a-input-number v-model:value="surveyForm.redLineFrom" :min="0" style="width: 84px" :disabled="isViewMode" />
+                        <span class="survey-unit">至</span>
+                        <a-input-number v-model:value="surveyForm.redLineTo" :min="0" style="width: 84px" :disabled="isViewMode" />
                       </span>
                     </div>
                   </div>
@@ -1063,6 +1076,10 @@
                   <a-input v-model:value="surveyForm.surveyor" placeholder="请输入调查人" style="width: 180px" />
                 </a-form-item>
               </a-form>
+              <div class="survey-legend">
+                <span class="legend-item"><span class="legend-chip chip-blue"></span>软件自动生成</span>
+                <span class="legend-item"><span class="legend-chip chip-green"></span>内业填报</span>
+              </div>
             </div>
           </a-tab-pane>
 
@@ -1541,14 +1558,18 @@ const openYear = computed({
   set: (v) => { addForm.buildTime = v ? `${v}-01-01` : undefined },
 })
 
-// 分段列表操作（增删分段时同步分段数量）
+// 分段数量：软件自动生成分段列表长度（未分段时无值）
+const segmentCountAuto = computed(() => (surveyForm.isSegmented ? surveyForm.segments.length : undefined))
+watch(segmentCountAuto, (v) => {
+  surveyForm.segmentCount = v
+})
+
+// 分段列表操作
 function addSegment() {
   surveyForm.segments.push({ start: '', end: '' })
-  surveyForm.segmentCount = surveyForm.segments.length
 }
 function removeSegment(idx: number) {
   surveyForm.segments.splice(idx, 1)
-  surveyForm.segmentCount = surveyForm.segments.length
 }
 
 // 重置普查表单
@@ -1625,8 +1646,9 @@ function fillSurveyForm(record: RoadItem) {
   surveyForm.lastRepairYear = d.lastRepairYear
 }
 
-// 导出普查表单数据（提交时使用）
+// 导出普查表单数据（提交时使用；分段数量按分段列表自动生成）
 function surveyDataPayload() {
+  surveyForm.segmentCount = surveyForm.isSegmented ? surveyForm.segments.length : undefined
   return JSON.parse(JSON.stringify(toRaw(surveyForm)))
 }
 
@@ -2355,6 +2377,67 @@ onMounted(() => {
     border: 1px solid #e5e7eb;
     border-radius: 6px;
     overflow: hidden;
+  }
+
+  // 分区底纹（对齐普查登记表图例）：浅蓝=软件自动生成，浅绿=内业填报
+  .survey-card.tint-blue .survey-cell {
+    background: #e9f3fd;
+  }
+
+  .survey-card.tint-green .survey-cell {
+    background: #eef7e9;
+  }
+
+  // 图例（表单底部右侧，同普查登记表）
+  .survey-legend {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 18px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.65);
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-chip {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .chip-blue {
+      background: #e9f3fd;
+    }
+
+    .chip-green {
+      background: #eef7e9;
+    }
+  }
+
+  // 位置行政区划三级展示（软件自动生成）
+  .admin-ctrl {
+    .admin-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .admin-level {
+      font-size: 12px;
+      color: rgba(0, 0, 0, 0.45);
+    }
+
+    .admin-value {
+      font-size: 14px;
+      color: rgba(0, 0, 0, 0.65);
+    }
   }
 
   .survey-grid {
