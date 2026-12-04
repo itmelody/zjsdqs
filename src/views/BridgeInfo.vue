@@ -1526,8 +1526,9 @@
                   <div class="survey-cell">
                     <span class="survey-label">斜度</span>
                     <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.skewAngle" :min="0" :max="180" style="width: 84px" :disabled="isView" />
-                      <span class="survey-unit">度</span>
+                      <a-input-number v-model:value="surveyForm.skewAngle" :min="0" :max="180" style="width: 98px" :disabled="isView">
+                        <template #addonAfter>度</template>
+                      </a-input-number>
                     </div>
                   </div>
                   <div class="survey-cell">
@@ -1549,8 +1550,9 @@
                   <div class="survey-cell">
                     <span class="survey-label">工程投资（万元）</span>
                     <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.investment" :min="0" style="width: 120px" :disabled="isView" />
-                      <span class="survey-unit">万元</span>
+                      <a-input-number v-model:value="surveyForm.investment" :min="0" style="width: 140px" :disabled="isView">
+                        <template #addonAfter>万元</template>
+                      </a-input-number>
                     </div>
                   </div>
                   <div class="survey-cell">
@@ -1621,15 +1623,17 @@
                     <div class="pair-item">
                       <span class="survey-label grey">桥梁总长（m）</span>
                       <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.bridgeTotalLength ? Number(bridgeCardForm.bridgeTotalLength) : undefined" style="width: 110px" disabled />
-                        <span class="survey-unit">m</span>
+                        <a-input-number :value="bridgeCardForm.bridgeTotalLength ? Number(bridgeCardForm.bridgeTotalLength) : undefined" style="width: 124px" disabled>
+                          <template #addonAfter>m</template>
+                        </a-input-number>
                       </div>
                     </div>
                     <div class="pair-item">
                       <span class="survey-label grey">桥梁总宽（m）</span>
                       <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.bridgeTotalWidth ? Number(bridgeCardForm.bridgeTotalWidth) : undefined" style="width: 110px" disabled />
-                        <span class="survey-unit">m</span>
+                        <a-input-number :value="bridgeCardForm.bridgeTotalWidth ? Number(bridgeCardForm.bridgeTotalWidth) : undefined" style="width: 124px" disabled>
+                          <template #addonAfter>m</template>
+                        </a-input-number>
                       </div>
                     </div>
                   </div>
@@ -1637,15 +1641,17 @@
                     <div class="pair-item">
                       <span class="survey-label grey">桥面净宽（m）</span>
                       <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.carriagewayWidth ? Number(bridgeCardForm.carriagewayWidth) : undefined" style="width: 110px" disabled />
-                        <span class="survey-unit">m</span>
+                        <a-input-number :value="bridgeCardForm.carriagewayWidth ? Number(bridgeCardForm.carriagewayWidth) : undefined" style="width: 124px" disabled>
+                          <template #addonAfter>m</template>
+                        </a-input-number>
                       </div>
                     </div>
                     <div class="pair-item">
                       <span class="survey-label grey">桥梁面积（m²）</span>
                       <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.deckArea ? Number(bridgeCardForm.deckArea) : undefined" style="width: 110px" disabled />
-                        <span class="survey-unit">m²</span>
+                        <a-input-number :value="bridgeCardForm.deckArea ? Number(bridgeCardForm.deckArea) : undefined" style="width: 124px" disabled>
+                          <template #addonAfter>m²</template>
+                        </a-input-number>
                       </div>
                     </div>
                   </div>

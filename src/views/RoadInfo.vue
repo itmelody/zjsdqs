@@ -719,8 +719,9 @@
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
                         <template v-if="surveyForm.interchangeHas">
-                          <a-input-number v-model:value="surveyForm.interchangeCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                          <span class="survey-unit">处</span>
+                          <a-input-number v-model:value="surveyForm.interchangeCount" :min="0" style="width: 76px" :disabled="isViewMode">
+                            <template #addonAfter>处</template>
+                          </a-input-number>
                         </template>
                       </a-radio-group>
                     </div>
@@ -732,8 +733,9 @@
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
                         <template v-if="surveyForm.intersectionHas">
-                          <a-input-number v-model:value="surveyForm.intersectionCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                          <span class="survey-unit">处</span>
+                          <a-input-number v-model:value="surveyForm.intersectionCount" :min="0" style="width: 76px" :disabled="isViewMode">
+                            <template #addonAfter>处</template>
+                          </a-input-number>
                         </template>
                       </a-radio-group>
                     </div>
@@ -745,8 +747,9 @@
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
                         <template v-if="surveyForm.highFillHas">
-                          <a-input-number v-model:value="surveyForm.highFillCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                          <span class="survey-unit">处</span>
+                          <a-input-number v-model:value="surveyForm.highFillCount" :min="0" style="width: 76px" :disabled="isViewMode">
+                            <template #addonAfter>处</template>
+                          </a-input-number>
                         </template>
                       </a-radio-group>
                     </div>
@@ -758,8 +761,9 @@
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
                         <template v-if="surveyForm.highCutHas">
-                          <a-input-number v-model:value="surveyForm.highCutCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                          <span class="survey-unit">处</span>
+                          <a-input-number v-model:value="surveyForm.highCutCount" :min="0" style="width: 76px" :disabled="isViewMode">
+                            <template #addonAfter>处</template>
+                          </a-input-number>
                         </template>
                       </a-radio-group>
                     </div>
@@ -771,8 +775,9 @@
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
                         <template v-if="surveyForm.highWallHas">
-                          <a-input-number v-model:value="surveyForm.highWallCount" :min="0" style="width: 56px" :disabled="isViewMode" />
-                          <span class="survey-unit">处</span>
+                          <a-input-number v-model:value="surveyForm.highWallCount" :min="0" style="width: 76px" :disabled="isViewMode">
+                            <template #addonAfter>处</template>
+                          </a-input-number>
                         </template>
                       </a-radio-group>
                     </div>
@@ -784,10 +789,13 @@
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
                         <template v-if="surveyForm.alongBridgeHas">
-                          <a-input-number v-model:value="surveyForm.alongBridgeCount" :min="0" style="width: 76px" :disabled="isViewMode" />
-                          <span class="survey-unit">处&nbsp;&nbsp;合计</span>
-                          <a-input-number v-model:value="surveyForm.alongBridgeLength" :min="0" style="width: 110px" :disabled="isViewMode" />
-                          <span class="survey-unit">米</span>
+                          <a-input-number v-model:value="surveyForm.alongBridgeCount" :min="0" style="width: 90px" :disabled="isViewMode">
+                            <template #addonAfter>处</template>
+                          </a-input-number>
+                          <span class="survey-unit">合计</span>
+                          <a-input-number v-model:value="surveyForm.alongBridgeLength" :min="0" style="width: 124px" :disabled="isViewMode">
+                            <template #addonAfter>米</template>
+                          </a-input-number>
                         </template>
                       </a-radio-group>
                     </div>
@@ -799,10 +807,13 @@
                         <a-radio :value="false">无</a-radio>
                         <a-radio :value="true">有</a-radio>
                         <template v-if="surveyForm.alongTunnelHas">
-                          <a-input-number v-model:value="surveyForm.alongTunnelCount" :min="0" style="width: 76px" :disabled="isViewMode" />
-                          <span class="survey-unit">处&nbsp;&nbsp;合计</span>
-                          <a-input-number v-model:value="surveyForm.alongTunnelLength" :min="0" style="width: 110px" :disabled="isViewMode" />
-                          <span class="survey-unit">米</span>
+                          <a-input-number v-model:value="surveyForm.alongTunnelCount" :min="0" style="width: 90px" :disabled="isViewMode">
+                            <template #addonAfter>处</template>
+                          </a-input-number>
+                          <span class="survey-unit">合计</span>
+                          <a-input-number v-model:value="surveyForm.alongTunnelLength" :min="0" style="width: 124px" :disabled="isViewMode">
+                            <template #addonAfter>米</template>
+                          </a-input-number>
                         </template>
                       </a-radio-group>
                     </div>
@@ -810,8 +821,9 @@
                   <div class="survey-cell wide">
                     <span class="survey-label">现阶段项目场地抗震设防烈度</span>
                     <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.currentSeismicIntensity" :min="0" :max="12" style="width: 72px" :disabled="isViewMode" />
-                      <span class="survey-unit">度</span>
+                      <a-input-number v-model:value="surveyForm.currentSeismicIntensity" :min="0" :max="12" style="width: 90px" :disabled="isViewMode">
+                        <template #addonAfter>度</template>
+                      </a-input-number>
                     </div>
                   </div>
                 </div>
@@ -866,8 +878,9 @@
                     <div class="pair-item">
                       <span class="survey-label">工程投资（万元）</span>
                       <div class="survey-ctrl">
-                        <a-input-number v-model:value="surveyForm.surveyInvestment" :min="0" style="width: 120px" :disabled="isViewMode" />
-                        <span class="survey-unit">万元</span>
+                        <a-input-number v-model:value="surveyForm.surveyInvestment" :min="0" style="width: 140px" :disabled="isViewMode">
+                          <template #addonAfter>万元</template>
+                        </a-input-number>
                       </div>
                     </div>
                     <div class="pair-item">
@@ -899,10 +912,9 @@
                     <div class="pair-item">
                       <span class="survey-label grey">通车日期</span>
                       <div class="survey-ctrl">
-                        <span class="survey-inline">
-                          <a-date-picker v-model:value="openYear" picker="year" value-format="YYYY" placeholder="请选择年份" style="width: 126px" disabled />
-                          <span class="survey-unit">年</span>
-                        </span>
+                        <a-date-picker v-model:value="openYear" picker="year" value-format="YYYY" placeholder="请选择年份" style="width: 150px" disabled>
+                          <template #suffixIcon><span class="survey-unit" style="margin-right: 18px">年</span></template>
+                        </a-date-picker>
                       </div>
                     </div>
                   </div>
@@ -925,16 +937,18 @@
                     <div class="pair-item">
                       <span class="survey-label">路面宽度</span>
                       <div class="survey-ctrl">
-                        <span v-if="surveyForm.roadWidthType === '一幅路' || surveyForm.roadWidthType === '三幅路'" class="survey-inline">
-                          <a-input-number v-model:value="surveyForm.roadWidthTotal" :min="0" style="width: 100px" :disabled="isViewMode" />
-                          <span class="survey-unit">m</span>
-                        </span>
-                        <span v-else-if="surveyForm.roadWidthType === '两幅路' || surveyForm.roadWidthType === '四幅路'" class="survey-inline">
+                        <a-input-number v-if="surveyForm.roadWidthType === '一幅路' || surveyForm.roadWidthType === '三幅路'" v-model:value="surveyForm.roadWidthTotal" :min="0" style="width: 118px" :disabled="isViewMode">
+                          <template #addonAfter>m</template>
+                        </a-input-number>
+                        <span v-else-if="surveyForm.roadWidthType === '两幅路' || surveyForm.roadWidthType === '四幅路'">
                           <span class="survey-unit">左侧</span>
-                          <a-input-number v-model:value="surveyForm.roadWidthLeft" :min="0" style="width: 88px" :disabled="isViewMode" />
-                          <span class="survey-unit">m&nbsp;&nbsp;&nbsp;&nbsp;右侧</span>
-                          <a-input-number v-model:value="surveyForm.roadWidthRight" :min="0" style="width: 88px" :disabled="isViewMode" />
-                          <span class="survey-unit">m</span>
+                          <a-input-number v-model:value="surveyForm.roadWidthLeft" :min="0" style="width: 106px" :disabled="isViewMode">
+                            <template #addonAfter>m</template>
+                          </a-input-number>
+                          <span class="survey-unit">右侧</span>
+                          <a-input-number v-model:value="surveyForm.roadWidthRight" :min="0" style="width: 106px" :disabled="isViewMode">
+                            <template #addonAfter>m</template>
+                          </a-input-number>
                         </span>
                         <span v-else class="survey-unit">请先选择路幅形式</span>
                       </div>
@@ -959,11 +973,12 @@
                               v-model:value="surveyForm.minMotorLaneWidthDesc"
                               :min="0"
                               :precision="2"
-                              style="width: 72px; margin-left: 4px"
+                              style="width: 96px; margin-left: 4px"
                               :disabled="isViewMode"
                               @click.stop
-                            />
-                            <span v-if="surveyForm.minMotorLaneExotic === '机非混行'" class="survey-unit">m</span>
+                            >
+                              <template #addonAfter>m</template>
+                            </a-input-number>
                           </a-radio>
                           <a-radio value="其他">
                             其他
@@ -972,11 +987,12 @@
                               v-model:value="surveyForm.minMotorLaneWidthDesc"
                               :min="0"
                               :precision="2"
-                              style="width: 72px; margin-left: 4px"
+                              style="width: 96px; margin-left: 4px"
                               :disabled="isViewMode"
                               @click.stop
-                            />
-                            <span v-if="surveyForm.minMotorLaneExotic === '其他'" class="survey-unit">m</span>
+                            >
+                              <template #addonAfter>m</template>
+                            </a-input-number>
                           </a-radio>
                         </a-radio-group>
                       </span>
@@ -1049,8 +1065,9 @@
                   <div class="survey-cell wide">
                     <span class="survey-label">设计阶段项目场地抗震设防烈度</span>
                     <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.designSeismicIntensity" :min="0" :max="12" style="width: 72px" :disabled="isViewMode" />
-                      <span class="survey-unit">度</span>
+                      <a-input-number v-model:value="surveyForm.designSeismicIntensity" :min="0" :max="12" style="width: 90px" :disabled="isViewMode">
+                        <template #addonAfter>度</template>
+                      </a-input-number>
                     </div>
                   </div>
                   <div class="survey-cell wide">
@@ -1071,8 +1088,9 @@
                         <a-radio value="改扩建">改扩建</a-radio>
                       </a-radio-group>
                       <span v-if="surveyForm.lastRepairType === '大修' || surveyForm.lastRepairType === '中修' || surveyForm.lastRepairType === '改扩建'" class="survey-inline">
-                        <a-date-picker v-model:value="surveyForm.lastRepairYear" picker="year" value-format="YYYY" placeholder="年份" style="width: 108px" :disabled="isViewMode" />
-                        <span class="survey-unit">年</span>
+                        <a-date-picker v-model:value="surveyForm.lastRepairYear" picker="year" value-format="YYYY" placeholder="年份" style="width: 132px" :disabled="isViewMode">
+                          <template #suffixIcon><span class="survey-unit" style="margin-right: 18px">年</span></template>
+                        </a-date-picker>
                       </span>
                     </div>
                   </div>
