@@ -129,7 +129,7 @@
               <img v-for="(img, i) in c.images" :key="i" :src="img" @click="previewImage(img)" />
             </div>
             <div v-if="c.files?.length" class="pc-comment-files">
-              <a v-for="f in c.files" :key="f.name" :href="runtimeFileUrl(f)" :download="f.name" class="pc-file-link">📄 {{ f.name }}（{{ Math.max(1, Math.round(f.size / 1024)) }}KB）</a>
+              <span v-for="(f, fi) in c.files" :key="f.name + fi" class="pc-file-link" title="点击预览" @click="previewFile(f, detail.mark!, c, fi)">📄 {{ f.name }}（{{ Math.max(1, Math.round(f.size / 1024)) }}KB）</span>
             </div>
           </div>
         </div>
@@ -242,11 +242,17 @@
                 <span class="pc-comment-author">{{ c.author }}</span>
                 <span class="pc-comment-time">{{ formatTime(c.time) }}</span>
               </div>
-              <div class="pc-comment-text">{{ c.text }}</div>
+            <div class="pc-comment-text">{{ c.text }}</div>
+            <div v-if="c.images?.length" class="pc-comment-imgs">
+              <img v-for="(img, i) in c.images" :key="i" :src="img" @click="previewImage(img)" />
+            </div>
+            <div v-if="c.files?.length" class="pc-comment-files">
+              <span v-for="(f, fi) in c.files" :key="f.name + fi" class="pc-file-link" title="点击预览" @click="previewFile(f, detail.mark!, c, fi)">📄 {{ f.name }}（{{ Math.max(1, Math.round(f.size / 1024)) }}KB）</span>
             </div>
           </div>
         </div>
-        <div class="pc-reply">
+      </div>
+      <div class="pc-reply">
           <div class="pc-avatar">Y</div>
           <div class="pc-reply-box" :class="{ focused: replyFocused }">
             <textarea v-model="detail.reply" placeholder="回复…" rows="1" @focus="replyFocused = true" @blur="replyFocused = false" @keydown.esc.stop.prevent="detail.mark = null"></textarea>
@@ -326,6 +332,24 @@
     <!-- 图片预览 -->
     <div v-if="previewSrc" class="pc-preview" @click="previewSrc = ''">
       <img :src="previewSrc" />
+    </div>
+
+    <!-- 文件预览：PDF 浏览器原生 / Word·Excel 在线预览 + 下载兼底 -->
+    <div v-if="filePreview.show" class="pc-preview pc-file-preview" @click.self="closeFilePreview">
+      <div class="pc-file-box">
+        <div class="pc-file-head">
+          <span class="pc-file-name" :title="filePreview.name">📄 {{ filePreview.name }}</span>
+          <div class="pc-file-acts">
+            <a class="pc-file-act" :href="filePreview.url" :download="filePreview.name" target="_blank" rel="noopener">下载</a>
+            <button class="pc-file-act close" title="关闭" @click="closeFilePreview">✕</button>
+          </div>
+        </div>
+        <div class="pc-file-body">
+          <iframe v-if="filePreview.src" :src="filePreview.src" frameborder="0" allowfullscreen></iframe>
+          <div v-else class="pc-file-tip">该格式暂不支持内嵌预览，请点击右上角下载后查看</div>
+        </div>
+        <div v-if="filePreview.mode === 'office'" class="pc-file-foot">在线预览由 Microsoft Office 提供；若无法加载（内网/离线），请下载后打开</div>
+      </div>
     </div>
 
     <!-- 点击空白关闭气泡（弹窗态不显示：弹窗自身有遮罩，teleport 气浮无需页面遮罩） -->
@@ -720,13 +744,15 @@ function connectCommentSSE() {
   } catch { /* 不支持 SSE：静默降级为无实时（手动刷新页面时同步） */ }
 }
 
-// 单条写入服务器（乐观更新：先改本地状态再异步落库，失败提示）
+// 单条写入服务器（乐观更新：先改本地状态再异步落库；写完成后再全量同步，确保拉到新数据不覆盖）
 async function persistMark(mark: PcMark, action: 'create' | 'update') {
   if (!apiMode.value) return
   lastLocalWriteAt = Date.now()
   try {
     if (action === 'create') await apiFetch('/comment-marks', { method: 'POST', body: JSON.stringify({ mark }) })
     else await apiFetch(`/comment-marks/${encodeURIComponent(mark.id)}`, { method: 'PUT', body: JSON.stringify({ mark }) })
+    // 关键：写成功后再同步。若写入前拉取会返回旧数据覆盖本地乐观更新（发送后评论消失）
+    await loadAllFromServer()
   } catch {
     lastLocalWriteAt = 0
     Modal.error({ title: '保存到共享服务器失败', content: '评论已保留在本机，稍后会自动重试同步' })
@@ -738,6 +764,7 @@ async function deleteMarkRemote(id: string) {
   lastLocalWriteAt = Date.now()
   try {
     await apiFetch(`/comment-marks/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    await loadAllFromServer()
   } catch {
     lastLocalWriteAt = 0
     Modal.error({ title: '从共享服务器删除失败', content: '请刷新页面重试' })
@@ -764,7 +791,7 @@ function loadAllMarks() {
 }
 
 function saveMarks() {
-  if (apiMode.value) { loadAllFromServer(); return } // API 模式：变更由 persistMark 逐条落库，这里只刷新聚合
+  if (apiMode.value) return // API 模式：变更由 persistMark 逐条落库+写后同步，此处无需再拉取（避免竞态覆盖乐观更新）
   try {
     localStorage.setItem(storageKey.value, JSON.stringify(marks.value))
     loadAllMarks()
@@ -892,8 +919,7 @@ function onMarkClick(mark: PcMark) {
 function onContextMenu(e: MouseEvent) {
   if (mode.value !== 'dev') return
   const target = e.target as HTMLElement
-  if (target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], .pc-bubble, .pc-side, .pc-preview')) return
-  e.preventDefault()
+  if (target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], .pc-bubble, .pc-side, .pc-preview')) return  e.preventDefault()
   emojiOpen.value = false
   detail.mark = null
   detailOffset.x = 0
@@ -937,7 +963,14 @@ function onFilePicked(e: Event) {
   const files = (e.target as HTMLInputElement).files
   if (!files) return
   Array.from(files).forEach((f) => {
-    composer.files.push({ name: f.name, size: f.size, type: f.type, blob: URL.createObjectURL(f) })
+    if (f.size > 15 * 1024 * 1024) {
+      Modal.warning({ title: '文件过大', content: `「${f.name}」超过 15MB，无法添加`, okText: '知道了' })
+      return
+    }
+    // 与图片一致：base64 内嵌持久化（blob: URL 刷新即失效，不可用）
+    const reader = new FileReader()
+    reader.onload = () => composer.files.push({ name: f.name, size: f.size, type: f.type || 'application/octet-stream', blob: String(reader.result) })
+    reader.readAsDataURL(f)
   })
   ;(e.target as HTMLInputElement).value = ''
 }
@@ -967,6 +1000,7 @@ function submitCreate() {
     }],
   }
   marks.value.push(mark)
+  if (!allMarks.value.some((m) => m.id === mark.id)) allMarks.value.push(mark) // 乐观更新聚合列表（说明列表立即可见）
   saveMarks()
   persistMark(mark, 'create')
   closeComposer()
@@ -1037,14 +1071,60 @@ function doRemoveMark() {
   if (!detail.mark) return
   const idx = marks.value.findIndex((m) => m.id === detail.mark!.id)
   if (idx > -1) marks.value.splice(idx, 1)
+  const aidx = allMarks.value.findIndex((m) => m.id === detail.mark!.id)
+  if (aidx > -1) allMarks.value.splice(aidx, 1) // 乐观更新：列表立即可见
   saveMarks()
   deleteMarkRemote(detail.mark.id)
   detail.mark = null
   removeConfirm.show = false
 }
 
-function runtimeFileUrl(f: PcFile) {
-  return f.blob || '#'
+// ---------- 附件预览：图片大图已支持；PDF 内嵌预览；Word/Excel 在线预览+下载 ----------
+const filePreview = reactive({ show: false, name: '', src: '', url: '', mode: 'office' as 'office' | 'pdf' | 'raw' })
+
+// 指定附件在服务器的直链（API 模式；本地/降级模式用 data URL）
+function fileApiUrl(mark: PcMark, c: PcComment, idx: number) {
+  return `${API_BASE}/comment-files/${encodeURIComponent(mark.id)}/${encodeURIComponent(c.id)}/${idx}`
+}
+
+function previewFile(f: PcFile, mark: PcMark, c: PcComment, idx: number) {
+  // 旧版功能上传的 blob: 引用已随会话失效
+  if (f.blob && f.blob.startsWith('blob:')) {
+    Modal.warning({ title: '附件已失效', content: `「${f.name}」是旧版上传的临时链接，刷新后已失效。请删除该评论后重新添加附件。`, okText: '知道了' })
+    return
+  }
+  // 图片类型：走大图预览
+  if (f.type?.startsWith('image/') && f.blob) {
+    previewImage(f.blob)
+    return
+  }
+  const api = apiMode.value ? fileApiUrl(mark, c, idx) : ''
+  const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+  // PDF：浏览器原生渲染（API 直链或 data URL 均 iframe 可嵌）
+  if (isPdf) {
+    filePreview.show = true
+    filePreview.name = f.name
+    filePreview.url = api || f.blob || '#'
+    filePreview.src = api || f.blob || '#'
+    filePreview.mode = 'pdf'
+    return
+  }
+  // Word/Excel/PPT：内嵌 Microsoft Office Online 预览（需公网可访问的 API 直链；本地 dev 无公网 fallback 下载）
+  if (api) {
+    const abs = new URL(api, location.origin).href
+    filePreview.show = true
+    filePreview.name = f.name
+    filePreview.url = abs
+    filePreview.src = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(abs)
+    filePreview.mode = 'office'
+  } else if (f.blob) {
+    // 降级/本地模式：data URL 无法被 Office Online 访问，直接新窗打开（浏览器不识别则提示下载）
+    window.open(f.blob, '_blank')
+  }
+}
+
+function closeFilePreview() {
+  filePreview.show = false
 }
 
 function formatTime(t: number) {
@@ -1184,6 +1264,7 @@ function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     closeAll()
     previewSrc.value = ''
+    closeFilePreview()
   }
 }
 
@@ -2107,4 +2188,89 @@ watch(() => route.path, () => {
     border-radius: 8px;
   }
 }
+
+// ---------- 文件预览（PDF 原生 / Office 在线） ----------
+.pc-file-preview {
+  cursor: default;
+
+  .pc-file-box {
+    width: min(960px, 92vw);
+    height: min(86vh, 880px);
+    background: #fff;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.32);
+  }
+
+  .pc-file-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #eef0f3;
+
+    .pc-file-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      max-width: 60%;
+    }
+
+    .pc-file-acts {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pc-file-act {
+      font-size: 12.5px;
+      color: #2A64FF;
+      cursor: pointer;
+      border: 1px solid rgba(42, 100, 255, 0.35);
+      background: #fff;
+      border-radius: 6px;
+      padding: 4px 10px;
+      text-decoration: none;
+
+      &:hover { background: rgba(42, 100, 255, 0.06); }
+
+      &.close { color: rgba(0, 0, 0, 0.55); border-color: rgba(0, 0, 0, 0.15); }
+    }
+  }
+
+  .pc-file-body {
+    flex: 1;
+    min-height: 0;
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .pc-file-tip {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(0, 0, 0, 0.45);
+      font-size: 13px;
+    }
+  }
+
+  .pc-file-foot {
+    padding: 8px 14px;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.4);
+    border-top: 1px solid #eef0f3;
+    background: #fafbfc;
+  }
+}
+
 </style>

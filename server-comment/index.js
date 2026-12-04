@@ -132,6 +132,29 @@ app.get('/api/comment-events', (req, res) => {
   req.on('close', () => { sseClients = sseClients.filter((c) => c !== res) })
 })
 
+// 附件直链：/api/comment-files/:markId/:commentId/:idx → 返回该附件的 data URL 内容（供 PDF iframe / Office Online 预览）
+// 附件以 base64 内嵌在 mark.comments[].files[].blob，此接口将其还原为可访问的文件响应
+app.get('/api/comment-files/:markId/:commentId/:idx', (req, res) => {
+  const { markId, commentId, idx } = req.params
+  const rows = readAll()
+  const m = rows.find((r) => r.id === markId)
+  if (!m) return res.status(404).json({ error: '锚点不存在' })
+  const c = (m.comments || []).find((x) => x.id === commentId)
+  if (!c) return res.status(404).json({ error: '评论不存在' })
+  const f = (c.files || [])[Number(idx)]
+  if (!f || !f.blob || !String(f.blob).startsWith('data:')) return res.status(404).json({ error: '附件不存在或已失效' })
+  const dataUrl = String(f.blob)
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
+  const buf = Buffer.from(base64, 'base64')
+  res.writeHead(200, {
+    'Content-Type': f.type || 'application/octet-stream',
+    'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+    'Content-Length': buf.length,
+    'Cache-Control': 'public, max-age=86400',
+  })
+  res.end(buf)
+})
+
 // 健康检查
 app.get('/api/comment-health', (_req, res) => res.json({ ok: true, count: readAll().length }))
 
