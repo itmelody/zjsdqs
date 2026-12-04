@@ -1,6 +1,5 @@
 <template>
-  <!-- 开发模式：右键评论层；演示模式完全不渲染 -->
-  <div v-if="isDevMode" class="page-comment-layer">
+  <div class="page-comment-layer">
     <!-- 页面锚点：备忘录图标（文档坐标；弹窗打开时隐藏） -->
     <div
       v-show="!modalOpen"
@@ -379,7 +378,7 @@
           </div>
         </div>
         <div class="pc-side-list">
-          <div v-if="!filteredMarks.length" class="pc-side-empty">暂无说明</div>
+          <div v-if="!filteredMarks.length" class="pc-side-empty">{{ listFilter === 'none' ? '已隐藏全部说明（切回“显示全部”可恢复）' : '暂无说明' }}</div>
           <div
             v-for="m in filteredMarks"
             :key="m.id"
@@ -489,10 +488,6 @@ interface PcMark {
 const route = useRoute()
 const AUTHOR = 'YanBilian'
 
-const MODE_KEY = 'page-comment-mode'
-const mode = ref<'dev' | 'demo'>(readMode())
-const isDevMode = computed(() => mode.value === 'dev')
-
 // 检测 Ant Design 弹窗（Modal）打开状态：弹窗打开时隐藏页面级评论图标与说明列表，
 // 弹窗上的右键新建评论会自动归属到该弹窗（belongModal = 弹窗标题）
 const modalOpen = ref(false)
@@ -555,7 +550,7 @@ const previewSrc = ref('')
 
 // 右侧列表（位置可拖动）
 const sideCollapsed = ref(false)
-const listFilter = ref<'all' | 'unresolved' | 'resolved'>('unresolved') // 默认只看未完成（待办优先）
+const listFilter = ref<'all' | 'unresolved' | 'resolved' | 'none'>('unresolved') // 默认只看未完成（待办优先）；none=全部隐藏（演示场景）
 const filterMenuOpen = ref(false)
 
 // 侧栏自由定位（初始右上；拖动切换按钮改变）
@@ -618,20 +613,22 @@ function onSideToggleClick() {
 }
 
 const filterOptions = computed(() => [
-  { value: 'all' as const, label: '显示全部', count: allMarks.value.length },
-  { value: 'unresolved' as const, label: '仅未完成', count: allMarks.value.filter((m) => !m.resolved).length },
-  { value: 'resolved' as const, label: '仅已完成', count: allMarks.value.filter((m) => m.resolved).length },
+  { value: 'all' as const, label: '显示全部', count: allMarks.value.length as number | null },
+  { value: 'unresolved' as const, label: '仅未完成', count: allMarks.value.filter((m) => !m.resolved).length as number | null },
+  { value: 'resolved' as const, label: '仅已完成', count: allMarks.value.filter((m) => m.resolved).length as number | null },
+  { value: 'none' as const, label: '全部不显示', count: null as number | null },
 ])
 
-const filterLabel = computed(() => filterOptions.value.find((o) => o.value === listFilter.value)?.label || '显示全部')
+const filterLabel = computed(() => filterOptions.value.find((o) => o.value === listFilter.value)?.label || '仅未完成')
 
-function applyFilter(v: 'all' | 'unresolved' | 'resolved') {
+function applyFilter(v: 'all' | 'unresolved' | 'resolved' | 'none') {
   listFilter.value = v
   filterMenuOpen.value = false
 }
 
-// 当前页图标（含状态筛选）
+// 当前页图标（含状态筛选；none 全部隐藏）
 const currentPageMarks = computed(() => {
+  if (listFilter.value === 'none') return []
   if (listFilter.value === 'unresolved') return marks.value.filter((m) => !m.resolved)
   if (listFilter.value === 'resolved') return marks.value.filter((m) => m.resolved)
   return marks.value
@@ -712,14 +709,6 @@ const imageInputRef = ref<HTMLInputElement>()
 const fileInputRef = ref<HTMLInputElement>()
 const composerRef = ref<HTMLElement>()
 const detailRef = ref<HTMLElement>()
-
-function readMode(): 'dev' | 'demo' {
-  try {
-    return (localStorage.getItem(MODE_KEY) as 'dev' | 'demo') || 'dev'
-  } catch {
-    return 'dev'
-  }
-}
 
 function loadMarks() {
   // API 模式下 marks 从服务器全量数据同步（loadAllMarks），本地 key 仅作降级兑底
@@ -903,12 +892,6 @@ function uid() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 }
 
-// ---------- 模式切换联动（Portal 派发） ----------
-function onModeChange() {
-  mode.value = readMode()
-}
-window.addEventListener('pagecomment-mode', onModeChange)
-
 // ---------- 气泡拖动 ----------
 const drag = reactive({
   active: false,
@@ -1016,7 +999,6 @@ function onMarkClick(mark: PcMark) {
 
 // ---------- 右键新建 ----------
 function onContextMenu(e: MouseEvent) {
-  if (mode.value !== 'dev') return // 演示模式：不接管，保留系统菜单
   const target = e.target as HTMLElement
   // 输入控件/浮层上：不弹评论框，但也不显示系统菜单（避免误触）
   if (target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], .pc-bubble, .pc-side, .pc-preview')) {
@@ -1343,6 +1325,7 @@ function previewImage(src: string) {
 
 
 const filteredMarks = computed(() => {
+  if (listFilter.value === 'none') return [] // 全部隐藏
   // 固定按创建时间倒序，不随当前页/点击变化重排
   let sorted = [...allMarks.value]
   sorted.sort((a, b) => b.createdAt - a.createdAt)
@@ -1532,7 +1515,6 @@ onBeforeUnmount(() => {
   document.removeEventListener('mouseup', onMarkDragEnd)
   document.removeEventListener('mousemove', onSideDragMove)
   document.removeEventListener('mouseup', onSideDragEnd)
-  window.removeEventListener('pagecomment-mode', onModeChange)
 })
 
 watch(() => route.path, () => {

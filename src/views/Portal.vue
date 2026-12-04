@@ -32,19 +32,6 @@
           <p class="banner-sub">统一入口平台 · UNIFIED ACCESS PORTAL</p>
         </div>
         <div class="header-right">
-          <!-- 演示/开发模式切换 -->
-          <div class="mode-switch" title="开发模式：页面右键可添加评论；演示模式：隐藏评论图标">
-            <button
-              class="mode-btn"
-              :class="{ active: appMode === 'dev' }"
-              @click="setMode('dev')"
-            >开发模式</button>
-            <button
-              class="mode-btn"
-              :class="{ active: appMode === 'demo' }"
-              @click="setMode('demo')"
-            >演示模式</button>
-          </div>
           <div class="header-time">
             <div class="time-clock">{{ timeText }}</div>
             <div class="time-date">{{ dateText }}</div>
@@ -268,28 +255,6 @@ function go(url: string, name: string) {
 
 function onCardClick(card: PortalCard) {
   if (card.url) go(card.url, card.name)
-}
-
-// ==================== 演示/开发模式 ====================
-const appMode = ref<'dev' | 'demo'>(readAppMode())
-
-function readAppMode(): 'dev' | 'demo' {
-  try {
-    return (localStorage.getItem('page-comment-mode') as 'dev' | 'demo') || 'dev'
-  } catch {
-    return 'dev'
-  }
-}
-
-function setMode(m: 'dev' | 'demo') {
-  appMode.value = m
-  try {
-    localStorage.setItem('page-comment-mode', m)
-  } catch {
-    /* ignore */
-  }
-  // 通知全局评论层（同页 storage 事件不触发）
-  window.dispatchEvent(new CustomEvent('pagecomment-mode'))
 }
 
 // ==================== 实时时间 ====================
@@ -517,32 +482,6 @@ const timeText = computed(() => {
     display: flex;
     align-items: center;
     gap: 16px;
-  }
-
-  .mode-switch {
-    display: inline-flex;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 8px;
-    padding: 3px;
-    backdrop-filter: blur(4px);
-
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.82);
-      font-size: 12px;
-      padding: 4px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.15s;
-
-      &.active {
-        background: #fff;
-        color: #1c4fa1;
-        font-weight: 600;
-      }
-    }
   }
 
   .header-time {
