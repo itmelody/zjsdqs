@@ -555,7 +555,7 @@ const previewSrc = ref('')
 
 // 右侧列表（位置可拖动）
 const sideCollapsed = ref(false)
-const listFilter = ref<'all' | 'unresolved' | 'resolved'>('all')
+const listFilter = ref<'all' | 'unresolved' | 'resolved'>('unresolved') // 默认只看未完成（待办优先）
 const filterMenuOpen = ref(false)
 
 // 侧栏自由定位（初始右上；拖动切换按钮改变）
