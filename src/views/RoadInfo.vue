@@ -687,24 +687,11 @@
               <div class="survey-section-title">1. 道路设施信息</div>
               <div class="survey-card">
                 <div class="survey-grid">
-                  <div class="survey-cell wide">
+                  <div class="survey-cell">
                     <span class="survey-label grey">位置行政区划</span>
-                    <div class="survey-ctrl admin-ctrl">
-                      <span class="admin-item">
-                        <span class="admin-level">省（直辖市）</span>
-                        <span class="admin-value">浙江省</span>
-                      </span>
-                      <span class="admin-item">
-                        <span class="admin-level">市（县、区）</span>
-                        <a-select v-model:value="addForm.region" placeholder="归属地区" style="width: 240px" disabled>
-                          <a-select-option v-for="item in regionOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
-                        </a-select>
-                      </span>
-                      <span class="admin-item">
-                        <span class="admin-level">街道（镇）</span>
-                        <span class="admin-value">—</span>
-                      </span>
-                    </div>
+                    <a-select v-model:value="addForm.region" placeholder="请选择归属地区" class="survey-ctrl" disabled>
+                      <a-select-option v-for="item in regionOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                    </a-select>
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label grey">分段数量</span>
@@ -790,13 +777,6 @@
                       </a-radio-group>
                     </div>
                   </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">现阶段项目场地抗震设防烈度</span>
-                    <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.currentSeismicIntensity" :min="0" :max="12" style="width: 72px" :disabled="isViewMode" />
-                      <span class="survey-unit">度</span>
-                    </div>
-                  </div>
                   <div class="survey-cell wide">
                     <span class="survey-label">沿线桥梁长度/数量</span>
                     <div class="survey-ctrl">
@@ -825,6 +805,13 @@
                           <span class="survey-unit">米</span>
                         </template>
                       </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">现阶段项目场地抗震设防烈度</span>
+                    <div class="survey-ctrl">
+                      <a-input-number v-model:value="surveyForm.currentSeismicIntensity" :min="0" :max="12" style="width: 72px" :disabled="isViewMode" />
+                      <span class="survey-unit">度</span>
                     </div>
                   </div>
                 </div>
@@ -2373,26 +2360,6 @@ onMounted(() => {
     border: 1px solid #e5e7eb;
     border-radius: 6px;
     overflow: hidden;
-  }
-
-  // 位置行政区划三级展示（软件自动生成）
-  .admin-ctrl {
-    .admin-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-    }
-
-    .admin-level {
-      font-size: 12px;
-      color: rgba(0, 0, 0, 0.45);
-    }
-
-    .admin-value {
-      font-size: 14px;
-      color: rgba(0, 0, 0, 0.65);
-    }
   }
 
   .survey-grid {
