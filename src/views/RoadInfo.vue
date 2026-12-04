@@ -684,7 +684,7 @@
           <a-tab-pane key="survey" tab="承灾体普查表">
             <div class="survey-form">
               <!-- 1. 道路设施信息 -->
-              <div class="survey-section-title">1. 道路设施信息</div>
+              <div class="survey-section-title">道路设施信息</div>
               <div class="survey-card">
                 <div class="survey-grid">
                   <div class="survey-cell">
@@ -818,7 +818,7 @@
               </div>
 
               <!-- 2. 道路基本信息及安全信息 -->
-              <div class="survey-section-title">2. 道路基本信息及安全信息</div>
+              <div class="survey-section-title">道路基本信息及安全信息</div>
               <div class="survey-card">
                 <div class="survey-grid">
                   <div class="survey-cell wide pair-cell">
@@ -1046,14 +1046,14 @@
                     <span class="survey-label grey">养护单位</span>
                     <a-input v-model:value="addForm.facilityMaintainUnit" placeholder="基础信息内填写" class="survey-ctrl" disabled />
                   </div>
-                  <div class="survey-cell">
+                  <div class="survey-cell wide">
                     <span class="survey-label">设计阶段项目场地抗震设防烈度</span>
                     <div class="survey-ctrl">
                       <a-input-number v-model:value="surveyForm.designSeismicIntensity" :min="0" :max="12" style="width: 72px" :disabled="isViewMode" />
                       <span class="survey-unit">度</span>
                     </div>
                   </div>
-                  <div class="survey-cell geo-cell">
+                  <div class="survey-cell wide">
                     <span class="survey-label">区域地质构造及不良地质简述</span>
                     <div class="survey-ctrl">
                       <a-checkbox-group v-model:value="surveyForm.geologicalHazards" :disabled="isViewMode" class="geo-grid">
@@ -2605,16 +2605,6 @@ onMounted(() => {
     // 组内选项间距
     :deep(.ant-radio-wrapper + .ant-radio-wrapper) {
       margin-inline-start: 8px;
-    }
-  }
-
-  // 区域地质：跨两列填满设计阶段烈度所在行剩余空间（避免列尾灰色空洞）
-  .survey-cell.geo-cell {
-    grid-column: span 2;
-    align-items: flex-start;
-
-    .survey-label {
-      margin-top: 3px;
     }
   }
 
