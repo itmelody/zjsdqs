@@ -117,18 +117,29 @@
       <div class="pc-divider"></div>
       <div class="pc-comments">
         <div v-if="!detail.mark.comments.length" class="pc-empty">暂无内容</div>
-        <div v-for="c in detail.mark.comments" :key="c.id" class="pc-comment">
+          <div v-for="c in detail.mark.comments" :key="c.id" class="pc-comment">
           <div class="pc-avatar">Y</div>
           <div class="pc-comment-main">
             <div class="pc-comment-meta">
               <span class="pc-comment-author">{{ c.author }}</span>
               <span class="pc-comment-time">{{ formatTime(c.time) }}</span>
+              <span v-if="editing.id === c.id" class="pc-comment-edited">编辑中</span>
+              <span v-else-if="c.edited" class="pc-comment-edited">已编辑</span>
+              <button v-if="editing.id !== c.id" class="pc-edit-btn" title="编辑这条评论" @click="startEdit(c)">✎</button>
             </div>
-            <div class="pc-comment-text">{{ c.text }}</div>
-            <div v-if="c.images?.length" class="pc-comment-imgs">
+            <!-- 编辑态 -->
+            <div v-if="editing.id === c.id" class="pc-edit-box">
+              <textarea v-model="editing.text" rows="3" placeholder="修改评论内容…" @keydown.esc.stop.prevent="cancelEdit" @keydown.enter.exact.prevent="saveEdit(c)"></textarea>
+              <div class="pc-edit-actions">
+                <button class="pc-edit-cancel" @click="cancelEdit">取消</button>
+                <button class="pc-edit-save" :disabled="!editing.text.trim()" @click="saveEdit(c)">保存</button>
+              </div>
+            </div>
+            <div v-else class="pc-comment-text">{{ c.text }}</div>
+            <div v-if="editing.id !== c.id && c.images?.length" class="pc-comment-imgs">
               <img v-for="(img, i) in c.images" :key="i" :src="img" @click="previewImage(img)" />
             </div>
-            <div v-if="c.files?.length" class="pc-comment-files">
+            <div v-if="editing.id !== c.id && c.files?.length" class="pc-comment-files">
               <span v-for="(f, fi) in c.files" :key="f.name + fi" class="pc-file-link" title="点击预览" @click="previewFile(f, detail.mark!, c, fi)">📄 {{ f.name }}（{{ Math.max(1, Math.round(f.size / 1024)) }}KB）</span>
             </div>
           </div>
@@ -241,18 +252,29 @@
               <div class="pc-comment-meta">
                 <span class="pc-comment-author">{{ c.author }}</span>
                 <span class="pc-comment-time">{{ formatTime(c.time) }}</span>
+                <span v-if="editing.id === c.id" class="pc-comment-edited">编辑中</span>
+                <span v-else-if="c.edited" class="pc-comment-edited">已编辑</span>
+                <button v-if="editing.id !== c.id" class="pc-edit-btn" title="编辑这条评论" @click="startEdit(c)">✎</button>
               </div>
-            <div class="pc-comment-text">{{ c.text }}</div>
-            <div v-if="c.images?.length" class="pc-comment-imgs">
-              <img v-for="(img, i) in c.images" :key="i" :src="img" @click="previewImage(img)" />
-            </div>
-            <div v-if="c.files?.length" class="pc-comment-files">
-              <span v-for="(f, fi) in c.files" :key="f.name + fi" class="pc-file-link" title="点击预览" @click="previewFile(f, detail.mark!, c, fi)">📄 {{ f.name }}（{{ Math.max(1, Math.round(f.size / 1024)) }}KB）</span>
+              <!-- 编辑态 -->
+              <div v-if="editing.id === c.id" class="pc-edit-box">
+                <textarea v-model="editing.text" rows="3" placeholder="修改评论内容…" @keydown.esc.stop.prevent="cancelEdit" @keydown.enter.exact.prevent="saveEdit(c)"></textarea>
+                <div class="pc-edit-actions">
+                  <button class="pc-edit-cancel" @click="cancelEdit">取消</button>
+                  <button class="pc-edit-save" :disabled="!editing.text.trim()" @click="saveEdit(c)">保存</button>
+                </div>
+              </div>
+              <div v-else class="pc-comment-text">{{ c.text }}</div>
+              <div v-if="editing.id !== c.id && c.images?.length" class="pc-comment-imgs">
+                <img v-for="(img, i) in c.images" :key="i" :src="img" @click="previewImage(img)" />
+              </div>
+              <div v-if="editing.id !== c.id && c.files?.length" class="pc-comment-files">
+                <span v-for="(f, fi) in c.files" :key="f.name + fi" class="pc-file-link" title="点击预览" @click="previewFile(f, detail.mark!, c, fi)">📄 {{ f.name }}（{{ Math.max(1, Math.round(f.size / 1024)) }}KB）</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div class="pc-reply">
+        <div class="pc-reply">
           <div class="pc-avatar">Y</div>
           <div class="pc-reply-box" :class="{ focused: replyFocused }">
             <textarea v-model="detail.reply" placeholder="回复…" rows="1" @focus="replyFocused = true" @blur="replyFocused = false" @keydown.esc.stop.prevent="detail.mark = null"></textarea>
@@ -367,6 +389,15 @@ import router from '@/router'
 import { Modal } from 'ant-design-vue'
 
 interface PcFile { name: string; size: number; type: string; blob?: string }
+interface PcComment {
+  id: string
+  author: string
+  time: number
+  text: string
+  images: string[]
+  files: PcFile[]
+  edited?: boolean // 编辑过
+}
 interface PcComment {
   id: string
   author: string
@@ -1049,6 +1080,36 @@ function submitReply() {
   if (detail.mark) persistMark(detail.mark, 'update')
 }
 
+// ---------- 评论编辑 ----------
+const editing = reactive({ id: '', text: '', restore: '' })
+
+function startEdit(c: PcComment) {
+  editing.id = c.id
+  editing.text = c.text
+  editing.restore = c.text
+  nextTick(() => {
+    const boxes = document.querySelectorAll('.pc-edit-box textarea')
+    const box = boxes[boxes.length - 1] as HTMLTextAreaElement | undefined // 弹窗版/页面版取当前可见的最后者
+    box?.focus()
+  })
+}
+
+function cancelEdit() {
+  editing.id = ''
+  editing.text = ''
+  editing.restore = ''
+}
+
+function saveEdit(c: PcComment) {
+  const t = editing.text.trim()
+  if (!t || !detail.mark) return
+  c.text = t
+  c.edited = true
+  cancelEdit()
+  saveMarks()
+  persistMark(detail.mark, 'update')
+}
+
 function toggleResolved() {
   if (!detail.mark) return
   detail.mark.resolved = !detail.mark.resolved
@@ -1271,6 +1332,16 @@ function onKeydown(e: KeyboardEvent) {
 function onGlobalMouseDown(e: MouseEvent) {
   if (filterMenuOpen.value && !(e.target as HTMLElement).closest('.pc-filter-trigger, .pc-filter-menu')) {
     filterMenuOpen.value = false
+  }
+  // 点外面关闭浮层：弹窗态（comment 层内不渲染遮罩）时的新建/详情气泡无遮罩可点，
+  // 用全局 mousedown 判定“点在气泡外”即关闭。页面态有 pc-mask，此处同样适用（不重复触发问题：closeAll 幂等）。
+  // 拖动中/预览中/正在选文件不处理；点击说明列表（需要响应 jumpToMark）不关闭
+  if (drag.active || markDrag.active || filePreview.show || previewSrc.value) return
+  const t = e.target as HTMLElement
+  if (t.closest('.pc-bubble, .pc-side, .pc-preview, .pc-confirm, input[type=file], .pc-emoji-panel')) return
+  if (t.closest('input, textarea, select')) return // 原生控件交互不视为“点外面”
+  if (composer.show || detail.mark || removeConfirm.show) {
+    closeAll()
   }
 }
 
@@ -1718,6 +1789,68 @@ watch(() => route.path, () => {
         .pc-comment-time {
           font-size: 11px;
           color: rgba(0, 0, 0, 0.35);
+        }
+
+        .pc-comment-edited {
+          font-size: 11px;
+          color: #2A64FF;
+        }
+
+        .pc-edit-btn {
+          border: none;
+          background: none;
+          color: rgba(0, 0, 0, 0.35);
+          font-size: 12px;
+          cursor: pointer;
+          padding: 0 2px;
+          line-height: 1;
+
+          &:hover { color: #2A64FF; }
+        }
+      }
+
+      // 编辑框
+      .pc-edit-box {
+        margin-top: 4px;
+
+        textarea {
+          width: 100%;
+          box-sizing: border-box;
+          border: 1.5px solid rgba(42, 100, 255, 0.45);
+          border-radius: 8px;
+          padding: 8px 10px;
+          font-size: 13px;
+          line-height: 19px;
+          resize: vertical;
+          outline: none;
+          background: #fff;
+
+          &:focus { border-color: #2A64FF; }
+        }
+
+        .pc-edit-actions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 8px;
+          margin-top: 6px;
+
+          button {
+            font-size: 12px;
+            border-radius: 6px;
+            padding: 4px 14px;
+            cursor: pointer;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            background: #fff;
+            color: rgba(0, 0, 0, 0.65);
+
+            &.pc-edit-save {
+              background: #2A64FF;
+              border-color: #2A64FF;
+              color: #fff;
+
+              &:disabled { opacity: 0.45; cursor: not-allowed; }
+            }
+          }
         }
       }
 
