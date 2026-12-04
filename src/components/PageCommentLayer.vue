@@ -293,9 +293,25 @@
               <!-- 编辑态 -->
               <div v-if="editing.id === c.id" class="pc-edit-box">
                 <textarea v-model="editing.text" rows="3" placeholder="修改评论内容…" @keydown.esc.stop.prevent="cancelEdit" @keydown.enter.exact.prevent="saveEdit(c)"></textarea>
-                <div class="pc-edit-actions">
-                  <button class="pc-edit-cancel" @click="cancelEdit">取消</button>
-                  <button class="pc-edit-save" :disabled="!editing.text.trim()" @click="saveEdit(c)">保存</button>
+                <div v-if="editing.images.length || editing.files.length" class="pc-attach-preview">
+                  <div v-for="(img, i) in editing.images" :key="'i' + i" class="pc-attach-item">
+                    <img :src="img" />
+                    <span class="pc-attach-del" @click="editing.images.splice(i, 1)">×</span>
+                  </div>
+                  <div v-for="(f, i) in editing.files" :key="'f' + i" class="pc-attach-item file">
+                    <span class="pc-file-chip">📄 {{ f.name }}</span>
+                    <span class="pc-attach-del" @click="editing.files.splice(i, 1)">×</span>
+                  </div>
+                </div>
+                <div class="pc-edit-bar">
+                  <div class="pc-create-tools small">
+                    <span class="pc-tool" title="添加图片" @click="pickAttachment('edit', 'image')">🖼️</span>
+                    <span class="pc-tool" title="添加文件" @click="pickAttachment('edit', 'file')">📎</span>
+                  </div>
+                  <div class="pc-edit-actions">
+                    <button class="pc-edit-cancel" @click="cancelEdit">取消</button>
+                    <button class="pc-edit-save" :disabled="!canSaveEdit" @click="saveEdit(c)">保存</button>
+                  </div>
                 </div>
               </div>
               <div v-else class="pc-comment-text">{{ c.text }}</div>
