@@ -83,14 +83,15 @@ export interface RoadSurveyData {
   roadWidthLeft?: number
   roadWidthRight?: number
   minMotorLaneWidth?: string
-  minMotorLaneWidthDesc?: string
+  minMotorLaneExotic?: string
+  minMotorLaneWidthDesc?: number
   motorDirection?: string
   motorLaneCount?: number
   minNonMotorLaneWidth?: number
   minSidewalkWidth?: number
   redLineFrom?: number
   redLineTo?: number
-  designSeismicIntensity?: string
+  designSeismicIntensity?: number
   geologicalHazards?: string[]
   lastRepairType?: string
   lastRepairYear?: string

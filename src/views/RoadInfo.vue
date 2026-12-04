@@ -942,17 +942,43 @@
                   </div>
                   <div class="survey-cell wide">
                     <span class="survey-label">最窄机动车道宽度（m）</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.minMotorLaneWidth" :disabled="isViewMode">
-                        <a-radio value="3.75">3.75m</a-radio>
-                        <a-radio value="3.5">3.5m</a-radio>
-                        <a-radio value="3.25">3.25m</a-radio>
-                        <a-radio value="机非混行">机非混行</a-radio>
-                        <a-radio value="其他">其他</a-radio>
-                      </a-radio-group>
-                      <span v-if="surveyForm.minMotorLaneWidth === '机非混行' || surveyForm.minMotorLaneWidth === '其他'" class="survey-inline">
-                        <a-input-number v-model:value="surveyForm.minMotorLaneWidthDesc" :min="0" :precision="2" style="width: 76px" :disabled="isViewMode" />
-                        <span class="survey-unit">m</span>
+                    <div class="survey-ctrl lane-groups">
+                      <span class="lane-group">
+                        <a-radio-group :value="surveyForm.minMotorLaneWidth" :disabled="isViewMode" @change="onStandardLaneChange">
+                          <a-radio value="3.75">3.75m</a-radio>
+                          <a-radio value="3.5">3.5m</a-radio>
+                          <a-radio value="3.25">3.25m</a-radio>
+                        </a-radio-group>
+                      </span>
+                      <span class="lane-group">
+                        <a-radio-group :value="surveyForm.minMotorLaneExotic" :disabled="isViewMode" @change="onExoticLaneChange">
+                          <a-radio value="机非混行">
+                            机非混行
+                            <a-input-number
+                              v-if="surveyForm.minMotorLaneExotic === '机非混行'"
+                              v-model:value="surveyForm.minMotorLaneWidthDesc"
+                              :min="0"
+                              :precision="2"
+                              style="width: 72px; margin-left: 4px"
+                              :disabled="isViewMode"
+                              @click.stop
+                            />
+                            <span v-if="surveyForm.minMotorLaneExotic === '机非混行'" class="survey-unit">m</span>
+                          </a-radio>
+                          <a-radio value="其他">
+                            其他
+                            <a-input-number
+                              v-if="surveyForm.minMotorLaneExotic === '其他'"
+                              v-model:value="surveyForm.minMotorLaneWidthDesc"
+                              :min="0"
+                              :precision="2"
+                              style="width: 72px; margin-left: 4px"
+                              :disabled="isViewMode"
+                              @click.stop
+                            />
+                            <span v-if="surveyForm.minMotorLaneExotic === '其他'" class="survey-unit">m</span>
+                          </a-radio>
+                        </a-radio-group>
                       </span>
                     </div>
                   </div>
@@ -1020,12 +1046,11 @@
                     <span class="survey-label grey">养护单位</span>
                     <a-input v-model:value="addForm.facilityMaintainUnit" placeholder="基础信息内填写" class="survey-ctrl" disabled />
                   </div>
-                  <div class="survey-cell wide">
+                  <div class="survey-cell">
                     <span class="survey-label">设计阶段项目场地抗震设防烈度</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.designSeismicIntensity" :disabled="isViewMode">
-                        <a-radio v-for="item in designSeismicOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
+                      <a-input-number v-model:value="surveyForm.designSeismicIntensity" :min="0" :max="12" style="width: 72px" :disabled="isViewMode" />
+                      <span class="survey-unit">度</span>
                     </div>
                   </div>
                   <div class="survey-cell wide">
@@ -1459,15 +1484,7 @@ const roadWidthTypeOptions = [
   { label: '其他', value: '其他' },
 ]
 
-// 设计阶段抗震设防烈度选项
-const designSeismicOptions = [
-  '＜0.05或6度以下',
-  '0.05或6度',
-  '0.10、0.15或7度',
-  '0.20、0.30或8度',
-  '≥0.40或9度及以上',
-  '无法查明',
-]
+// 设计阶段抗震设防烈度选项（已改输入框，选项保留以防旧数据回显异常，不再使用）
 
 // 区域地质构造及不良地质选项
 const geologicalOptions = [
@@ -1520,14 +1537,15 @@ const surveyForm = reactive({
   roadWidthLeft: undefined as number | undefined,
   roadWidthRight: undefined as number | undefined,
   minMotorLaneWidth: undefined as string | undefined,
-  minMotorLaneWidthDesc: '' as string,
+  minMotorLaneExotic: undefined as string | undefined,
+  minMotorLaneWidthDesc: undefined as number | undefined,
   motorDirection: undefined as string | undefined,
   motorLaneCount: undefined as number | undefined,
   minNonMotorLaneWidth: undefined as number | undefined,
   minSidewalkWidth: undefined as number | undefined,
   redLineFrom: undefined as number | undefined,
   redLineTo: undefined as number | undefined,
-  designSeismicIntensity: undefined as string | undefined,
+  designSeismicIntensity: undefined as number | undefined,
   geologicalHazards: [] as string[],
   lastRepairType: undefined as string | undefined,
   lastRepairYear: undefined as string | undefined,
@@ -1538,6 +1556,22 @@ const roadLengthKm = computed({
   get: () => (addForm.roadLength != null ? +(addForm.roadLength / 1000).toFixed(3) : undefined),
   set: (v) => { addForm.roadLength = v == null ? undefined : +(v * 1000).toFixed(1) },
 })
+
+// 最窄机动车道宽度：两组单选互斥（标准宽度 vs 机非混行/其他）
+function onStandardLaneChange(e: any) {
+  surveyForm.minMotorLaneWidth = e.target.value
+  if (e.target.value) {
+    surveyForm.minMotorLaneExotic = undefined
+    surveyForm.minMotorLaneWidthDesc = undefined
+  }
+}
+function onExoticLaneChange(e: any) {
+  surveyForm.minMotorLaneExotic = e.target.value
+  if (e.target.value) {
+    surveyForm.minMotorLaneWidth = undefined
+    if (surveyForm.minMotorLaneWidthDesc == null) surveyForm.minMotorLaneWidthDesc = undefined
+  }
+}
 
 // 桥接：通车日期年份 <-> 基础信息建造年月 buildTime
 const openYear = computed({
@@ -1624,14 +1658,18 @@ function fillSurveyForm(record: RoadItem) {
   surveyForm.roadWidthLeft = d.roadWidthLeft
   surveyForm.roadWidthRight = d.roadWidthRight
   surveyForm.minMotorLaneWidth = d.minMotorLaneWidth
-  surveyForm.minMotorLaneWidthDesc = d.minMotorLaneWidthDesc || ''
+  // 旧数据兼容：机非混行/其他迁移到独立分组字段
+  const oldExotic = d.minMotorLaneExotic || ((d.minMotorLaneWidth === '机非混行' || d.minMotorLaneWidth === '其他') ? d.minMotorLaneWidth : undefined)
+  surveyForm.minMotorLaneExotic = oldExotic
+  if (oldExotic && d.minMotorLaneWidth === oldExotic) surveyForm.minMotorLaneWidth = undefined
+  surveyForm.minMotorLaneWidthDesc = d.minMotorLaneWidthDesc == null ? undefined : (typeof d.minMotorLaneWidthDesc === 'number' ? d.minMotorLaneWidthDesc : +d.minMotorLaneWidthDesc)
   surveyForm.motorDirection = d.motorDirection
   surveyForm.motorLaneCount = d.motorLaneCount
   surveyForm.minNonMotorLaneWidth = d.minNonMotorLaneWidth
   surveyForm.minSidewalkWidth = d.minSidewalkWidth
   surveyForm.redLineFrom = d.redLineFrom
   surveyForm.redLineTo = d.redLineTo
-  surveyForm.designSeismicIntensity = d.designSeismicIntensity
+  surveyForm.designSeismicIntensity = d.designSeismicIntensity == null ? undefined : (typeof d.designSeismicIntensity === 'number' ? d.designSeismicIntensity : parseFloat(String(d.designSeismicIntensity).replace(/[^0-9.]/g, '')) || undefined)
   surveyForm.geologicalHazards = Array.isArray(d.geologicalHazards) ? [...d.geologicalHazards] : []
   surveyForm.lastRepairType = d.lastRepairType
   surveyForm.lastRepairYear = d.lastRepairYear
