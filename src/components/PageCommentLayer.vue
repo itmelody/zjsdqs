@@ -2162,7 +2162,7 @@ watch(() => route.path, () => {
     border-radius: 12px;
     border: 1px solid rgba(0, 0, 0, 0.06);
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
-    overflow: hidden;
+    // 注意：不可用 overflow:hidden（会裁掉向下弹出的筛选菜单），圆角裁剪交给内部滚动区
   }
 
   // 自由拖动定位使用 right 锚定：以按钮右侧为基准
@@ -2225,7 +2225,8 @@ watch(() => route.path, () => {
       position: absolute;
       left: 14px;
       right: 14px;
-      top: 74px;
+      top: calc(100% + 6px); // 贴头部下方，不依赖写死坐标；可溢出面板（容器不裁剪）
+      z-index: 30;
       background: #23262d;
       border-radius: 10px;
       padding: 5px;
@@ -2273,6 +2274,7 @@ watch(() => route.path, () => {
     flex: 1;
     overflow-y: auto;
     padding: 4px 8px 10px;
+    border-radius: 0 0 12px 12px; // 接管容器圆角裁剪（容器不再 overflow:hidden）
   }
 
   .pc-side-empty {
