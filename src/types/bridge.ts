@@ -50,6 +50,55 @@ export interface BridgeItem {
   bridgeCard?: BridgeCard
   // 人行天桥资料卡
   overpassCard?: OverpassCard
+  // 承灾体普查表（市政桥梁普查更新信息采集表）
+  surveyData?: BridgeSurveyData
+}
+
+// 承灾体普查表数据（市政桥梁普查更新信息采集表，字段参照普查登记表）
+export interface BridgeSurveyData {
+  // 一、桥梁基本信息
+  formerlyName?: string
+  startRoadName?: string
+  endRoadName?: string
+  skewAngle?: number
+  rebuildDate?: string
+  roadGradeLevel?: string
+  bridgeCategory?: string
+  strengthenParts?: string[]
+  crossCategory?: string[]
+  designServiceLife?: string
+  seismicIntensity?: string
+  functionType?: string
+  designFloodFreq?: string
+  investment?: number
+  // 二、桥梁附属及资料信息
+  guardrailType?: string
+  guardrailLevel?: string
+  expansionJointType?: string
+  bearingType?: string
+  seismicDevices?: string[]
+  retainingWallType?: string[]
+  otherFacilities?: string[]
+  crossingPipes?: string[]
+  archiveDocs?: string[]
+  // 检测相关信息
+  detectCategory?: string
+  detectParts?: string[]
+  maintainStrategy?: string
+  techLevel?: string
+  otherDesc?: string
+  detectUnit?: string
+  detectDate?: string
+  singleControlIndex?: string
+  // 三、承灾体隐患情况
+  adverseGeology?: string[]
+  hasLandslideDebris?: boolean
+  hasWindDamage?: boolean
+  hasScourIce?: boolean
+  hasOverweightVehicle?: boolean
+  hasOverturningEval?: boolean
+  hasCollisionRisk?: boolean
+  durabilityEnv?: string
 }
 
 // 桥梁资料卡

@@ -3654,6 +3654,13 @@ export function deleteBridge(key: string): Promise<boolean> {
   })
 }
 
+// 保存桥梁承灾体普查表数据（写回 mock 底层数据，供重新打开回显）
+export function saveBridgeSurvey(key: string, data: Partial<BridgeItem>): void {
+  const item = mockBridges.find((b) => b.key === key)
+  if (item) Object.assign(item, data)
+}
+
+
 // 模拟批量删除
 export function batchDeleteBridge(keys: string[]): Promise<boolean> {
   return new Promise((resolve) => {

@@ -1494,6 +1494,412 @@
             </div>
           </a-tab-pane>
 
+          <!-- 承灾体普查表 Tab（市政桥梁普查更新信息采集表，样式对齐道路普查表/线上表单网格） -->
+          <a-tab-pane key="survey" tab="承灾体普查表">
+            <div class="survey-form">
+              <!-- 一、桥梁基本信息 -->
+              <div class="survey-section-title">桥梁基本信息</div>
+              <div class="survey-card">
+                <div class="survey-grid">
+                  <div class="survey-cell">
+                    <span class="survey-label grey">行政区域</span>
+                    <a-select v-model:value="addForm.region" placeholder="请选择归属地区" class="survey-ctrl" disabled>
+                      <a-select-option v-for="item in regionOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">桥梁名称</span>
+                    <a-input v-model:value="addForm.name" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">设计名称（曾用名）</span>
+                    <a-input v-model:value="surveyForm.formerlyName" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">管理单位</span>
+                    <a-input v-model:value="addForm.facilityManageUnit" placeholder="基础信息内填写" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">设计单位</span>
+                    <a-input v-model:value="bridgeCardForm.designUnit" placeholder="桥梁资料卡内填写" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">斜度</span>
+                    <div class="survey-ctrl">
+                      <a-input-number v-model:value="surveyForm.skewAngle" :min="0" :max="180" style="width: 84px" :disabled="isView" />
+                      <span class="survey-unit">度</span>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">起点所在道路（线路）名称</span>
+                    <a-input v-model:value="surveyForm.startRoadName" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">终点所在道路（线路）名称</span>
+                    <a-input v-model:value="surveyForm.endRoadName" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">建成日期</span>
+                    <a-input v-model:value="addForm.buildTime" class="survey-ctrl" disabled />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">改建日期</span>
+                    <a-date-picker v-model:value="surveyForm.rebuildDate" value-format="YYYY-MM-DD" placeholder="请选择日期" class="survey-ctrl" :disabled="isView" />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">工程投资（万元）</span>
+                    <div class="survey-ctrl">
+                      <a-input-number v-model:value="surveyForm.investment" :min="0" style="width: 120px" :disabled="isView" />
+                      <span class="survey-unit">万元</span>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">功能类型</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.functionType" :disabled="isView">
+                        <a-radio v-for="item in functionTypeOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">所在道路（线路）等级</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.roadGradeLevel" :disabled="isView">
+                        <a-radio v-for="item in roadGradeLevelOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">桥梁类别</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.bridgeCategory" :disabled="isView">
+                        <a-radio v-for="item in bridgeCategoryOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">设计使用年限</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.designServiceLife" :disabled="isView">
+                        <a-radio v-for="item in designServiceLifeOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">加固、维修部位</span>
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.strengthenParts" :disabled="isView">
+                        <a-checkbox v-for="item in strengthenPartsOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell span2">
+                    <span class="survey-label">跨越类别</span>
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.crossCategory" class="opts-grid" :disabled="isView">
+                        <a-checkbox v-for="item in crossCategoryOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">抗震设防烈度</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.seismicIntensity" :disabled="isView">
+                        <a-radio v-for="item in seismicIntensityOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">设计洪水频率</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.designFloodFreq" :disabled="isView">
+                        <a-radio v-for="item in floodFreqOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide pair-cell">
+                    <div class="pair-item">
+                      <span class="survey-label grey">桥梁总长（m）</span>
+                      <div class="survey-ctrl">
+                        <a-input-number :value="bridgeCardForm.bridgeTotalLength ? Number(bridgeCardForm.bridgeTotalLength) : undefined" style="width: 110px" disabled />
+                        <span class="survey-unit">m</span>
+                      </div>
+                    </div>
+                    <div class="pair-item">
+                      <span class="survey-label grey">桥梁总宽（m）</span>
+                      <div class="survey-ctrl">
+                        <a-input-number :value="bridgeCardForm.bridgeTotalWidth ? Number(bridgeCardForm.bridgeTotalWidth) : undefined" style="width: 110px" disabled />
+                        <span class="survey-unit">m</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide pair-cell">
+                    <div class="pair-item">
+                      <span class="survey-label grey">桥面净宽（m）</span>
+                      <div class="survey-ctrl">
+                        <a-input-number :value="bridgeCardForm.carriagewayWidth ? Number(bridgeCardForm.carriagewayWidth) : undefined" style="width: 110px" disabled />
+                        <span class="survey-unit">m</span>
+                      </div>
+                    </div>
+                    <div class="pair-item">
+                      <span class="survey-label grey">桥梁面积（m²）</span>
+                      <div class="survey-ctrl">
+                        <a-input-number :value="bridgeCardForm.deckArea ? Number(bridgeCardForm.deckArea) : undefined" style="width: 110px" disabled />
+                        <span class="survey-unit">m²</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 二、桥梁附属及资料信息 -->
+              <div class="survey-section-title">桥梁附属及资料信息</div>
+              <div class="survey-card">
+                <div class="survey-grid">
+                  <div class="survey-cell">
+                    <span class="survey-label">防护类型</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.guardrailType" :disabled="isView">
+                        <a-radio v-for="item in guardrailTypeOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell span2">
+                    <span class="survey-label">防护等级</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.guardrailLevel" :disabled="isView">
+                        <a-radio v-for="item in guardrailLevelOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide pair-cell">
+                    <div class="pair-item">
+                      <span class="survey-label">伸缩缝类型</span>
+                      <div class="survey-ctrl">
+                        <a-radio-group v-model:value="surveyForm.expansionJointType" :disabled="isView">
+                          <a-radio v-for="item in expansionJointTypeOptions" :key="item" :value="item">{{ item }}</a-radio>
+                        </a-radio-group>
+                      </div>
+                    </div>
+                    <div class="pair-item">
+                      <span class="survey-label">支座类型</span>
+                      <div class="survey-ctrl">
+                        <a-radio-group v-model:value="surveyForm.bearingType" :disabled="isView">
+                          <a-radio v-for="item in bearingTypeOptions" :key="item" :value="item">{{ item }}</a-radio>
+                        </a-radio-group>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">抗震设施</span>
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.seismicDevices" class="opts-grid" :disabled="isView">
+                        <a-checkbox v-for="item in seismicDevicesOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">挡土墙类型</span>
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.retainingWallType" class="opts-grid" :disabled="isView">
+                        <a-checkbox v-for="item in retainingWallTypeOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">其他设施</span>
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.otherFacilities" class="opts-grid" :disabled="isView">
+                        <a-checkbox v-for="item in otherFacilitiesOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">穿越情况及附挂管线</span>
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.crossingPipes" class="opts-grid" :disabled="isView">
+                        <a-checkbox v-for="item in crossingPipesOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">档案资料</span>
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.archiveDocs" class="opts-grid" :disabled="isView">
+                        <a-checkbox v-for="item in archiveDocsOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 检测相关信息 -->
+              <div class="survey-section-title">检测相关信息</div>
+              <div class="survey-card">
+                <div class="survey-grid">
+                  <div class="survey-cell">
+                    <span class="survey-label">桥梁检测类别</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.detectCategory" :disabled="isView">
+                        <a-radio v-for="item in detectCategoryOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">养护类别</span>
+                    <a-select v-model:value="addForm.maintainGrade" placeholder="基础信息内填写" class="survey-ctrl" disabled>
+                      <a-select-option v-for="item in maintainCategoryOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">检测日期</span>
+                    <a-date-picker v-model:value="surveyForm.detectDate" value-format="YYYY-MM-DD" placeholder="请选择日期" class="survey-ctrl" :disabled="isView" />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">检测单位</span>
+                    <a-input v-model:value="surveyForm.detectUnit" placeholder="请输入检测单位" class="survey-ctrl" :disabled="isView" />
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">技术状况等级</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.techLevel" :disabled="isView">
+                        <a-radio v-for="item in techLevelOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">检测结果涉及部位</span>
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.detectParts" :disabled="isView">
+                        <a-checkbox v-for="item in detectPartsOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">养护对策</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.maintainStrategy" :disabled="isView">
+                        <a-radio v-for="item in maintainStrategyOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">其他</span>
+                    <a-input v-model:value="surveyForm.otherDesc" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">桥梁单项控制指标</span>
+                    <div class="survey-ctrl">
+                      <a-select v-model:value="surveyForm.singleControlIndex" placeholder="请选择" style="width: 120px" :disabled="isView">
+                        <a-select-option v-for="item in singleControlIndexOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                      </a-select>
+                      <span class="survey-unit">详细内容见导则</span>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">上传检测报告封面（带公章）</span>
+                    <div class="survey-ctrl">
+                      <a-upload :before-upload="() => false" :disabled="isView">
+                        <a-button size="small">
+                          <template #icon><UploadOutlined /></template>
+                          选择文件
+                        </a-button>
+                      </a-upload>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 三、承灾体隐患情况 -->
+              <div class="survey-section-title">承灾体隐患情况</div>
+              <div class="survey-card">
+                <div class="survey-grid">
+                  <div class="survey-cell wide">
+                    <span class="survey-label">桥区不良地质</span>
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.adverseGeology" class="opts-grid" :disabled="isView">
+                        <a-checkbox v-for="item in adverseGeologyOptions" :key="item" :value="item">{{ item }}</a-checkbox>
+                      </a-checkbox-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">是否存在滑坡、泥石流灾害</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.hasLandslideDebris" :disabled="isView">
+                        <a-radio :value="false">否</a-radio>
+                        <a-radio :value="true">是</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">是否有过强风后损伤</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.hasWindDamage" :disabled="isView">
+                        <a-radio :value="false">否</a-radio>
+                        <a-radio :value="true">是</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">是否存在冲刷或冰凌</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.hasScourIce" :disabled="isView">
+                        <a-radio :value="false">否</a-radio>
+                        <a-radio :value="true">是</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">是否有超限车辆通行情况</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.hasOverweightVehicle" :disabled="isView">
+                        <a-radio :value="false">否</a-radio>
+                        <a-radio :value="true">是</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">是否经过抗倾覆评价</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.hasOverturningEval" :disabled="isView">
+                        <a-radio :value="false">否</a-radio>
+                        <a-radio :value="true">是</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">是否存在车船物撞击风险</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.hasCollisionRisk" :disabled="isView">
+                        <a-radio :value="false">否</a-radio>
+                        <a-radio :value="true">是</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">最严重的耐久性环境作用</span>
+                    <div class="survey-ctrl">
+                      <a-radio-group v-model:value="surveyForm.durabilityEnv" :disabled="isView">
+                        <a-radio v-for="item in durabilityEnvOptions" :key="item" :value="item">{{ item }}</a-radio>
+                      </a-radio-group>
+                    </div>
+                  </div>
+                  <div class="survey-cell wide">
+                    <span class="survey-label">典型照片</span>
+                    <div class="survey-ctrl">
+                      <a-upload list-type="picture-card" :before-upload="() => false" :disabled="isView">
+                        <div>
+                          <UploadOutlined />
+                          <div style="font-size: 12px; margin-top: 4px">上传</div>
+                        </div>
+                      </a-upload>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </a-tab-pane>
+
           <!-- 检测整改记录 Tab（仅查看模式） -->
           <a-tab-pane v-if="isView && currentViewRecord" key="inspect" tab="检测整改记录">
             <div class="bridge-inspect-form">
@@ -1549,7 +1955,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed, markRaw, watch } from 'vue'
+import { ref, reactive, onMounted, computed, markRaw, watch, toRaw } from 'vue'
 import { useRoute } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import UnknownDatePicker from '@/components/UnknownDatePicker.vue'
@@ -1572,6 +1978,7 @@ import type { BridgeItem, BridgeSearchParams } from '@/types/bridge'
 import {
   getBridgeList,
   deleteBridge,
+  saveBridgeSurvey,
   batchDeleteBridge,
   regionOptions,
   bridgeTypeOptions,
@@ -1874,6 +2281,8 @@ function resetAddForm() {
   addForm.isHeavyTransport = undefined
   addActiveTab.value = 'basic'
   resetBridgeCardForm()
+  // 重置承灾体普查表
+  resetBridgeSurveyForm()
   // 重置通航资料卡编辑表单
   resetNavCardEditForm()
   // 重置子桥资料卡编辑表单
@@ -1907,6 +2316,9 @@ function handleSubmitAdd() {
   }
   // 合并通航资料卡编辑数据到当前记录（演示联动）
   if (currentViewRecord.value) {
+    (currentViewRecord.value as any).surveyData = bridgeSurveyDataPayload()
+    // 写回 mock 底层数据，重新打开时回显
+    saveBridgeSurvey(currentViewRecord.value.key, { surveyData: (currentViewRecord.value as any).surveyData })
     const nav = (currentViewRecord.value as any).navigationCard || {}
     Object.assign(nav, collectNavCardEditForm())
     // 合并子桥编辑数据
@@ -1999,6 +2411,169 @@ function handleBridgeMap() {
 }
 
 // 编辑
+// ==================== 承灾体普查表（市政桥梁普查更新信息采集表） ====================
+
+// 基本信息选项
+const roadGradeLevelOptions = ['快速路', '主干路', '次干路', '支路', '无']
+const bridgeCategoryOptions = ['特大桥', '大桥', '中桥', '小桥', '涵洞']
+const strengthenPartsOptions = ['桥面系及附属设施', '上部结构', '下部结构', '无']
+const crossCategoryOptions = ['道路', '河流', '湖泊', '铁路', '隧道', '管线', '航道', '其他']
+const designServiceLifeOptions = ['无', '30年', '50年', '100年']
+const seismicIntensityOptions = ['＜0.05或6度以下', '0.05或6度', '0.10、0.15或7度', '0.20、0.30或8度', '≥0.40或9度及以上', '无法查明']
+const functionTypeOptions = ['主线桥', '匝道桥', '跨河桥', '高架桥']
+const floodFreqOptions = ['无', '1/300', '1/100', '1/50', '1/25', '其他']
+
+// 附属及资料信息选项
+const guardrailTypeOptions = ['梁柱式护栏', '钢筋混凝土护栏', '组合式护栏', '无']
+const guardrailLevelOptions = ['二级', '三级', '四级', '五级', '六级', '七级', '八级', '无法查明']
+const expansionJointTypeOptions = ['模数式伸缩缝', '梳齿板式伸缩缝', '无缝式伸缩缝', '其他', '无']
+const bearingTypeOptions = ['板式橡胶支座', '盆式支座', '球型支座', '其他', '无']
+const seismicDevicesOptions = ['抗震锚栓', '抗震连杆', '抗震挡块', '阻尼器', '抗震销座', '抗震台', '其他', '无']
+const retainingWallTypeOptions = ['重力式', '半重力式', '石笼式', '悬臂式', '扶壁式', '锚杆', '锚定板', '加筋土', '桩板式', '其他', '无']
+const otherFacilitiesOptions = ['隔音屏障', '排水系统', '人行道', '照明装置', '监测装置', '护坡锥坡', '无']
+const crossingPipesOptions = [
+  '铁路隧道', '公路隧道', '水底隧道', '地下铁道', '人行地道', '引水隧道', '尾水隧道',
+  '导流隧道', '排沙隧道', '给水隧道', '污水隧道', '管路隧道', '线路隧道', '给水管',
+  '排水管', '燃气管', '热力管', '电力缆', '通信电缆', '其他', '无',
+]
+const archiveDocsOptions = [
+  '竣工图资料', '维修加固设计资料', '城市桥梁日常巡检报表', '城市桥梁资料卡', '设施量年报表',
+  '定期检测报告', '特殊检测报告', '桥梁咨询报告', '无',
+]
+
+// 检测相关信息选项
+const detectCategoryOptions = ['经常性检查', '定期检测', '特殊检测', '未检测']
+const detectPartsOptions = ['桥梁整体', '上部结构', '下部结构', '桥面系']
+const maintainStrategyOptions = [
+  '保养小修', '立即修复', '日常保养', '小修', '针对性小修或局部中修',
+  '检测评估后进行局部中修或大修或加固工程', '检测评估后进行大修、加固或改扩建工程',
+]
+const techLevelOptions = ['合格级', '不合格级', 'A级', 'B级', 'C级', 'D级', 'E级', '1类', '2类', '3类', '4类', '5类', '未评定']
+const singleControlIndexOptions = [
+  { label: '未进行', value: '未进行' },
+  { label: '不涉及', value: '不涉及' },
+  ...Array.from({ length: 29 }, (_, i) => ({ label: String(i + 1), value: String(i + 1) })),
+]
+
+// 承灾体隐患情况选项
+const adverseGeologyOptions = ['无', '大型节理', '卸荷缝隙', '岩溶', '危岩体', '崩塌堆积体', '塌落体']
+const durabilityEnvOptions = ['碳化锈蚀环境', '风沙磨蚀环境', '严寒冻融环境', '氯盐环境', '化学侵蚀环境', '盐类结晶环境']
+
+// 普查表单数据（系统已有字段直接绑定基础信息/资料卡，其余为填报项）
+const surveyForm = reactive({
+  // 一、基本信息
+  formerlyName: '' as string,
+  startRoadName: '' as string,
+  endRoadName: '' as string,
+  skewAngle: undefined as number | undefined,
+  rebuildDate: undefined as string | undefined,
+  roadGradeLevel: undefined as string | undefined,
+  bridgeCategory: undefined as string | undefined,
+  strengthenParts: [] as string[],
+  crossCategory: [] as string[],
+  designServiceLife: undefined as string | undefined,
+  seismicIntensity: undefined as string | undefined,
+  functionType: undefined as string | undefined,
+  designFloodFreq: undefined as string | undefined,
+  investment: undefined as number | undefined,
+  // 二、附属及资料信息
+  guardrailType: undefined as string | undefined,
+  guardrailLevel: undefined as string | undefined,
+  expansionJointType: undefined as string | undefined,
+  bearingType: undefined as string | undefined,
+  seismicDevices: [] as string[],
+  retainingWallType: [] as string[],
+  otherFacilities: [] as string[],
+  crossingPipes: [] as string[],
+  archiveDocs: [] as string[],
+  // 检测相关信息
+  detectCategory: undefined as string | undefined,
+  detectParts: [] as string[],
+  maintainStrategy: undefined as string | undefined,
+  techLevel: undefined as string | undefined,
+  otherDesc: '' as string,
+  detectUnit: '' as string,
+  detectDate: undefined as string | undefined,
+  singleControlIndex: undefined as string | undefined,
+  // 三、承灾体隐患情况
+  adverseGeology: [] as string[],
+  hasLandslideDebris: false as boolean,
+  hasWindDamage: false as boolean,
+  hasScourIce: false as boolean,
+  hasOverweightVehicle: false as boolean,
+  hasOverturningEval: false as boolean,
+  hasCollisionRisk: false as boolean,
+  durabilityEnv: undefined as string | undefined,
+})
+
+// 重置普查表单（是否类字段默认"否"）
+function resetBridgeSurveyForm() {
+  Object.keys(surveyForm).forEach((key) => {
+    const val = (surveyForm as any)[key]
+    if (Array.isArray(val)) {
+      (surveyForm as any)[key] = []
+    } else if (typeof val === 'string') {
+      (surveyForm as any)[key] = ''
+    } else {
+      (surveyForm as any)[key] = undefined
+    }
+  })
+  ;['hasLandslideDebris', 'hasWindDamage', 'hasScourIce', 'hasOverweightVehicle', 'hasOverturningEval', 'hasCollisionRisk'].forEach((k) => {
+    (surveyForm as any)[k] = false
+  })
+}
+
+// 回填普查表单
+function fillBridgeSurveyForm(record: BridgeItem) {
+  resetBridgeSurveyForm()
+  const d = (record as any).surveyData
+  if (!d) return
+  surveyForm.formerlyName = d.formerlyName || ''
+  surveyForm.startRoadName = d.startRoadName || ''
+  surveyForm.endRoadName = d.endRoadName || ''
+  surveyForm.skewAngle = d.skewAngle
+  surveyForm.rebuildDate = d.rebuildDate
+  surveyForm.roadGradeLevel = d.roadGradeLevel
+  surveyForm.bridgeCategory = d.bridgeCategory
+  surveyForm.strengthenParts = Array.isArray(d.strengthenParts) ? [...d.strengthenParts] : []
+  surveyForm.crossCategory = Array.isArray(d.crossCategory) ? [...d.crossCategory] : []
+  surveyForm.designServiceLife = d.designServiceLife
+  surveyForm.seismicIntensity = d.seismicIntensity
+  surveyForm.functionType = d.functionType
+  surveyForm.designFloodFreq = d.designFloodFreq
+  surveyForm.investment = d.investment
+  surveyForm.guardrailType = d.guardrailType
+  surveyForm.guardrailLevel = d.guardrailLevel
+  surveyForm.expansionJointType = d.expansionJointType
+  surveyForm.bearingType = d.bearingType
+  surveyForm.seismicDevices = Array.isArray(d.seismicDevices) ? [...d.seismicDevices] : []
+  surveyForm.retainingWallType = Array.isArray(d.retainingWallType) ? [...d.retainingWallType] : []
+  surveyForm.otherFacilities = Array.isArray(d.otherFacilities) ? [...d.otherFacilities] : []
+  surveyForm.crossingPipes = Array.isArray(d.crossingPipes) ? [...d.crossingPipes] : []
+  surveyForm.archiveDocs = Array.isArray(d.archiveDocs) ? [...d.archiveDocs] : []
+  surveyForm.detectCategory = d.detectCategory
+  surveyForm.detectParts = Array.isArray(d.detectParts) ? [...d.detectParts] : []
+  surveyForm.maintainStrategy = d.maintainStrategy
+  surveyForm.techLevel = d.techLevel
+  surveyForm.otherDesc = d.otherDesc || ''
+  surveyForm.detectUnit = d.detectUnit || ''
+  surveyForm.detectDate = d.detectDate
+  surveyForm.singleControlIndex = d.singleControlIndex
+  surveyForm.adverseGeology = Array.isArray(d.adverseGeology) ? [...d.adverseGeology] : []
+  surveyForm.hasLandslideDebris = d.hasLandslideDebris ?? false
+  surveyForm.hasWindDamage = d.hasWindDamage ?? false
+  surveyForm.hasScourIce = d.hasScourIce ?? false
+  surveyForm.hasOverweightVehicle = d.hasOverweightVehicle ?? false
+  surveyForm.hasOverturningEval = d.hasOverturningEval ?? false
+  surveyForm.hasCollisionRisk = d.hasCollisionRisk ?? false
+  surveyForm.durabilityEnv = d.durabilityEnv
+}
+
+// 导出普查表单数据（提交时使用）
+function bridgeSurveyDataPayload() {
+  return JSON.parse(JSON.stringify(toRaw(surveyForm)))
+}
+
 function handleEdit(record: BridgeItem) {
   resetAddForm()
   formMode.value = 'edit'
@@ -2042,6 +2617,8 @@ function handleEdit(record: BridgeItem) {
   fillNavCardFromRecord(record)
   // 填充子桥资料卡编辑表单
   fillSubCardEditForms(record)
+  // 填充承灾体普查表
+  fillBridgeSurveyForm(record)
   // 填充人行天桥资料卡编辑表单
   fillOverpassCardFromRecord(record)
   addVisible.value = true
@@ -2115,6 +2692,8 @@ function handleView(record: BridgeItem) {
   fillNavCardFromRecord(record)
   // 填充子桥资料卡编辑表单
   fillSubCardEditForms(record)
+  // 填充承灾体普查表
+  fillBridgeSurveyForm(record)
   // 填充人行天桥资料卡编辑表单
   fillOverpassCardFromRecord(record)
   addVisible.value = true
@@ -3688,5 +4267,125 @@ onMounted(() => {
   padding: 80px 0;
   background: #fafafa;
   border-radius: 4px;
+}
+// ==================== 承灾体普查表（样式对齐道路普查表） ====================
+.survey-form {
+  max-height: 520px;
+  overflow-y: auto;
+  padding: 12px 16px;
+
+  .survey-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+    margin: 0 0 12px;
+    padding-left: 10px;
+    border-left: 3px solid #2a64ff;
+  }
+
+  .survey-section-title + .survey-card {
+    margin-bottom: 20px;
+  }
+
+  .survey-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .survey-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: row dense;
+    gap: 1px;
+    background: #f0f1f3;
+  }
+
+  .survey-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 12px;
+    background: #fff;
+    min-height: 52px;
+  }
+
+  .survey-cell.wide {
+    grid-column: 1 / -1;
+  }
+
+  .survey-cell.span2 {
+    grid-column: span 2;
+  }
+
+  .survey-label {
+    flex: none;
+    width: 128px;
+    font-size: 14px;
+    line-height: 20px;
+    color: rgba(0, 0, 0, 0.65);
+
+    &.grey {
+      color: rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  .survey-ctrl {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .survey-unit {
+    flex: none;
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.45);
+  }
+
+  .survey-cell.wide .survey-label {
+    width: 168px;
+  }
+
+  // 双字段并排格（各占一半，带竖分割线）
+  .survey-cell.pair-cell {
+    align-items: stretch;
+
+    .pair-item {
+      flex: 1;
+      min-width: 0;
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pair-item + .pair-item {
+      margin-left: 16px;
+      padding-left: 16px;
+      border-left: 1px solid #e5e7eb;
+    }
+
+    .pair-item .survey-label {
+      width: 128px;
+    }
+  }
+
+  // 多选项4列网格排布
+  .opts-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: start;
+    align-items: start;
+    gap: 4px 18px;
+    width: 100%;
+
+    :deep(.ant-checkbox-wrapper) {
+      margin-inline-start: 0;
+      white-space: nowrap;
+    }
+  }
 }
 </style>
