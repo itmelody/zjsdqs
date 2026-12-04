@@ -821,21 +821,14 @@
               <div class="survey-section-title">2. 道路基本信息及安全信息</div>
               <div class="survey-card">
                 <div class="survey-grid">
-                  <div class="survey-cell">
-                    <span class="survey-label grey">道路名称</span>
-                    <a-input v-model:value="addForm.name" class="survey-ctrl" disabled />
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label grey">编号</span>
-                    <a-input v-model:value="roadCardForm.roadCode" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">是否为城市救灾生命线</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.isLifeline" :disabled="isViewMode">
-                        <a-radio :value="true">是</a-radio>
-                        <a-radio :value="false">否</a-radio>
-                      </a-radio-group>
+                  <div class="survey-cell wide pair-cell">
+                    <div class="pair-item">
+                      <span class="survey-label grey">道路名称</span>
+                      <a-input v-model:value="addForm.name" class="survey-ctrl" disabled />
+                    </div>
+                    <div class="pair-item">
+                      <span class="survey-label grey">编号</span>
+                      <a-input v-model:value="roadCardForm.roadCode" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
                     </div>
                   </div>
 
@@ -869,17 +862,22 @@
                     </div>
                   </div>
 
-                  <div class="survey-cell wide">
-                    <span class="survey-label">工程投资（万元）</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.investmentSource" :disabled="isViewMode">
-                        <a-radio value="根据资料查实">根据资料查实</a-radio>
-                        <a-radio value="估算数据">估算数据</a-radio>
-                      </a-radio-group>
-                      <span class="survey-inline">
+                  <div class="survey-cell wide pair-cell">
+                    <div class="pair-item">
+                      <span class="survey-label">工程投资（万元）</span>
+                      <div class="survey-ctrl">
                         <a-input-number v-model:value="surveyForm.surveyInvestment" :min="0" style="width: 120px" :disabled="isViewMode" />
                         <span class="survey-unit">万元</span>
-                      </span>
+                      </div>
+                    </div>
+                    <div class="pair-item">
+                      <span class="survey-label">是否为城市救灾生命线</span>
+                      <div class="survey-ctrl">
+                        <a-radio-group v-model:value="surveyForm.isLifeline" :disabled="isViewMode">
+                          <a-radio :value="false">否</a-radio>
+                          <a-radio :value="true">是</a-radio>
+                        </a-radio-group>
+                      </div>
                     </div>
                   </div>
                   <div class="survey-cell">
@@ -1569,8 +1567,9 @@ function resetSurveyForm() {
     }
   })
   surveyForm.noMoreSegments = false
-  // 是否分段默认选中"否"
+  // 是否分段 / 是否为城市救灾生命线 默认选中"否"
   surveyForm.isSegmented = false
+  surveyForm.isLifeline = false
   // 有/无字段默认选中"无"
   ;['elevatedHas', 'interchangeHas', 'intersectionHas', 'highFillHas', 'highCutHas', 'highWallHas', 'alongBridgeHas', 'alongTunnelHas'].forEach((k) => {
     (surveyForm as any)[k] = false
@@ -1611,7 +1610,7 @@ function fillSurveyForm(record: RoadItem) {
   surveyForm.roadEnd = d.roadEnd || ''
   surveyForm.investmentSource = d.investmentSource
   surveyForm.surveyInvestment = d.surveyInvestment
-  surveyForm.isLifeline = d.isLifeline
+  surveyForm.isLifeline = d.isLifeline ?? false
   surveyForm.otherLevelDesc = d.otherLevelDesc || ''
   surveyForm.roadWidthType = d.roadWidthType
   surveyForm.otherWidthDesc = d.otherWidthDesc || ''
@@ -2479,6 +2478,26 @@ onMounted(() => {
 
   .survey-cell.wide .survey-label {
     width: 196px;
+  }
+
+  // 双字段并排格（各占一半）：道路名称/编号、工程投资/救灾生命线
+  .survey-cell.pair-cell {
+    .pair-item {
+      flex: 1;
+      min-width: 0;
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pair-item + .pair-item {
+      margin-left: 16px;
+    }
+
+    .pair-item .survey-label {
+      width: 160px;
+    }
   }
 
   .survey-cell.seg-cell {
