@@ -637,8 +637,14 @@ const currentPageMarks = computed(() => {
 // 页面级图标（不含弹窗归属）
 const pageMarks = computed(() => currentPageMarks.value.filter((m) => !m.belongModal))
 
-// 弹窗归属图标（属于当前打开的弹窗标题）
-const modalMarks = computed(() => marks.value.filter((m) => m.belongModal && m.belongModal === activeModalTitle.value))
+// 弹窗归属图标（属于当前打开的弹窗标题；同样受筛选联动：none 全隐藏、仅未完成隐藏绿标等）
+const modalMarks = computed(() => {
+  if (listFilter.value === 'none') return []
+  let arr = marks.value.filter((m) => m.belongModal && m.belongModal === activeModalTitle.value)
+  if (listFilter.value === 'unresolved') arr = arr.filter((m) => !m.resolved)
+  if (listFilter.value === 'resolved') arr = arr.filter((m) => m.resolved)
+  return arr
+})
 
 // 弹窗 wrap 元素（响应 modalOpen），供 teleport（落到 .ant-modal 本体上）
 const visibleModalEl = computed<HTMLElement | null>(() => {
