@@ -880,60 +880,64 @@
                       </div>
                     </div>
                   </div>
-                  <div class="survey-cell">
-                    <span class="survey-label grey">道路等级</span>
-                    <div class="survey-ctrl">
-                      <a-select v-model:value="addForm.level" placeholder="请选择" style="flex: 1" disabled>
-                        <a-select-option v-for="item in roadLevelOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
-                      </a-select>
-                      <a-input
-                        v-if="addForm.level === '其他'"
-                        v-model:value="surveyForm.otherLevelDesc"
-                        placeholder="其他类型"
-                        style="width: 110px"
-                        :disabled="isViewMode"
-                      />
+                  <div class="survey-cell wide pair-cell">
+                    <div class="pair-item">
+                      <span class="survey-label grey">道路等级</span>
+                      <div class="survey-ctrl">
+                        <a-select v-model:value="addForm.level" placeholder="请选择" style="flex: 1" disabled>
+                          <a-select-option v-for="item in roadLevelOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                        </a-select>
+                        <a-input
+                          v-if="addForm.level === '其他'"
+                          v-model:value="surveyForm.otherLevelDesc"
+                          placeholder="其他类型"
+                          style="width: 110px"
+                          :disabled="isViewMode"
+                        />
+                      </div>
+                    </div>
+                    <div class="pair-item">
+                      <span class="survey-label grey">通车日期</span>
+                      <div class="survey-ctrl">
+                        <span class="survey-inline">
+                          <a-date-picker v-model:value="openYear" picker="year" value-format="YYYY" placeholder="请选择年份" style="width: 126px" disabled />
+                          <span class="survey-unit">年</span>
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  <div class="survey-cell">
-                    <span class="survey-label grey">通车日期</span>
-                    <div class="survey-ctrl">
-                      <span class="survey-inline">
-                        <a-date-picker v-model:value="openYear" picker="year" value-format="YYYY" placeholder="请选择年份" style="width: 126px" disabled />
-                        <span class="survey-unit">年</span>
-                      </span>
+                  <div class="survey-cell wide pair-cell plain">
+                    <div class="pair-item">
+                      <span class="survey-label">路幅形式</span>
+                      <div class="survey-ctrl">
+                        <a-select v-model:value="surveyForm.roadWidthType" placeholder="请选择" style="flex: 1" :disabled="isViewMode">
+                          <a-select-option v-for="item in roadWidthTypeOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
+                        </a-select>
+                        <a-input
+                          v-if="surveyForm.roadWidthType === '其他'"
+                          v-model:value="surveyForm.otherWidthDesc"
+                          placeholder="其他类型"
+                          style="width: 110px"
+                          :disabled="isViewMode"
+                        />
+                      </div>
                     </div>
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">路幅形式</span>
-                    <div class="survey-ctrl">
-                      <a-select v-model:value="surveyForm.roadWidthType" placeholder="请选择" style="flex: 1" :disabled="isViewMode">
-                        <a-select-option v-for="item in roadWidthTypeOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
-                      </a-select>
-                      <a-input
-                        v-if="surveyForm.roadWidthType === '其他'"
-                        v-model:value="surveyForm.otherWidthDesc"
-                        placeholder="其他类型"
-                        style="width: 110px"
-                        :disabled="isViewMode"
-                      />
-                    </div>
-                  </div>
-                  <div class="survey-cell" :class="{ wide: surveyForm.roadWidthType === '两幅路' || surveyForm.roadWidthType === '四幅路' }">
-                    <span class="survey-label">路面宽度</span>
-                    <div class="survey-ctrl">
-                      <span v-if="surveyForm.roadWidthType === '一幅路' || surveyForm.roadWidthType === '三幅路'" class="survey-inline">
-                        <a-input-number v-model:value="surveyForm.roadWidthTotal" :min="0" style="width: 100px" :disabled="isViewMode" />
-                        <span class="survey-unit">m</span>
-                      </span>
-                      <span v-else-if="surveyForm.roadWidthType === '两幅路' || surveyForm.roadWidthType === '四幅路'" class="survey-inline">
-                        <span class="survey-unit">左侧</span>
-                        <a-input-number v-model:value="surveyForm.roadWidthLeft" :min="0" style="width: 88px" :disabled="isViewMode" />
-                        <span class="survey-unit">m&nbsp;&nbsp;&nbsp;&nbsp;右侧</span>
-                        <a-input-number v-model:value="surveyForm.roadWidthRight" :min="0" style="width: 88px" :disabled="isViewMode" />
-                        <span class="survey-unit">m</span>
-                      </span>
-                      <span v-else class="survey-unit">请先选择路幅形式</span>
+                    <div class="pair-item">
+                      <span class="survey-label">路面宽度</span>
+                      <div class="survey-ctrl">
+                        <span v-if="surveyForm.roadWidthType === '一幅路' || surveyForm.roadWidthType === '三幅路'" class="survey-inline">
+                          <a-input-number v-model:value="surveyForm.roadWidthTotal" :min="0" style="width: 100px" :disabled="isViewMode" />
+                          <span class="survey-unit">m</span>
+                        </span>
+                        <span v-else-if="surveyForm.roadWidthType === '两幅路' || surveyForm.roadWidthType === '四幅路'" class="survey-inline">
+                          <span class="survey-unit">左侧</span>
+                          <a-input-number v-model:value="surveyForm.roadWidthLeft" :min="0" style="width: 88px" :disabled="isViewMode" />
+                          <span class="survey-unit">m&nbsp;&nbsp;&nbsp;&nbsp;右侧</span>
+                          <a-input-number v-model:value="surveyForm.roadWidthRight" :min="0" style="width: 88px" :disabled="isViewMode" />
+                          <span class="survey-unit">m</span>
+                        </span>
+                        <span v-else class="survey-unit">请先选择路幅形式</span>
+                      </div>
                     </div>
                   </div>
                   <div class="survey-cell wide">
@@ -968,20 +972,22 @@
                       </span>
                     </div>
                   </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">最窄非机动车道宽度</span>
-                    <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.minNonMotorLaneWidth" :min="0" style="width: 120px" :disabled="isViewMode">
-                        <template #addonAfter>m</template>
-                      </a-input-number>
+                  <div class="survey-cell wide pair-cell">
+                    <div class="pair-item">
+                      <span class="survey-label">最窄非机动车道宽度</span>
+                      <div class="survey-ctrl">
+                        <a-input-number v-model:value="surveyForm.minNonMotorLaneWidth" :min="0" style="width: 120px" :disabled="isViewMode">
+                          <template #addonAfter>m</template>
+                        </a-input-number>
+                      </div>
                     </div>
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">最窄人行道宽度</span>
-                    <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.minSidewalkWidth" :min="0" style="width: 120px" :disabled="isViewMode">
-                        <template #addonAfter>m</template>
-                      </a-input-number>
+                    <div class="pair-item">
+                      <span class="survey-label">最窄人行道宽度</span>
+                      <div class="survey-ctrl">
+                        <a-input-number v-model:value="surveyForm.minSidewalkWidth" :min="0" style="width: 120px" :disabled="isViewMode">
+                          <template #addonAfter>m</template>
+                        </a-input-number>
+                      </div>
                     </div>
                   </div>
                   <div class="survey-cell">
@@ -2480,8 +2486,10 @@ onMounted(() => {
     width: 196px;
   }
 
-  // 双字段并排格（各占一半）：道路名称/编号、工程投资/救灾生命线
+  // 双字段并排格（各占一半，带竖分割线）
   .survey-cell.pair-cell {
+    align-items: stretch;
+
     .pair-item {
       flex: 1;
       min-width: 0;
@@ -2493,10 +2501,17 @@ onMounted(() => {
 
     .pair-item + .pair-item {
       margin-left: 16px;
+      padding-left: 16px;
+      border-left: 1px solid #e5e7eb;
     }
 
     .pair-item .survey-label {
       width: 160px;
+    }
+
+    // 无分割线变体（路幅形式/路面宽度）
+    &.plain .pair-item + .pair-item {
+      border-left: none;
     }
   }
 
