@@ -876,7 +876,7 @@
 
                   <div class="survey-cell wide pair-cell">
                     <div class="pair-item">
-                      <span class="survey-label">工程投资（万元）</span>
+                      <span class="survey-label">工程投资</span>
                       <div class="survey-ctrl">
                         <a-input-number v-model:value="surveyForm.surveyInvestment" :min="0" style="width: 140px" :disabled="isViewMode">
                           <template #addonAfter>万元</template>
@@ -955,7 +955,7 @@
                     </div>
                   </div>
                   <div class="survey-cell wide">
-                    <span class="survey-label">最窄机动车道宽度（m）</span>
+                    <span class="survey-label">最窄机动车道宽度</span>
                     <div class="survey-ctrl lane-groups">
                       <span class="lane-group">
                         <a-radio-group v-model:value="surveyForm.minMotorLaneWidth" :disabled="isViewMode">
@@ -1033,18 +1033,24 @@
                     </div>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">红线宽度（米）</span>
+                    <span class="survey-label">红线宽度</span>
                     <div class="survey-ctrl">
                       <span class="survey-inline">
-                        <a-input-number v-model:value="surveyForm.redLineFrom" :min="0" style="width: 84px" :disabled="isViewMode" />
+                        <a-input-number v-model:value="surveyForm.redLineFrom" :min="0" style="width: 98px" :disabled="isViewMode">
+                          <template #addonAfter>m</template>
+                        </a-input-number>
                         <span class="survey-unit">至</span>
-                        <a-input-number v-model:value="surveyForm.redLineTo" :min="0" style="width: 84px" :disabled="isViewMode" />
+                        <a-input-number v-model:value="surveyForm.redLineTo" :min="0" style="width: 98px" :disabled="isViewMode">
+                          <template #addonAfter>m</template>
+                        </a-input-number>
                       </span>
                     </div>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label grey">设计速度（公里/小时）</span>
-                    <a-input v-model:value="roadCardForm.designSpeed" placeholder="道路资料卡内填写" class="survey-ctrl" disabled />
+                    <span class="survey-label grey">设计速度</span>
+                    <a-input v-model:value="roadCardForm.designSpeed" placeholder="道路资料卡内填写" class="survey-ctrl" disabled>
+                      <template #suffix><span class="survey-unit">km/h</span></template>
+                    </a-input>
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label">建设单位</span>

@@ -1548,7 +1548,7 @@
                     <a-date-picker v-model:value="surveyForm.rebuildDate" value-format="YYYY-MM-DD" placeholder="请选择日期" class="survey-ctrl" :disabled="isView" />
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">工程投资（万元）</span>
+                    <span class="survey-label">工程投资</span>
                     <div class="survey-ctrl">
                       <a-input-number v-model:value="surveyForm.investment" :min="0" style="width: 140px" :disabled="isView">
                         <template #addonAfter>万元</template>
@@ -1621,7 +1621,7 @@
                   </div>
                   <div class="survey-cell wide pair-cell">
                     <div class="pair-item">
-                      <span class="survey-label grey">桥梁总长（m）</span>
+                      <span class="survey-label grey">桥梁总长</span>
                       <div class="survey-ctrl">
                         <a-input-number :value="bridgeCardForm.bridgeTotalLength ? Number(bridgeCardForm.bridgeTotalLength) : undefined" style="width: 124px" disabled>
                           <template #addonAfter>m</template>
@@ -1629,7 +1629,7 @@
                       </div>
                     </div>
                     <div class="pair-item">
-                      <span class="survey-label grey">桥梁总宽（m）</span>
+                      <span class="survey-label grey">桥梁总宽</span>
                       <div class="survey-ctrl">
                         <a-input-number :value="bridgeCardForm.bridgeTotalWidth ? Number(bridgeCardForm.bridgeTotalWidth) : undefined" style="width: 124px" disabled>
                           <template #addonAfter>m</template>
@@ -1639,7 +1639,7 @@
                   </div>
                   <div class="survey-cell wide pair-cell">
                     <div class="pair-item">
-                      <span class="survey-label grey">桥面净宽（m）</span>
+                      <span class="survey-label grey">桥面净宽</span>
                       <div class="survey-ctrl">
                         <a-input-number :value="bridgeCardForm.carriagewayWidth ? Number(bridgeCardForm.carriagewayWidth) : undefined" style="width: 124px" disabled>
                           <template #addonAfter>m</template>
@@ -1647,7 +1647,7 @@
                       </div>
                     </div>
                     <div class="pair-item">
-                      <span class="survey-label grey">桥梁面积（m²）</span>
+                      <span class="survey-label grey">桥梁面积</span>
                       <div class="survey-ctrl">
                         <a-input-number :value="bridgeCardForm.deckArea ? Number(bridgeCardForm.deckArea) : undefined" style="width: 124px" disabled>
                           <template #addonAfter>m²</template>
