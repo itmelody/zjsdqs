@@ -944,14 +944,14 @@
                     <span class="survey-label">最窄机动车道宽度（m）</span>
                     <div class="survey-ctrl lane-groups">
                       <span class="lane-group">
-                        <a-radio-group :value="surveyForm.minMotorLaneWidth" :disabled="isViewMode" @change="onStandardLaneChange">
+                        <a-radio-group v-model:value="surveyForm.minMotorLaneWidth" :disabled="isViewMode">
                           <a-radio value="3.75">3.75m</a-radio>
                           <a-radio value="3.5">3.5m</a-radio>
                           <a-radio value="3.25">3.25m</a-radio>
                         </a-radio-group>
                       </span>
                       <span class="lane-group">
-                        <a-radio-group :value="surveyForm.minMotorLaneExotic" :disabled="isViewMode" @change="onExoticLaneChange">
+                        <a-radio-group v-model:value="surveyForm.minMotorLaneExotic" :disabled="isViewMode">
                           <a-radio value="机非混行">
                             机非混行
                             <a-input-number
@@ -1053,10 +1053,10 @@
                       <span class="survey-unit">度</span>
                     </div>
                   </div>
-                  <div class="survey-cell wide">
+                  <div class="survey-cell geo-cell">
                     <span class="survey-label">区域地质构造及不良地质简述</span>
-                    <div class="survey-ctrl geo-check-grid">
-                      <a-checkbox-group v-model:value="surveyForm.geologicalHazards" :disabled="isViewMode">
+                    <div class="survey-ctrl">
+                      <a-checkbox-group v-model:value="surveyForm.geologicalHazards" :disabled="isViewMode" class="geo-grid">
                         <a-checkbox v-for="item in geologicalOptions" :key="item" :value="item">{{ item }}</a-checkbox>
                       </a-checkbox-group>
                     </div>
@@ -1557,21 +1557,7 @@ const roadLengthKm = computed({
   set: (v) => { addForm.roadLength = v == null ? undefined : +(v * 1000).toFixed(1) },
 })
 
-// 最窄机动车道宽度：两组单选互斥（标准宽度 vs 机非混行/其他）
-function onStandardLaneChange(e: any) {
-  surveyForm.minMotorLaneWidth = e.target.value
-  if (e.target.value) {
-    surveyForm.minMotorLaneExotic = undefined
-    surveyForm.minMotorLaneWidthDesc = undefined
-  }
-}
-function onExoticLaneChange(e: any) {
-  surveyForm.minMotorLaneExotic = e.target.value
-  if (e.target.value) {
-    surveyForm.minMotorLaneWidth = undefined
-    if (surveyForm.minMotorLaneWidthDesc == null) surveyForm.minMotorLaneWidthDesc = undefined
-  }
-}
+// 最窄机动车道宽度：两组独立单选（标准宽度组与机非混行/其他组互不干扰，各自组内单选）
 
 // 桥接：通车日期年份 <-> 基础信息建造年月 buildTime
 const openYear = computed({
@@ -2398,8 +2384,14 @@ onMounted(() => {
     font-size: 14px;
     font-weight: 600;
     color: rgba(0, 0, 0, 0.85);
-    margin: 14px 0 12px;
+    margin: 0 0 12px;
+    padding-left: 10px;
+    border-left: 3px solid #2a64ff;
+  }
 
+  // 分组标题与首个卡片间距与资料卡一致
+  .survey-section-title + .survey-card {
+    margin-bottom: 20px;
   }
 
   .survey-card {
@@ -2593,25 +2585,48 @@ onMounted(() => {
     }
   }
 
-  .geo-check-grid {
-    display: block;
+  // 最窄机动车道宽度：两组独立单选框，浅底圆角胶囊区分
+  .survey-ctrl.lane-groups {
+    gap: 12px;
+  }
 
-    :deep(.ant-checkbox-group) {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px 0;
-      width: 100%;
+  .lane-group {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    background: #fafafa;
+    border: 1px solid #f0f0f0;
+    border-radius: 4px;
+
+    :deep(.ant-radio-wrapper) {
+      margin-inline-end: 0;
     }
+
+    // 组内选项间距
+    :deep(.ant-radio-wrapper + .ant-radio-wrapper) {
+      margin-inline-start: 8px;
+    }
+  }
+
+  // 区域地质：跨两列填满设计阶段烈度所在行剩余空间（避免列尾灰色空洞）
+  .survey-cell.geo-cell {
+    grid-column: span 2;
+    align-items: flex-start;
+
+    .survey-label {
+      margin-top: 3px;
+    }
+  }
+
+  // 区域地质选项：与标签同一行，自然换行流式排布
+  .geo-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
 
     :deep(.ant-checkbox-wrapper) {
       margin-inline-start: 0;
-      min-width: 0;
-
-      span:last-child {
-        white-space: normal;
-        word-break: break-word;
-        line-height: 20px;
-      }
+      white-space: nowrap;
     }
   }
 }
