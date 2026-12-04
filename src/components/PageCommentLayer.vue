@@ -1792,14 +1792,15 @@ watch(() => route.path, () => {
 
   .pc-side-head {
     position: relative;
-    padding: 12px 14px 6px;
+    padding: 12px 14px 10px;
 
     .pc-side-title {
       font-size: 15px;
       font-weight: 600;
       color: rgba(0, 0, 0, 0.88);
       display: block;
-      margin-bottom: 8px;
+      flex: 1; // 右侧弹性撑开：标题与筛选按钮保持呼吸间距
+      margin-bottom: 0;
     }
 
     display: flex;
