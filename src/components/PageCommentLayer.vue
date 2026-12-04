@@ -390,7 +390,7 @@
             <div class="pc-avatar small">Y</div>
             <div class="pc-side-item-main">
               <div class="pc-side-item-meta">
-                <span class="pc-side-item-anchor">#{{ m.id.slice(-4) }} · {{ m.pageTitle }}{{ m.belongModal ? '-' + m.belongModal : '' }}</span>
+                <span class="pc-side-item-anchor">说明#{{ markNo(m) }} · {{ m.pageTitle }}{{ m.belongModal ? '-' + m.belongModal : '' }}</span>
                 <span v-if="m.resolved" class="pc-side-item-check" title="已解决">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7" /></svg>
                 </span>
@@ -1350,6 +1350,19 @@ const filteredMarks = computed(() => {
   if (listFilter.value === 'resolved') return sorted.filter((m) => m.resolved)
   return sorted
 })
+
+// 可读编号：按创建时间升序为每条说明生成稳定序号（1、2、3…），与随机 id 解耦；
+// 筛选/排序变化不影响编号（编号绑定创建顺序），新评论追加新号，旧评论不变
+const markNoMap = computed(() => {
+  const map = new Map<string, number>()
+  const sorted = [...allMarks.value].sort((a, b) => a.createdAt - b.createdAt)
+  sorted.forEach((m, i) => map.set(m.id, i + 1))
+  return map
+})
+
+function markNo(m: PcMark) {
+  return markNoMap.value.get(m.id) ?? 0
+}
 
 const unresolvedCount = computed(() => allMarks.value.filter((m) => !m.resolved).length)
 
