@@ -2630,11 +2630,13 @@ function syncSurveyFromInspection() {
   surveyForm.detectCategory = typeMap[latest.detectType] || '经常性检查'
   surveyForm.detectDate = latest.detectDate || undefined
   surveyForm.detectUnit = latest.detectUnit || ''
-  // 技术状况等级：Ⅰ类养护取合格/不合格（映射为普查表口径"合格级/不合格级"），其余取 A~E 评价等级
+  // 技术状况等级：Ⅰ类养护取合格/不合格（映射为普查表口径"合格级/不合格级"），
+  // Ⅱ~Ⅴ类取 A~E 评价等级（普查表口径带"级"后缀，如 B→B级）
   const class1Level = latest.overallLevel === '合格' ? '合格级' : latest.overallLevel === '不合格' ? '不合格级' : undefined
+  const gradeLevel = latest.evalLevel ? `${latest.evalLevel}级` : undefined
   surveyForm.techLevel = latest.maintainGrade === 'Ⅰ类养护'
     ? class1Level
-    : (latest.evalLevel || undefined)
+    : gradeLevel
   // 检测结果涉及部位：按三部位指标填写情况推导
   const parts: string[] = []
   if (latest.deckBci || latest.deckBsi) parts.push('桥面系')
