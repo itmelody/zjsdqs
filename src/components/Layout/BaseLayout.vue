@@ -26,6 +26,8 @@ z<template>
           </a-button>
           <template #overlay>
             <a-menu @click="handleSystemSwitch">
+              <a-menu-item key="portal">统一入口</a-menu-item>
+              <a-menu-divider style="margin: 4px 0" />
               <a-menu-item key="cockpit">驾驶舱1</a-menu-item>
               <a-menu-item key="cockpit2">驾驶舱2</a-menu-item>
             </a-menu>
@@ -524,7 +526,10 @@ const handleMenuClick: MenuProps['onClick'] = (info) => {
 
 // 系统切换下拉菜单点击处理
 const handleSystemSwitch = (info: any) => {
-  if (info.key === 'cockpit') {
+  if (info.key === 'portal') {
+    // 返回统一入口页
+    router.push('/portal')
+  } else if (info.key === 'cockpit') {
     // 驾驶舱1在当前页面打开
     router.push('/cockpit')
   } else if (info.key === 'cockpit2') {

@@ -12,6 +12,7 @@
       <div class="cockpit-nav">
         <span class="nav-link" @click="router.push('/construction-projects')">运维项目</span>
         <span class="nav-link" @click="handleGoToDashboard">工作台</span>
+        <span class="nav-link" @click="router.push('/portal')">统一入口</span>
       </div>
     </div>
 

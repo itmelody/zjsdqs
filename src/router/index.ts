@@ -2,10 +2,17 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import BaseLayout from '@/components/Layout/BaseLayout.vue'
 
 const routes = [
+  // 统一入口页（政府端 / 驾驶舱 / 企业端 / 手机端）
+  {
+    path: '/portal',
+    name: 'Portal',
+    component: () => import('@/views/Portal.vue'),
+    meta: { title: '统一入口' },
+  },
   {
     path: '/',
     component: BaseLayout,
-    redirect: '/road-info',
+    redirect: '/portal',
     children: [
       {
         // 工作台页面已隐藏，访问时回到档案管理
