@@ -336,6 +336,7 @@ import type { UploadFile } from 'ant-design-vue'
 import {
   tunnelInspectionEvalList, detectUnitOptions, detectTypeOptions, getTunnelOptions,
   addTunnelInspectionEval, updateTunnelInspectionEval, deleteTunnelInspectionEval,
+  tunnelRiskRectifyList, syncTunnelRiskRectify,
 } from '@/utils/mockInspectionData'
 import type { TunnelInspectionEvalItem } from '@/utils/mockInspectionData'
 import { regionOptions as allRegions } from '@/utils/mockData'
@@ -442,6 +443,10 @@ const handleSaveAndEdit = () => {
     detectType: addForm.detectType!,
     report: uploadFiles.value[0].name,
   })))
+  // 同步联动：D 级评价自动归集至隧道隐患整改
+  const before = tunnelRiskRectifyList.length
+  syncTunnelRiskRectify()
+  if (tunnelRiskRectifyList.length !== before) msg.info('已同步生成隧道隐患整改记录')
   msg.success('保存成功，请继续填写评价指标')
   addModalVisible.value = false
   refreshTable()
@@ -469,6 +474,10 @@ const beforeEditUpload = (file: File) => {
 const handleEditSubmit = () => {
   if (!editItem.value) return
   updateTunnelInspectionEval(editItem.value.key, editItem.value)
+  // 同步联动：等级变为/不再是 D 级时自动归集/移除隐患整改记录
+  const before = tunnelRiskRectifyList.length
+  syncTunnelRiskRectify()
+  if (tunnelRiskRectifyList.length !== before) msg.info('隧道隐患整改已同步更新')
   refreshTable()
   msg.success('提交成功')
   editModalVisible.value = false
@@ -487,6 +496,7 @@ const handleDelete = (record: TunnelInspectionEvalItem) => {
     cancelText: '取 消',
     onOk: () => {
       deleteTunnelInspectionEval(record.key)
+      syncTunnelRiskRectify()
       refreshTable()
       msg.success('删除成功')
     },

@@ -10,7 +10,10 @@
 
 <script setup lang="ts">
 import RiskRectifyPage from '@/components/inspection/RiskRectifyPage.vue'
-import { tunnelRiskRectifyList, updateTunnelRiskRectify } from '@/utils/mockInspectionData'
+import { tunnelRiskRectifyList, updateTunnelRiskRectify, syncTunnelRiskRectify } from '@/utils/mockInspectionData'
+
+// 进入页面时同步联动（检测评价 D 级自动归集，幂等）
+syncTunnelRiskRectify()
 
 defineOptions({ name: 'TunnelRiskRectify' })
 </script>

@@ -103,6 +103,7 @@ export interface TunnelInspectionEvalItem {
 
 export interface RiskRectifyItem {
   key: string
+  sourceKey?: string // 来源检测评价 key（联动生成/匹配用）
   detectName: string
   facilityName: string // 道路/桥梁/隧道名称
   region: string
@@ -214,6 +215,32 @@ export const roadInspectionEvalList: RoadInspectionEvalItem[] = [
     detectType: '常规检测', cycleValue: 1, cycleUnit: '年',
     ...emptyRoadEval(),
   },
+  {
+    key: 'dl-7', name: '灾后特殊检测', roadName: '同三路（连山路段）', region: '宁波市北仑区',
+    detectDate: '2026-06-15', detectUnit: '浙江亿桥工程技术研究有限公司', leader: '张琦峰',
+    detectType: '特殊检测', cycleValue: 1, cycleUnit: '年', report: 'road-report-5.pdf',
+    ...emptyRoadEval(),
+    pqi: '60.2', evalLevel: 'D',
+    pci: '58.3', pciLevel: 'D', pciConclusion: '路面大范围龟裂网裂，沉陷明显，结构损毁严重',
+    iri: '6.0', rqi: '58.0', rqiLevel: 'D', rqiConclusion: '平整度极差，车辆通行颠簸剧烈',
+    deflection: '0.75', strengthLevel: '不足', strengthConclusion: '路基路面结构严重损坏，已不具备设计通行能力',
+    skid: '38', skidLevel: 'D', skidConclusion: '抗滑性能严重不足',
+    rdi: '18.4', rdiLevel: 'D', rdiConclusion: '车辙深度严重超标，积水风险极高',
+    fci: '55.0', fciLevel: 'D', fciConclusion: '人行道大面积塌陷破损',
+  },
+  {
+    key: 'dl-8', name: '2026年度常规检测', roadName: '它山堰路2', region: '宁波市鄞州区',
+    detectDate: '2026-10-21', detectUnit: '中城交发工程咨询集团有限公司', leader: '邹延祥',
+    detectType: '常规检测', cycleValue: 1, cycleUnit: '年', report: 'road-report-6.pdf',
+    ...emptyRoadEval(),
+    pqi: '63.5', evalLevel: 'D',
+    pci: '61.2', pciLevel: 'D', pciConclusion: '路面坑槽连片，裂缝密度大，破损严重',
+    iri: '5.0', rqi: '60.5', rqiLevel: 'D', rqiConclusion: '平整度差，行驶质量低',
+    deflection: '0.65', strengthLevel: '不足', strengthConclusion: '弯沉值普遍超限，结构承载力不足',
+    skid: '45', skidLevel: 'C', skidConclusion: '抗滑性能不足，雨季事故风险高',
+    rdi: '12.8', rdiLevel: 'C', rdiConclusion: '车辙较深，需铣刨处理',
+    fci: '70.0', fciLevel: 'C', fciConclusion: '人行道多处开裂翘起',
+  },
 ]
 
 const emptyBridgeEval = (): Omit<BridgeInspectionEvalItem, 'key' | 'name' | 'bridgeName' | 'region' | 'detectDate' | 'detectUnit' | 'leader' | 'detectType' | 'maintainGrade' | 'cycleValue' | 'cycleUnit' | 'overallLevel'> => ({
@@ -286,6 +313,28 @@ export const bridgeInspectionEvalList: BridgeInspectionEvalItem[] = [
     overallLevel: '',
     ...emptyBridgeEval(),
   },
+  {
+    key: 'ql-7', name: '杨北北门桥特殊检测', bridgeName: '杨北北门桥引桥', region: '温州市平阳县',
+    detectDate: '2025-11-15', detectUnit: '中南安全环境技术研究院股份有限公司', leader: '张琦峰',
+    detectType: '特殊检测', maintainGrade: 'Ⅰ类养护', cycleValue: 1, cycleUnit: '年',
+    report: 'bridge-report-6.pdf', overallLevel: '不合格',
+    ...emptyBridgeEval(),
+    bci: '52.8', evalLevel: 'E',
+    deckBci: '50.1', deckBciLevel: 'E', deckBsi: '51.0', deckBsiLevel: 'E', deckConclusion: '引桥桥面铺装碎裂，铰缝渗水严重',
+    superBci: '54.0', superBciLevel: 'E', superBsi: '53.2', superBsiLevel: 'E', superConclusion: '预制板底钢筋锈胀外露，板缝渗白',
+    subBci: '52.5', subBciLevel: 'E', subBsi: '53.0', subBsiLevel: 'E', subConclusion: '盖梁局部混凝土剥落露筋',
+  },
+  {
+    key: 'ql-8', name: '西小江大桥定期检测', bridgeName: '西小江大桥', region: '杭州市萧山区',
+    detectDate: '2026-11-20', detectUnit: '浙江中岩工程技术研究有限公司', leader: '邹延祥',
+    detectType: '常规检测', maintainGrade: 'Ⅲ类养护', cycleValue: 2, cycleUnit: '年',
+    report: 'bridge-report-7.pdf', overallLevel: '',
+    ...emptyBridgeEval(),
+    bci: '58.4', evalLevel: 'E',
+    deckBci: '57.0', deckBciLevel: 'D', deckBsi: '56.5', deckBsiLevel: 'D', deckConclusion: '桥面铺装大面积破损，坑槽密布',
+    superBci: '59.2', superBciLevel: 'D', superBsi: '58.0', superBsiLevel: 'E', superConclusion: '主梁裂缝超限，局部混凝土压碎',
+    subBci: '58.0', subBciLevel: 'D', subBsi: '59.0', subBsiLevel: 'D', subConclusion: '桥墩墩身裂缝，支座老化开裂',
+  },
 ]
 
 const emptyTunnelEval = (): Omit<TunnelInspectionEvalItem, 'key' | 'name' | 'tunnelName' | 'region' | 'detectDate' | 'detectUnit' | 'leader' | 'detectType' | 'cycleValue' | 'cycleUnit'> => ({
@@ -342,21 +391,21 @@ export const tunnelInspectionEvalList: TunnelInspectionEvalItem[] = [
     detectType: '常规检测', cycleValue: 1, cycleUnit: '年',
     ...emptyTunnelEval(),
   },
+  {
+    key: 'sd-6', name: '椒江穿山隧道结构检测', tunnelName: '椒江穿山隧道', region: '台州市椒江区',
+    detectDate: '2026-06-18', detectUnit: '浙江省地球物理技术应用研究所有限公司', leader: '汤健',
+    detectType: '结构检测', cycleValue: 2, cycleUnit: '年', report: 'tunnel-report-5.pdf',
+    ...emptyTunnelEval(),
+    evalLevel: 'D',
+    jgci: '68.2', jgciLevel: 'D', jgciConclusion: '衬砌纵向裂缝贯通且渗水加剧，部分段落衬砌厚度不足',
+    jdci: '65.5', jdciLevel: 'D', jdciConclusion: '射流风机多台故障停用，照明照度不足',
+    attachConclusion: '检修道盖板缺失三处，排水沟淤堵严重',
+  },
 ]
 
 export const roadRiskRectifyList: RiskRectifyItem[] = [
   {
-    key: 'dlr-1', detectName: '结构专项检测', facilityName: '缙云县大桥北路三里灯具市场段道路拓宽改造工程',
-    region: '丽水市缙云县', detectDate: '2026-08-05', detectType: '结构检测',
-    detectUnit: '浙江省地球物理技术应用研究所有限公司', leader: '汤健', cycleValue: 2, cycleUnit: '年',
-    evalLevel: 'B', pqi: '78.6', report: 'road-report-2.pdf',
-    mainProblem: 'K2+300~K2+500 段路面中度龟裂，局部坑槽', foundDate: '2026-08-05',
-    measure: '已设置警示标志，并对坑槽进行临时冷补', nextMeasure: '安排铣刨回铺 AC-13 面层，同步处治病害基层',
-    planDate: '2026-12-31', rectifyType: '维修整治', rectifyStatus: '未完成',
-    rectifyDate: '', afterLevel: '',
-  },
-  {
-    key: 'dlr-2', detectName: '灾后特殊检测', facilityName: '骆驼街道马家桥及三五路（马家桥至南一路段）改造工程',
+    key: 'dlr-2', sourceKey: 'dl-4', detectName: '灾后特殊检测', facilityName: '骆驼街道马家桥及三五路（马家桥至南一路段）改造工程',
     region: '宁波市镇海区', detectDate: '2026-06-15', detectType: '特殊检测',
     detectUnit: '浙江亿桥工程技术研究有限公司', leader: '张琦峰', cycleValue: 1, cycleUnit: '年',
     evalLevel: 'D', pqi: '65.3', report: 'road-report-3.pdf',
@@ -366,80 +415,50 @@ export const roadRiskRectifyList: RiskRectifyItem[] = [
     rectifyDate: '2026-09-18', afterLevel: 'B', closeApply: 'close-apply-dlr2.pdf', afterReport: 'after-report-dlr2.pdf',
   },
   {
-    key: 'dlr-3', detectName: '灾后特殊检测', facilityName: '同三路（连山路段）',
+    key: 'dlr-3', sourceKey: 'dl-7', detectName: '灾后特殊检测', facilityName: '同三路（连山路段）',
     region: '宁波市北仑区', detectDate: '2026-06-15', detectType: '特殊检测',
     detectUnit: '浙江亿桥工程技术研究有限公司', leader: '张琦峰', cycleValue: 1, cycleUnit: '年',
-    evalLevel: 'D', pqi: '60.2', report: 'road-report-3.pdf',
+    evalLevel: 'D', pqi: '60.2', report: 'road-report-5.pdf',
     mainProblem: '强降雨后路面积水冲刷路基，路面沉陷开裂，交通中断风险高', foundDate: '2026-06-16',
     measure: '全封闭交通，设置绕行导改方案', nextMeasure: '实施拆除重建，同步完善排水系统',
     planDate: '2026-08-31', rectifyType: '拆除或完全封控', rectifyStatus: '已完成',
     rectifyDate: '2026-08-20', afterLevel: 'A', closeApply: 'close-apply-dlr3.pdf', afterReport: 'after-report-dlr3.pdf',
   },
-  {
-    key: 'dlr-4', detectName: '2026年度常规检测', facilityName: '运河新城一号支路（金昌路-谢村路）',
-    region: '杭州市拱墅区', detectDate: '2026-09-10', detectType: '常规检测',
-    detectUnit: '浙江中岩工程技术研究有限公司', leader: '王雨晴', cycleValue: 1, cycleUnit: '年',
-    evalLevel: 'C', pqi: '72.8', report: 'road-report-1.pdf',
-    mainProblem: '路面多处龟裂、坑槽，抗滑性能不足', foundDate: '2026-09-10',
-    measure: '坑槽热补修复，增设雨天减速提示', nextMeasure: '纳入年度中修计划，进行罩面处理',
-    planDate: '2027-01-31', rectifyType: '维修整治', rectifyStatus: '未完成',
-    rectifyDate: '', afterLevel: '',
-  },
 ]
 
 export const bridgeRiskRectifyList: RiskRectifyItem[] = [
   {
-    key: 'qlr-1', detectName: '杨北北门桥特殊检测', facilityName: '杨北北门桥',
+    key: 'qlr-1', sourceKey: 'ql-4', detectName: '杨北北门桥特殊检测', facilityName: '杨北北门桥',
     region: '温州市平阳县', detectDate: '2025-11-15', detectType: '特殊检测',
     detectUnit: '中南安全环境技术研究院股份有限公司', leader: '张琦峰', cycleValue: 1, cycleUnit: '年',
-    evalLevel: 'E', maintainGrade: 'Ⅰ类养护', bci: '54.2', report: 'bridge-report-4.pdf',
+    evalLevel: '不合格', maintainGrade: 'Ⅰ类养护', bci: '54.2', report: 'bridge-report-4.pdf',
     mainProblem: '主梁多处受力裂缝超限，基础冲刷严重，桥墩倾斜', foundDate: '2025-11-15',
     measure: '立即限载限速通行，桥头设置超高预警，安排专人监测', nextMeasure: '实施维修加固工程，处治基础冲刷，裂缝注胶加固',
     planDate: '2026-06-30', rectifyType: '维修整治', rectifyStatus: '已完成',
     rectifyDate: '2026-06-12', afterLevel: 'B', closeApply: 'close-apply-qlr1.pdf', afterReport: 'after-report-qlr1.pdf',
   },
   {
-    key: 'qlr-2', detectName: '杨北北门桥特殊检测', facilityName: '杨北北门桥引桥',
+    key: 'qlr-2', sourceKey: 'ql-7', detectName: '杨北北门桥特殊检测', facilityName: '杨北北门桥引桥',
     region: '温州市平阳县', detectDate: '2025-11-15', detectType: '特殊检测',
     detectUnit: '中南安全环境技术研究院股份有限公司', leader: '张琦峰', cycleValue: 1, cycleUnit: '年',
-    evalLevel: 'E', maintainGrade: 'Ⅰ类养护', bci: '52.8', report: 'bridge-report-4.pdf',
+    evalLevel: '不合格', maintainGrade: 'Ⅰ类养护', bci: '52.8', report: 'bridge-report-6.pdf',
     mainProblem: '引桥预制板铰缝渗水，板底钢筋锈胀外露', foundDate: '2025-11-15',
     measure: '搭设防护网防止混凝土坠落，封闭人行道', nextMeasure: '拆除重建引桥上部结构',
     planDate: '2026-05-31', rectifyType: '拆除或完全封控', rectifyStatus: '已完成',
     rectifyDate: '2026-05-20', afterLevel: 'A', closeApply: 'close-apply-qlr2.pdf', afterReport: 'after-report-qlr2.pdf',
   },
-  {
-    key: 'qlr-3', detectName: '金角大桥定期检测', facilityName: '金角大桥',
-    region: '金华市兰溪市', detectDate: '2026-07-10', detectType: '常规检测',
-    detectUnit: '浙江亿桥工程技术研究有限公司', leader: '汤健', cycleValue: 2, cycleUnit: '年',
-    evalLevel: 'C', maintainGrade: 'Ⅲ类养护', bci: '76.4', report: 'bridge-report-3.pdf',
-    mainProblem: '桥面铺装破损，桥台砌体局部风化剥落', foundDate: '2026-07-10',
-    measure: '破损铺装临时修补，剥落区设置警示', nextMeasure: '桥面铺装整体翻新，桥台砌体修复加固',
-    planDate: '2026-12-31', rectifyType: '维修整治', rectifyStatus: '未完成',
-    rectifyDate: '', afterLevel: '',
-  },
 ]
 
 export const tunnelRiskRectifyList: RiskRectifyItem[] = [
   {
-    key: 'sdr-1', detectName: '椒江穿山隧道结构检测', facilityName: '椒江穿山隧道',
-    region: '台州市椒江区', detectDate: '2026-03-15', detectType: '结构检测',
+    key: 'sdr-1', sourceKey: 'sd-6', detectName: '椒江穿山隧道结构检测', facilityName: '椒江穿山隧道',
+    region: '台州市椒江区', detectDate: '2026-06-18', detectType: '结构检测',
     detectUnit: '浙江省地球物理技术应用研究所有限公司', leader: '汤健', cycleValue: 2, cycleUnit: '年',
-    evalLevel: 'C', report: 'tunnel-report-3.pdf',
-    mainProblem: '衬砌纵向裂缝长且渗水，风机故障，检修道盖板缺失', foundDate: '2026-03-15',
+    evalLevel: 'D', report: 'tunnel-report-5.pdf',
+    mainProblem: '衬砌纵向裂缝贯通且渗水加剧，风机故障停用，检修道盖板缺失三处', foundDate: '2026-06-18',
     measure: '裂缝临时封闭，故障风机断电挂牌，缺失盖板区域围挡', nextMeasure: '衬砌裂缝注浆处治，更换风机，补装盖板',
     planDate: '2026-08-31', rectifyType: '维修整治', rectifyStatus: '已完成',
     rectifyDate: '2026-08-15', afterLevel: 'A', closeApply: 'close-apply-sdr1.pdf', afterReport: 'after-report-sdr1.pdf',
-  },
-  {
-    key: 'sdr-2', detectName: '玉环隧道机电专项检测', facilityName: '玉环隧道',
-    region: '台州市玉环市', detectDate: '2026-09-28', detectType: '特殊检测',
-    detectUnit: '浙江中技建设工程检测有限公司', leader: '李明', cycleValue: 1, cycleUnit: '年',
-    evalLevel: 'D', report: 'tunnel-report-4.pdf',
-    mainProblem: '衬砌结构多处裂缝渗水，机电设施老化，消防设施部分过期', foundDate: '2026-09-28',
-    measure: '加强结构巡查频次，过期消防器材更换临时预案', nextMeasure: '专项维修加固衬砌，机电设施整体更新改造',
-    planDate: '2027-03-31', rectifyType: '维修整治', rectifyStatus: '未完成',
-    rectifyDate: '', afterLevel: '',
   },
 ]
 
@@ -601,3 +620,165 @@ export function updateTunnelRiskRectify(key: string, patch: Partial<RiskRectifyI
   const idx = tunnelRiskRectifyList.findIndex((i) => i.key === key)
   if (idx >= 0) tunnelRiskRectifyList[idx] = { ...tunnelRiskRectifyList[idx], ...patch }
 }
+
+// ---------- 检测评价 → 隐患整改联动 ----------
+// 规则（按省厅既有数据更新方案）：
+//   道路：综合评价等级 D 级归集
+//   桥梁：Ⅰ类养护判定"不合格"、Ⅱ~Ⅴ类养护评级 D/E 级归集
+//   隧道：综合评价等级 D 级归集
+// 联动行为：满足条件且无对应记录 → 自动生成"未完成"整改单（预填检测信息）；
+//           等级改善或来源评价被删除 → 清理对应"未完成"整改单（已完成销号的保留为历史）
+
+export function isRoadEvalTrigger(item: RoadInspectionEvalItem): boolean {
+  return item.evalLevel === 'D'
+}
+
+export function isBridgeEvalTrigger(item: BridgeInspectionEvalItem): boolean {
+  if (!item.maintainGrade) return false
+  if (item.maintainGrade === 'Ⅰ类养护') return item.overallLevel === '不合格'
+  return item.evalLevel === 'D' || item.evalLevel === 'E'
+}
+
+export function isTunnelEvalTrigger(item: TunnelInspectionEvalItem): boolean {
+  return item.evalLevel === 'D'
+}
+
+function buildRoadRectify(item: RoadInspectionEvalItem): RiskRectifyItem {
+  const conclusions = [item.pciConclusion, item.rqiConclusion, item.strengthConclusion, item.skidConclusion, item.rdiConclusion, item.fciConclusion].filter(Boolean)
+  return {
+    key: `auto-dlr-${item.key}`,
+    sourceKey: item.key,
+    detectName: item.name,
+    facilityName: item.roadName,
+    region: item.region,
+    detectDate: item.detectDate,
+    detectType: item.detectType,
+    detectUnit: item.detectUnit,
+    leader: item.leader,
+    cycleValue: item.cycleValue,
+    cycleUnit: item.cycleUnit,
+    evalLevel: item.evalLevel,
+    pqi: item.pqi,
+    report: item.report,
+    mainProblem: conclusions.length
+      ? `道路综合评价${item.evalLevel}级：${conclusions.slice(0, 2).join('；')}`
+      : `道路综合评价${item.evalLevel}级，存在明显病害隐患`,
+    foundDate: item.detectDate,
+    measure: '已列入隐患整改清单，加强日常巡查监测',
+    nextMeasure: '',
+    planDate: '',
+    rectifyType: '维修整治',
+    rectifyStatus: '未完成',
+    rectifyDate: '',
+    afterLevel: '',
+  }
+}
+
+function buildBridgeRectify(item: BridgeInspectionEvalItem): RiskRectifyItem {
+  const conclusions = [item.deckConclusion, item.superConclusion, item.subConclusion].filter(Boolean)
+  const showLevel = item.maintainGrade === 'Ⅰ类养护' ? (item.overallLevel || item.evalLevel) : item.evalLevel
+  return {
+    key: `auto-qlr-${item.key}`,
+    sourceKey: item.key,
+    detectName: item.name,
+    facilityName: item.bridgeName,
+    region: item.region,
+    detectDate: item.detectDate,
+    detectType: item.detectType,
+    detectUnit: item.detectUnit,
+    leader: item.leader,
+    cycleValue: item.cycleValue,
+    cycleUnit: item.cycleUnit,
+    evalLevel: showLevel,
+    maintainGrade: item.maintainGrade,
+    bci: item.bci,
+    report: item.report,
+    mainProblem: conclusions.length
+      ? `桥梁技术状况${showLevel}级：${conclusions.slice(0, 2).join('；')}`
+      : `桥梁技术状况${showLevel}级，存在明显结构隐患`,
+    foundDate: item.detectDate,
+    measure: '已列入隐患整改清单，加强限载限速与日常监测',
+    nextMeasure: '',
+    planDate: '',
+    rectifyType: '维修整治',
+    rectifyStatus: '未完成',
+    rectifyDate: '',
+    afterLevel: '',
+  }
+}
+
+function buildTunnelRectify(item: TunnelInspectionEvalItem): RiskRectifyItem {
+  const conclusions = [item.jgciConclusion, item.jdciConclusion, item.attachConclusion].filter(Boolean)
+  return {
+    key: `auto-sdr-${item.key}`,
+    sourceKey: item.key,
+    detectName: item.name,
+    facilityName: item.tunnelName,
+    region: item.region,
+    detectDate: item.detectDate,
+    detectType: item.detectType,
+    detectUnit: item.detectUnit,
+    leader: item.leader,
+    cycleValue: item.cycleValue,
+    cycleUnit: item.cycleUnit,
+    evalLevel: item.evalLevel,
+    report: item.report,
+    mainProblem: conclusions.length
+      ? `隧道检测评价${item.evalLevel}级：${conclusions.slice(0, 2).join('；')}`
+      : `隧道检测评价${item.evalLevel}级，存在明显病害隐患`,
+    foundDate: item.detectDate,
+    measure: '已列入隐患整改清单，加强结构巡查与机电巡检',
+    nextMeasure: '',
+    planDate: '',
+    rectifyType: '维修整治',
+    rectifyStatus: '未完成',
+    rectifyDate: '',
+    afterLevel: '',
+  }
+}
+
+function syncRectify<T>(
+  evalList: T[],
+  rectifyList: RiskRectifyItem[],
+  isTrigger: (item: T) => boolean,
+  build: (item: T) => RiskRectifyItem,
+  getKey: (item: T) => string,
+): void {
+  // 生成缺失：满足条件且无对应 sourceKey 记录
+  for (const ev of evalList) {
+    if (!isTrigger(ev)) continue
+    const ek = getKey(ev)
+    if (rectifyList.some((r) => r.sourceKey === ek)) continue
+    rectifyList.unshift(build(ev))
+  }
+  // 清理断链：来源不存在/不再满足条件，且状态为未完成（已完成销号的历史保留）
+  for (let i = rectifyList.length - 1; i >= 0; i--) {
+    const r = rectifyList[i]
+    if (!r.sourceKey) continue
+    const ev = evalList.find((e) => getKey(e) === r.sourceKey)
+    if ((!ev || !isTrigger(ev)) && r.rectifyStatus === '未完成') {
+      rectifyList.splice(i, 1)
+    }
+  }
+}
+
+export function syncRoadRiskRectify(): void {
+  syncRectify(roadInspectionEvalList, roadRiskRectifyList, isRoadEvalTrigger, buildRoadRectify, (i) => i.key)
+}
+
+export function syncBridgeRiskRectify(): void {
+  syncRectify(bridgeInspectionEvalList, bridgeRiskRectifyList, isBridgeEvalTrigger, buildBridgeRectify, (i) => i.key)
+}
+
+export function syncTunnelRiskRectify(): void {
+  syncRectify(tunnelInspectionEvalList, tunnelRiskRectifyList, isTunnelEvalTrigger, buildTunnelRectify, (i) => i.key)
+}
+
+export function syncAllRiskRectify(): void {
+  syncRoadRiskRectify()
+  syncBridgeRiskRectify()
+  syncTunnelRiskRectify()
+}
+
+// 模块加载时初始化联动（SPA 内存态，刷新还原）
+syncAllRiskRectify()

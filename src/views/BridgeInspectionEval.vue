@@ -428,6 +428,7 @@ import type { UploadFile } from 'ant-design-vue'
 import {
   bridgeInspectionEvalList, detectUnitOptions, detectTypeOptions, getBridgeOptions,
   addBridgeInspectionEval, updateBridgeInspectionEval, deleteBridgeInspectionEval,
+  bridgeRiskRectifyList, syncBridgeRiskRectify,
 } from '@/utils/mockInspectionData'
 import type { BridgeInspectionEvalItem } from '@/utils/mockInspectionData'
 import { regionOptions as allRegions, maintainCategoryOptions } from '@/utils/mockData'
@@ -539,6 +540,10 @@ const handleSaveAndEdit = () => {
     maintainGrade: addForm.maintainGrade!,
     report: uploadFiles.value[0].name,
   })))
+  // 同步联动：Ⅰ类不合格/Ⅱ~Ⅴ类 D、E 级评价自动归集至桥梁隐患整改
+  const before = bridgeRiskRectifyList.length
+  syncBridgeRiskRectify()
+  if (bridgeRiskRectifyList.length !== before) msg.info('已同步生成桥梁隐患整改记录')
   msg.success('保存成功，请继续填写评价指标')
   addModalVisible.value = false
   refreshTable()
@@ -566,6 +571,10 @@ const beforeEditUpload = (file: File) => {
 const handleEditSubmit = () => {
   if (!editItem.value) return
   updateBridgeInspectionEval(editItem.value.key, editItem.value)
+  // 同步联动：判定结果变化时自动归集/移除隐患整改记录
+  const before = bridgeRiskRectifyList.length
+  syncBridgeRiskRectify()
+  if (bridgeRiskRectifyList.length !== before) msg.info('桥梁隐患整改已同步更新')
   refreshTable()
   msg.success('提交成功')
   editModalVisible.value = false
@@ -584,6 +593,7 @@ const handleDelete = (record: BridgeInspectionEvalItem) => {
     cancelText: '取 消',
     onOk: () => {
       deleteBridgeInspectionEval(record.key)
+      syncBridgeRiskRectify()
       refreshTable()
       msg.success('删除成功')
     },
