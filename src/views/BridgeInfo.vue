@@ -1814,7 +1814,6 @@
                       <a-select v-model:value="surveyForm.singleControlIndex" placeholder="请选择" style="width: 120px" :disabled="isView">
                         <a-select-option v-for="item in singleControlIndexOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
                       </a-select>
-                      <span class="survey-unit">详细内容见导则</span>
                     </div>
                   </div>
                   <div class="survey-cell wide">
