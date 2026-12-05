@@ -1652,38 +1652,32 @@
               <div class="survey-section-title">桥梁附属及资料信息</div>
               <div class="survey-card">
                 <div class="survey-grid">
-                  <div class="survey-cell">
-                    <span class="survey-label">防护类型</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.guardrailType" :disabled="isView">
-                        <a-radio v-for="item in guardrailTypeOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
+                  <div class="survey-cell wide pair-cell">
+                    <div class="pair-item">
+                      <span class="survey-label">防护类型</span>
+                      <a-select v-model:value="surveyForm.guardrailType" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                        <a-select-option v-for="item in guardrailTypeOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                      </a-select>
                     </div>
-                  </div>
-                  <div class="survey-cell span2">
-                    <span class="survey-label">防护等级</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.guardrailLevel" :disabled="isView">
-                        <a-radio v-for="item in guardrailLevelOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
+                    <div class="pair-item">
+                      <span class="survey-label">防护等级</span>
+                      <a-select v-model:value="surveyForm.guardrailLevel" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                        <a-select-option v-for="item in guardrailLevelOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                      </a-select>
                     </div>
                   </div>
                   <div class="survey-cell wide pair-cell">
                     <div class="pair-item">
                       <span class="survey-label">伸缩缝类型</span>
-                      <div class="survey-ctrl">
-                        <a-radio-group v-model:value="surveyForm.expansionJointType" :disabled="isView">
-                          <a-radio v-for="item in expansionJointTypeOptions" :key="item" :value="item">{{ item }}</a-radio>
-                        </a-radio-group>
-                      </div>
+                      <a-select v-model:value="surveyForm.expansionJointType" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                        <a-select-option v-for="item in expansionJointTypeOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                      </a-select>
                     </div>
                     <div class="pair-item">
                       <span class="survey-label">支座类型</span>
-                      <div class="survey-ctrl">
-                        <a-radio-group v-model:value="surveyForm.bearingType" :disabled="isView">
-                          <a-radio v-for="item in bearingTypeOptions" :key="item" :value="item">{{ item }}</a-radio>
-                        </a-radio-group>
-                      </div>
+                      <a-select v-model:value="surveyForm.bearingType" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                        <a-select-option v-for="item in bearingTypeOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                      </a-select>
                     </div>
                   </div>
                   <div class="survey-cell wide">
