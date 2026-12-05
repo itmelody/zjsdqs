@@ -462,11 +462,11 @@ const detectionMenuItems = ref<MenuProps['items']>([
   },
   {
     key: 'detection-risk',
-    label: '检测风险整改',
+    label: '检测隐患整改',
     children: [
-      { key: 'road-risk-rectify', label: '道路风险整改' },
-      { key: 'bridge-risk-rectify', label: '桥梁风险整改' },
-      { key: 'tunnel-risk-rectify', label: '隧道风险整改' },
+      { key: 'road-risk-rectify', label: '道路隐患整改' },
+      { key: 'bridge-risk-rectify', label: '桥梁隐患整改' },
+      { key: 'tunnel-risk-rectify', label: '隧道隐患整改' },
     ],
   },
 ])

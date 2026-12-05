@@ -1,17 +1,16 @@
 <template>
-  <div class="eval-page">
-    <div class="card">
-      <div class="page-header"><h3>道路风险整改</h3></div>
-      <a-empty description="道路风险整改模块建设中" />
-    </div>
-  </div>
+  <RiskRectifyPage
+    title="道路隐患整改"
+    facility-label="道路名称"
+    facility-type="road"
+    :list="roadRiskRectifyList"
+    :on-update="updateRoadRiskRectify"
+  />
 </template>
 
 <script setup lang="ts">
-</script>
+import RiskRectifyPage from '@/components/inspection/RiskRectifyPage.vue'
+import { roadRiskRectifyList, updateRoadRiskRectify } from '@/utils/mockInspectionData'
 
-<style scoped lang="scss">
-.eval-page { display: flex; flex-direction: column; gap: 16px; }
-.card { background: #fff; border-radius: 8px; padding: 24px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
-.page-header { margin-bottom: 24px; h3 { margin: 0; font-size: 18px; font-weight: 500; } }
-</style>
+defineOptions({ name: 'RoadRiskRectify' })
+</script>
