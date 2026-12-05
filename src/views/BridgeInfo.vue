@@ -1566,13 +1566,13 @@
                   <!-- 第五行：加固维修部位 | 跨越类别 | 设计使用年限 -->
                   <div class="survey-cell">
                     <span class="survey-label">加固、维修部位</span>
-                    <a-select v-model:value="surveyForm.strengthenParts" mode="multiple" placeholder="请选择（可多选）" class="survey-ctrl" :disabled="isView">
+                    <a-select v-model:value="surveyForm.strengthenParts" mode="multiple" :show-arrow="true" :max-tag-count="1" :max-tag-text-length="8" placeholder="请选择（可多选）" class="survey-ctrl survey-select-multi" style="width: 100%" :disabled="isView">
                       <a-select-option v-for="item in strengthenPartsOptions" :key="item" :value="item">{{ item }}</a-select-option>
                     </a-select>
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label">跨越类别</span>
-                    <a-select v-model:value="surveyForm.crossCategory" mode="multiple" placeholder="请选择（可多选）" class="survey-ctrl" :disabled="isView">
+                    <a-select v-model:value="surveyForm.crossCategory" mode="multiple" :show-arrow="true" :max-tag-count="1" :max-tag-text-length="8" placeholder="请选择（可多选）" class="survey-ctrl survey-select-multi" style="width: 100%" :disabled="isView">
                       <a-select-option v-for="item in crossCategoryOptions" :key="item" :value="item">{{ item }}</a-select-option>
                     </a-select>
                   </div>
@@ -1626,25 +1626,24 @@
                       </a-input-number>
                     </div>
                   </div>
-                  <!-- 第八行：桥面净宽 | 桥梁面积 -->
-                  <div class="survey-cell wide pair-cell">
-                    <div class="pair-item">
-                      <span class="survey-label grey">桥面净宽</span>
-                      <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.carriagewayWidth ? Number(bridgeCardForm.carriagewayWidth) : undefined" class="survey-ctrl" disabled>
-                          <template #addonAfter>m</template>
-                        </a-input-number>
-                      </div>
-                    </div>
-                    <div class="pair-item">
-                      <span class="survey-label grey">桥梁面积</span>
-                      <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.deckArea ? Number(bridgeCardForm.deckArea) : undefined" class="survey-ctrl" disabled>
-                          <template #addonAfter>m²</template>
-                        </a-input-number>
-                      </div>
+                  <!-- 第八行：桥面净宽 | 桥梁面积（占一行2/3，两个普通格） -->
+                  <div class="survey-cell">
+                    <span class="survey-label grey">桥面净宽</span>
+                    <div class="survey-ctrl">
+                      <a-input-number :value="bridgeCardForm.carriagewayWidth ? Number(bridgeCardForm.carriagewayWidth) : undefined" class="survey-ctrl" disabled>
+                        <template #addonAfter>m</template>
+                      </a-input-number>
                     </div>
                   </div>
+                  <div class="survey-cell">
+                    <span class="survey-label grey">桥梁面积</span>
+                    <div class="survey-ctrl">
+                      <a-input-number :value="bridgeCardForm.deckArea ? Number(bridgeCardForm.deckArea) : undefined" class="survey-ctrl" disabled>
+                        <template #addonAfter>m²</template>
+                      </a-input-number>
+                    </div>
+                  </div>
+                  <div class="survey-cell survey-cell-blank"></div>
                 </div>
               </div>
 
@@ -1806,8 +1805,8 @@
                 <div class="survey-grid">
                   <div class="survey-cell wide">
                     <span class="survey-label">桥区不良地质</span>
-                    <div class="survey-ctrl">
-                      <a-checkbox-group v-model:value="surveyForm.adverseGeology" class="opts-grid" :disabled="isView">
+                    <div class="survey-ctrl geo-flow">
+                      <a-checkbox-group v-model:value="surveyForm.adverseGeology" :disabled="isView">
                         <a-checkbox v-for="item in adverseGeologyOptions" :key="item" :value="item">{{ item }}</a-checkbox>
                       </a-checkbox-group>
                     </div>
@@ -1840,9 +1839,9 @@
                     </div>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">是否有超限车辆通行情况</span>
+                    <span class="survey-label grey">是否有超限车辆通行情况</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.hasOverweightVehicle" :disabled="isView">
+                      <a-radio-group v-model:value="surveyForm.hasOverweightVehicle" disabled>
                         <a-radio :value="false">否</a-radio>
                         <a-radio :value="true">是</a-radio>
                       </a-radio-group>
@@ -4308,6 +4307,11 @@ onMounted(() => {
     grid-column: span 2;
   }
 
+  // 占位空白格（白色背景，避免行尾露出灰色网格底）
+  .survey-cell-blank {
+    min-height: 54px;
+  }
+
   .survey-label {
     flex: none;
     width: 128px;
@@ -4371,6 +4375,33 @@ onMounted(() => {
     align-items: start;
     gap: 4px 18px;
     width: 100%;
+
+    :deep(.ant-checkbox-wrapper) {
+      margin-inline-start: 0;
+      white-space: nowrap;
+    }
+  }
+
+  // 多选下拉：单行高度与普通下拉一致（maxTagCount 折叠、不撑高格子）
+  .survey-select-multi {
+    :deep(.ant-select-selector) {
+      width: 100%;
+      min-height: 32px;
+    }
+
+    :deep(.ant-select-selection-item) {
+      background: #fafafa;
+    }
+  }
+
+  // 桥区不良地质：7 个选项单行流式排布（不换行）
+  .geo-flow {
+    :deep(.ant-checkbox-group) {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0 16px;
+      width: 100%;
+    }
 
     :deep(.ant-checkbox-wrapper) {
       margin-inline-start: 0;
