@@ -478,9 +478,9 @@
                   <a-row :gutter="24">
                     <a-col :span="12">
                       <a-form-item label="是否为重要路段">
-                        <a-select v-model:value="addForm.isImportantSection" placeholder="请选择" :disabled="isView">
-                          <a-select-option :value="false">否</a-select-option>
-                          <a-select-option :value="true">是</a-select-option>
+                        <a-select :value="addForm.isImportantSection ? '是' : (addForm.isImportantSection === false ? '否' : undefined)" placeholder="请选择" :disabled="isView" @change="(v: any) => addForm.isImportantSection = v === '是'">
+                          <a-select-option value="否">否</a-select-option>
+                          <a-select-option value="是">是</a-select-option>
                         </a-select>
                       </a-form-item>
                     </a-col>
@@ -695,9 +695,19 @@
                           <span class="card-label-text">{{ f.label }}</span>
                           <span v-if="f.required" class="card-required-mark">*</span>
                         </template>
+                        <!-- 跨越：下拉（选项同普查表跨越类别，二者同字段联动） -->
+                        <a-select
+                          v-if="f.field === 'crossLevel'"
+                          v-model:value="bridgeCardForm.crossLevel"
+                          placeholder="请选择"
+                          :disabled="isView"
+                        >
+                          <a-select-option v-for="item in crossCategoryOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                        </a-select>
                         <a-input
+                          v-else
                           v-model:value="bridgeCardForm[f.field]"
-                          :disabled="f.disabled"
+                          :disabled="f.disabled || isView"
                           placeholder="请输入"
                         />
                       </a-form-item>
@@ -720,8 +730,16 @@
                         <div class="card-cell-label">{{ record.label }}<span v-if="record.required" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value'">
+                        <a-select
+                          v-if="record['isSelect']"
+                          v-model:value="bridgeCardForm[record.field]"
+                          :options="record['options']"
+                          placeholder="请选择"
+                          :disabled="record.disabled || isView"
+                          style="width: 100%"
+                        />
                         <component
-                          v-if="record.field"
+                          v-else-if="record.field"
                           :is="record.component || 'a-input'"
                           v-bind="record.props || {}"
                           v-model:value="bridgeCardForm[record.field]"
@@ -737,8 +755,16 @@
                         <div class="card-cell-label">{{ record.label2 }}<span v-if="record.required2" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value2'">
+                        <a-select
+                          v-if="record['isSelect2']"
+                          v-model:value="bridgeCardForm[record.field2]"
+                          :options="record['options2']"
+                          placeholder="请选择"
+                          :disabled="record.disabled2 || isView"
+                          style="width: 100%"
+                        />
                         <component
-                          v-if="record.field2"
+                          v-else-if="record.field2"
                           :is="record.component2 || 'a-input'"
                           v-bind="record.props2 || {}"
                           v-model:value="bridgeCardForm[record.field2]"
@@ -754,8 +780,16 @@
                         <div class="card-cell-label">{{ record.label3 }}<span v-if="record.required3" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value3'">
+                        <a-select
+                          v-if="record['isSelect3']"
+                          v-model:value="bridgeCardForm[record.field3]"
+                          :options="record['options3']"
+                          placeholder="请选择"
+                          :disabled="record.disabled3 || isView"
+                          style="width: 100%"
+                        />
                         <component
-                          v-if="record.field3"
+                          v-else-if="record.field3"
                           :is="record.component3 || 'a-input'"
                           v-bind="record.props3 || {}"
                           v-model:value="bridgeCardForm[record.field3]"
@@ -1526,9 +1560,9 @@
                     <a-input v-model:value="surveyForm.formerlyName" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">桥梁类别</span>
-                    <a-select v-model:value="surveyForm.bridgeCategory" placeholder="请选择" class="survey-ctrl" :disabled="isView">
-                      <a-select-option v-for="item in bridgeCategoryOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    <span class="survey-label grey">桥梁类别</span>
+                    <a-select v-model:value="addForm.cityClassification" placeholder="基础信息内填写" class="survey-ctrl" disabled>
+                      <a-select-option v-for="item in bridgeClassificationOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
                     </a-select>
                   </div>
                   <!-- 第三行：起点所在道路 | 终点所在道路 | 所在道路等级 -->
@@ -1542,7 +1576,7 @@
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label">所在道路（线路）等级</span>
-                    <a-select v-model:value="surveyForm.roadGradeLevel" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                    <a-select v-model:value="bridgeCardForm.roadGrade" placeholder="请选择" class="survey-ctrl" :disabled="isView">
                       <a-select-option v-for="item in roadGradeLevelOptions" :key="item" :value="item">{{ item }}</a-select-option>
                     </a-select>
                   </div>
@@ -1550,7 +1584,7 @@
                   <div class="survey-cell">
                     <span class="survey-label">斜度</span>
                     <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.skewAngle" :min="0" :max="180" class="survey-ctrl" :disabled="isView">
+                      <a-input-number v-model:value="skewAngleNum" :min="0" :max="180" class="survey-ctrl" :disabled="isView">
                         <template #addonAfter>度</template>
                       </a-input-number>
                     </div>
@@ -1591,7 +1625,7 @@
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label">抗震设防烈度</span>
-                    <a-select v-model:value="surveyForm.seismicIntensity" placeholder="请选择" class="survey-ctrl" :disabled="isView" show-search>
+                    <a-select v-model:value="bridgeCardForm.seismicIntensity" placeholder="请选择" class="survey-ctrl" :disabled="isView" show-search>
                       <a-select-option v-for="item in seismicIntensityOptions" :key="item" :value="item">{{ item }}</a-select-option>
                     </a-select>
                   </div>
@@ -2404,7 +2438,6 @@ function handleBridgeMap() {
 
 // 基本信息选项
 const roadGradeLevelOptions = ['快速路', '主干路', '次干路', '支路', '无']
-const bridgeCategoryOptions = ['特大桥', '大桥', '中桥', '小桥', '涵洞']
 const strengthenPartsOptions = ['桥面系及附属设施', '上部结构', '下部结构', '无']
 const crossCategoryOptions = ['道路', '河流', '湖泊', '铁路', '隧道', '管线', '航道', '其他']
 const designServiceLifeOptions = ['无', '30年', '50年', '100年']
@@ -2520,14 +2553,15 @@ function fillBridgeSurveyForm(record: BridgeItem) {
   surveyForm.formerlyName = d.formerlyName || ''
   surveyForm.startRoadName = d.startRoadName || ''
   surveyForm.endRoadName = d.endRoadName || ''
-  surveyForm.skewAngle = d.skewAngle
+  // 斜度/道路等级/桥梁类别/烈度为共享字段：回填到源（资料卡/基础信息），由提交时再同步回 surveyData
+  if (d.skewAngle != null) bridgeCardForm.skewAngle = String(d.skewAngle)
   surveyForm.rebuildDate = d.rebuildDate
-  surveyForm.roadGradeLevel = d.roadGradeLevel
-  surveyForm.bridgeCategory = d.bridgeCategory
+  if (d.roadGradeLevel) bridgeCardForm.roadGrade = d.roadGradeLevel
+  // 桥梁类别回填到基础信息城市桥梁分类（同字段）
   surveyForm.strengthenParts = Array.isArray(d.strengthenParts) ? [...d.strengthenParts] : []
   surveyForm.crossCategory = Array.isArray(d.crossCategory) ? [...d.crossCategory] : []
   surveyForm.designServiceLife = d.designServiceLife
-  surveyForm.seismicIntensity = d.seismicIntensity
+  if (d.seismicIntensity) bridgeCardForm.seismicIntensity = d.seismicIntensity
   surveyForm.functionType = d.functionType
   surveyForm.designFloodFreq = d.designFloodFreq
   surveyForm.investment = d.investment
@@ -2559,8 +2593,15 @@ function fillBridgeSurveyForm(record: BridgeItem) {
 }
 
 // 导出普查表单数据（提交时使用）
+// 桥接字段：桥类/道路等级/烈度/斜度/跨越与基础信息、资料卡同源，提交时从对应源同步回 surveyData
 function bridgeSurveyDataPayload() {
-  return JSON.parse(JSON.stringify(toRaw(surveyForm)))
+  const payload = JSON.parse(JSON.stringify(toRaw(surveyForm))) as Record<string, any>
+  payload.bridgeCategory = addForm.cityClassification
+  payload.roadGradeLevel = bridgeCardForm.roadGrade || undefined
+  payload.seismicIntensity = bridgeCardForm.seismicIntensity || undefined
+  payload.skewAngle = skewAngleNum.value
+  payload.crossCategory = [...surveyForm.crossCategory]
+  return payload as typeof surveyForm
 }
 
 function handleEdit(record: BridgeItem) {
@@ -2820,6 +2861,20 @@ function fillBridgeCardFromRecord(record: BridgeItem) {
   bridgeCardForm.maintainUnit = (record as any).facilityMaintainUnit || ''
 }
 
+// 跨越：资料卡 crossLevel（单选）↔ 普查表 crossCategory（多选）双向同步
+// 注意：仅值变化时写入，避免依赖对象重建导致的循环触发（须置于 bridgeCardForm 声明之后，避免 TDZ）
+watch(() => bridgeCardForm.crossLevel, (v) => {
+  if (!v) return
+  const arr = surveyForm.crossCategory || []
+  if (arr[0] === v) return
+  surveyForm.crossCategory = [v, ...arr.filter((x) => x !== v)].slice(0, 3)
+})
+watch(() => surveyForm.crossCategory, (arr) => {
+  const first = arr && arr.length ? arr[0] : undefined
+  if (!first) return
+  if (bridgeCardForm.crossLevel !== first) bridgeCardForm.crossLevel = first
+})
+
 // 资料卡表格列定义（3列布局：标签-值-标签-值-标签-值）
 const cardThreeCols: TableColumnsType = [
   { title: '', dataIndex: 'label', key: 'label', width: 120, customCell: () => ({ style: { background: '#fafafa', padding: '0' } }) },
@@ -2831,6 +2886,7 @@ const cardThreeCols: TableColumnsType = [
 ]
 
 // 桥梁资料卡编辑字段——顶部独立字段（对齐线上：一般资料分组上方单行排列）
+// 跨越与普查表跨越类别同字段（crossLevel↔surveyForm.crossCategory 单选存储，取第一项）
 const bridgeCardTopFields = [
   { label: '桥梁名称', field: 'cardName', disabled: true, required: true },
   { label: '所在道路', field: 'roadName' },
@@ -2840,7 +2896,7 @@ const bridgeCardTopFields = [
 ]
 
 // 桥梁资料卡编辑字段配置（对齐导则表A.1，每行3字段；顶部5字段已移出）
-const bridgeCardEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; props?: Record<string, any>; suffix?: string; required?: boolean }> = [
+const bridgeCardEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; props?: Record<string, any>; suffix?: string; required?: boolean; type?: string; options?: string }> = [
   // 一般资料（25字段，从管养单位开始）
   { label: '管养单位', field: 'manageUnit' },
   { label: '养护单位', field: 'maintainUnit' },
@@ -2852,11 +2908,11 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
   { label: '总造价', field: 'totalCost', suffix: '元', props: { addonAfter: '元' } },
   { label: '养护类别', field: 'maintainGrade' },
   { label: '养护等级', field: 'maintainLevel' },
-  { label: '道路等级', field: 'roadGrade' },
+  { label: '道路等级', field: 'roadGrade', type: 'select', options: 'roadGradeLevel' },
   { label: '结构类型', field: 'structureType', required: true },
   { label: '设计荷载', field: 'designLoad' },
   { label: '限载标准', field: 'limitLoad', suffix: 't', props: { addonAfter: 't' } },
-  { label: '抗震烈度', field: 'seismicIntensity' },
+  { label: '抗震烈度', field: 'seismicIntensity', type: 'select', options: 'seismicIntensity' },
   { label: '正斜交角', field: 'skewAngle', suffix: '°', props: { addonAfter: '°' } },
   { label: '桥梁跨数', field: 'bridgeSpans' },
   { label: '跨径组合', field: 'spanCombination', suffix: 'm', props: { addonAfter: 'm' } },
@@ -2925,6 +2981,19 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
 ]
 
 // 桥梁资料卡编辑分组（对齐线上：顶部5字段移出后一般资料26字段，含常水位）
+// 斜度（普查表）↔ 正斜交角（资料卡）同字段桥接：资料卡存字符串，普查表用数字
+const skewAngleNum = computed({
+  get: () => {
+    const v = bridgeCardForm.skewAngle
+    if (v == null || v === '') return undefined
+    const n = Number(v)
+    return Number.isFinite(n) ? n : undefined
+  },
+  set: (val) => {
+    bridgeCardForm.skewAngle = val == null ? '' : String(val)
+  },
+})
+
 const bridgeCardEditGroups = [
   { title: '一般资料', start: 0, end: 26 },
   { title: '上部结构', start: 26, end: 43 },
@@ -2942,13 +3011,23 @@ function bridgeCardEditGridData(start: number, end: number) {
     const row: Record<string, any> = {}
     const cols = ['', '2', '3']
     cols.forEach((suffix, j) => {
-      const f = slice[i + j]
+      const f = slice[i + j] as any
       if (f) {
         row[`label${suffix}`] = f.label
         row[`field${suffix}`] = f.field
-        row[`component${suffix}`] = f.component || AInput
+        if (f.type === 'select') {
+          // 下拉字段（道路等级/抗震烈度等，与普查表选项同源）：模板层按 isSelect 渲染 a-select
+          const opts = f.options === 'roadGradeLevel' ? roadGradeLevelOptions
+            : f.options === 'seismicIntensity' ? seismicIntensityOptions
+            : crossCategoryOptions
+          row[`props${suffix}`] = {}
+          row[`options${suffix}`] = opts.map((o) => ({ label: o, value: o }))
+          row[`isSelect${suffix}`] = true
+        } else {
+          row[`component${suffix}`] = f.component || AInput
+          row[`props${suffix}`] = f.props || {}
+        }
         row[`disabled${suffix}`] = !!f.disabled
-        row[`props${suffix}`] = f.props || {}
         row[`suffix${suffix}`] = f.suffix || ''
         row[`required${suffix}`] = !!(f as any).required
       }

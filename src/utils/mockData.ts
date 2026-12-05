@@ -3783,6 +3783,7 @@ export const bridgeClassificationOptions = [
   { label: '大桥', value: '大桥' },
   { label: '中桥', value: '中桥' },
   { label: '小桥', value: '小桥' },
+  { label: '涵洞', value: '涵洞' },
   { label: '立交桥', value: '立交桥' },
   { label: '高架桥', value: '高架桥' },
   { label: '特殊结构', value: '特殊结构' },
