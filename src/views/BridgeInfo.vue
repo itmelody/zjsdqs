@@ -1501,19 +1501,12 @@
               <div class="survey-section-title">桥梁基本信息</div>
               <div class="survey-card">
                 <div class="survey-grid">
+                  <!-- 第一行：行政区域 | 管理单位 | 设计单位 -->
                   <div class="survey-cell">
                     <span class="survey-label grey">行政区域</span>
                     <a-select v-model:value="addForm.region" placeholder="请选择归属地区" class="survey-ctrl" disabled>
                       <a-select-option v-for="item in regionOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
                     </a-select>
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label grey">桥梁名称</span>
-                    <a-input v-model:value="addForm.name" class="survey-ctrl" disabled />
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">设计名称（曾用名）</span>
-                    <a-input v-model:value="surveyForm.formerlyName" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label grey">管理单位</span>
@@ -1523,14 +1516,22 @@
                     <span class="survey-label grey">设计单位</span>
                     <a-input v-model:value="bridgeCardForm.designUnit" placeholder="桥梁资料卡内填写" class="survey-ctrl" disabled />
                   </div>
+                  <!-- 第二行：桥梁名称 | 设计名称（曾用名）| 桥梁类别 -->
                   <div class="survey-cell">
-                    <span class="survey-label">斜度</span>
-                    <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.skewAngle" :min="0" :max="180" style="width: 98px" :disabled="isView">
-                        <template #addonAfter>度</template>
-                      </a-input-number>
-                    </div>
+                    <span class="survey-label grey">桥梁名称</span>
+                    <a-input v-model:value="addForm.name" class="survey-ctrl" disabled />
                   </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">设计名称（曾用名）</span>
+                    <a-input v-model:value="surveyForm.formerlyName" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">桥梁类别</span>
+                    <a-select v-model:value="surveyForm.bridgeCategory" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                      <a-select-option v-for="item in bridgeCategoryOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <!-- 第三行：起点所在道路 | 终点所在道路 | 所在道路等级 -->
                   <div class="survey-cell">
                     <span class="survey-label">起点所在道路（线路）名称</span>
                     <a-input v-model:value="surveyForm.startRoadName" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
@@ -1540,6 +1541,21 @@
                     <a-input v-model:value="surveyForm.endRoadName" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
                   </div>
                   <div class="survey-cell">
+                    <span class="survey-label">所在道路（线路）等级</span>
+                    <a-select v-model:value="surveyForm.roadGradeLevel" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                      <a-select-option v-for="item in roadGradeLevelOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <!-- 第四行：斜度 | 建成日期 | 改建日期 -->
+                  <div class="survey-cell">
+                    <span class="survey-label">斜度</span>
+                    <div class="survey-ctrl">
+                      <a-input-number v-model:value="surveyForm.skewAngle" :min="0" :max="180" class="survey-ctrl" :disabled="isView">
+                        <template #addonAfter>度</template>
+                      </a-input-number>
+                    </div>
+                  </div>
+                  <div class="survey-cell">
                     <span class="survey-label grey">建成日期</span>
                     <a-input v-model:value="addForm.buildTime" class="survey-ctrl" disabled />
                   </div>
@@ -1547,101 +1563,75 @@
                     <span class="survey-label">改建日期</span>
                     <a-date-picker v-model:value="surveyForm.rebuildDate" value-format="YYYY-MM-DD" placeholder="请选择日期" class="survey-ctrl" :disabled="isView" />
                   </div>
+                  <!-- 第五行：加固维修部位 | 跨越类别 | 设计使用年限 -->
+                  <div class="survey-cell">
+                    <span class="survey-label">加固、维修部位</span>
+                    <a-select v-model:value="surveyForm.strengthenParts" mode="multiple" placeholder="请选择（可多选）" class="survey-ctrl" :disabled="isView">
+                      <a-select-option v-for="item in strengthenPartsOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">跨越类别</span>
+                    <a-select v-model:value="surveyForm.crossCategory" mode="multiple" placeholder="请选择（可多选）" class="survey-ctrl" :disabled="isView">
+                      <a-select-option v-for="item in crossCategoryOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">设计使用年限</span>
+                    <a-select v-model:value="surveyForm.designServiceLife" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                      <a-select-option v-for="item in designServiceLifeOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <!-- 第六行：功能类型 | 抗震设防烈度 | 设计洪水频率 -->
+                  <div class="survey-cell">
+                    <span class="survey-label">功能类型</span>
+                    <a-select v-model:value="surveyForm.functionType" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                      <a-select-option v-for="item in functionTypeOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">抗震设防烈度</span>
+                    <a-select v-model:value="surveyForm.seismicIntensity" placeholder="请选择" class="survey-ctrl" :disabled="isView" show-search>
+                      <a-select-option v-for="item in seismicIntensityOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <div class="survey-cell">
+                    <span class="survey-label">设计洪水频率</span>
+                    <a-select v-model:value="surveyForm.designFloodFreq" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                      <a-select-option v-for="item in floodFreqOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    </a-select>
+                  </div>
+                  <!-- 第七行：工程投资 | 桥梁总长 | 桥梁总宽 -->
                   <div class="survey-cell">
                     <span class="survey-label">工程投资</span>
                     <div class="survey-ctrl">
-                      <a-input-number v-model:value="surveyForm.investment" :min="0" style="width: 140px" :disabled="isView">
+                      <a-input-number v-model:value="surveyForm.investment" :min="0" class="survey-ctrl" :disabled="isView">
                         <template #addonAfter>万元</template>
                       </a-input-number>
                     </div>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">功能类型</span>
+                    <span class="survey-label grey">桥梁总长</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.functionType" :disabled="isView">
-                        <a-radio v-for="item in functionTypeOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
+                      <a-input-number :value="bridgeCardForm.bridgeTotalLength ? Number(bridgeCardForm.bridgeTotalLength) : undefined" class="survey-ctrl" disabled>
+                        <template #addonAfter>m</template>
+                      </a-input-number>
                     </div>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">所在道路（线路）等级</span>
+                    <span class="survey-label grey">桥梁总宽</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.roadGradeLevel" :disabled="isView">
-                        <a-radio v-for="item in roadGradeLevelOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
+                      <a-input-number :value="bridgeCardForm.bridgeTotalWidth ? Number(bridgeCardForm.bridgeTotalWidth) : undefined" class="survey-ctrl" disabled>
+                        <template #addonAfter>m</template>
+                      </a-input-number>
                     </div>
                   </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">桥梁类别</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.bridgeCategory" :disabled="isView">
-                        <a-radio v-for="item in bridgeCategoryOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
-                    </div>
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">设计使用年限</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.designServiceLife" :disabled="isView">
-                        <a-radio v-for="item in designServiceLifeOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
-                    </div>
-                  </div>
-                  <div class="survey-cell">
-                    <span class="survey-label">加固、维修部位</span>
-                    <div class="survey-ctrl">
-                      <a-checkbox-group v-model:value="surveyForm.strengthenParts" :disabled="isView">
-                        <a-checkbox v-for="item in strengthenPartsOptions" :key="item" :value="item">{{ item }}</a-checkbox>
-                      </a-checkbox-group>
-                    </div>
-                  </div>
-                  <div class="survey-cell span2">
-                    <span class="survey-label">跨越类别</span>
-                    <div class="survey-ctrl">
-                      <a-checkbox-group v-model:value="surveyForm.crossCategory" class="opts-grid" :disabled="isView">
-                        <a-checkbox v-for="item in crossCategoryOptions" :key="item" :value="item">{{ item }}</a-checkbox>
-                      </a-checkbox-group>
-                    </div>
-                  </div>
-                  <div class="survey-cell wide">
-                    <span class="survey-label">抗震设防烈度</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.seismicIntensity" :disabled="isView">
-                        <a-radio v-for="item in seismicIntensityOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
-                    </div>
-                  </div>
-                  <div class="survey-cell wide">
-                    <span class="survey-label">设计洪水频率</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.designFloodFreq" :disabled="isView">
-                        <a-radio v-for="item in floodFreqOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
-                    </div>
-                  </div>
-                  <div class="survey-cell wide pair-cell">
-                    <div class="pair-item">
-                      <span class="survey-label grey">桥梁总长</span>
-                      <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.bridgeTotalLength ? Number(bridgeCardForm.bridgeTotalLength) : undefined" style="width: 124px" disabled>
-                          <template #addonAfter>m</template>
-                        </a-input-number>
-                      </div>
-                    </div>
-                    <div class="pair-item">
-                      <span class="survey-label grey">桥梁总宽</span>
-                      <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.bridgeTotalWidth ? Number(bridgeCardForm.bridgeTotalWidth) : undefined" style="width: 124px" disabled>
-                          <template #addonAfter>m</template>
-                        </a-input-number>
-                      </div>
-                    </div>
-                  </div>
+                  <!-- 第八行：桥面净宽 | 桥梁面积 -->
                   <div class="survey-cell wide pair-cell">
                     <div class="pair-item">
                       <span class="survey-label grey">桥面净宽</span>
                       <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.carriagewayWidth ? Number(bridgeCardForm.carriagewayWidth) : undefined" style="width: 124px" disabled>
+                        <a-input-number :value="bridgeCardForm.carriagewayWidth ? Number(bridgeCardForm.carriagewayWidth) : undefined" class="survey-ctrl" disabled>
                           <template #addonAfter>m</template>
                         </a-input-number>
                       </div>
@@ -1649,7 +1639,7 @@
                     <div class="pair-item">
                       <span class="survey-label grey">桥梁面积</span>
                       <div class="survey-ctrl">
-                        <a-input-number :value="bridgeCardForm.deckArea ? Number(bridgeCardForm.deckArea) : undefined" style="width: 124px" disabled>
+                        <a-input-number :value="bridgeCardForm.deckArea ? Number(bridgeCardForm.deckArea) : undefined" class="survey-ctrl" disabled>
                           <template #addonAfter>m²</template>
                         </a-input-number>
                       </div>
