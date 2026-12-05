@@ -1606,7 +1606,7 @@
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label grey">跨越类别</span>
-                    <a-select v-model:value="surveyForm.crossCategory" mode="multiple" :show-arrow="true" :max-tag-count="1" :max-tag-text-length="8" placeholder="资料卡内填写" class="survey-ctrl survey-select-multi" style="width: 100%" disabled>
+                    <a-select v-model:value="bridgeCardForm.crossLevel" placeholder="资料卡内填写" class="survey-ctrl" disabled>
                       <a-select-option v-for="item in crossCategoryOptions" :key="item" :value="item">{{ item }}</a-select-option>
                     </a-select>
                   </div>
@@ -2559,7 +2559,8 @@ function fillBridgeSurveyForm(record: BridgeItem) {
   if (d.roadGradeLevel) bridgeCardForm.roadGrade = d.roadGradeLevel
   // 桥梁类别回填到基础信息城市桥梁分类（同字段）
   surveyForm.strengthenParts = Array.isArray(d.strengthenParts) ? [...d.strengthenParts] : []
-  surveyForm.crossCategory = Array.isArray(d.crossCategory) ? [...d.crossCategory] : []
+  // 跨越类别单选：与资料卡跨越同字段，回填取历史多选值的首项
+  if (Array.isArray(d.crossCategory) && d.crossCategory.length) bridgeCardForm.crossLevel = d.crossCategory[0]
   surveyForm.designServiceLife = d.designServiceLife
   if (d.seismicIntensity) bridgeCardForm.seismicIntensity = d.seismicIntensity
   surveyForm.functionType = d.functionType
@@ -2600,7 +2601,8 @@ function bridgeSurveyDataPayload() {
   payload.roadGradeLevel = bridgeCardForm.roadGrade || undefined
   payload.seismicIntensity = bridgeCardForm.seismicIntensity || undefined
   payload.skewAngle = skewAngleNum.value
-  payload.crossCategory = [...surveyForm.crossCategory]
+  // 跨越类别（单选，与资料卡同字段），存储仍用数组保持历史数据结构兼容
+  payload.crossCategory = bridgeCardForm.crossLevel ? [bridgeCardForm.crossLevel] : []
   return payload as typeof surveyForm
 }
 
@@ -2861,27 +2863,14 @@ function fillBridgeCardFromRecord(record: BridgeItem) {
   bridgeCardForm.maintainUnit = (record as any).facilityMaintainUnit || ''
 }
 
-// 跨越：资料卡 crossLevel（单选）↔ 普查表 crossCategory（多选）双向同步
-// 注意：仅值变化时写入，避免依赖对象重建导致的循环触发（须置于 bridgeCardForm 声明之后，避免 TDZ）
-watch(() => bridgeCardForm.crossLevel, (v) => {
-  if (!v) return
-  const arr = surveyForm.crossCategory || []
-  if (arr[0] === v) return
-  surveyForm.crossCategory = [v, ...arr.filter((x) => x !== v)].slice(0, 3)
-})
-watch(() => surveyForm.crossCategory, (arr) => {
-  const first = arr && arr.length ? arr[0] : undefined
-  if (!first) return
-  if (bridgeCardForm.crossLevel !== first) bridgeCardForm.crossLevel = first
-})
 
 // 养护对策由技术状况等级联动生成（按市政总院既有数据更新方案，普查表内不可自行编辑）：
-// Ⅰ类养护：合格→保养小修、不合格→立即修复；Ⅱ~Ⅴ类养护：A~E 五档对应
+// 七个对策选项与等级一一对应：Ⅰ类合格→保养小修、不合格→立即修复；A→日常保养、B→小修、C~E 见映射
 const techLevelStrategyMap: Record<string, string> = {
   '合格级': '保养小修',
   '不合格级': '立即修复',
   'A级': '日常保养',
-  'B级': '保养小修',
+  'B级': '小修',
   'C级': '针对性小修或局部中修',
   'D级': '检测评估后进行局部中修或大修或加固工程',
   'E级': '检测评估后进行大修、加固或改扩建工程',
