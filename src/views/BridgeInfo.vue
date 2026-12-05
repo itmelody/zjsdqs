@@ -1818,9 +1818,9 @@
                     </div>
                   </div>
                   <div class="survey-cell wide">
-                    <span class="survey-label grey">上传检测报告封面（带公章）</span>
+                    <span class="survey-label grey">检测报告</span>
                     <div class="survey-ctrl">
-                      <a-tag v-if="surveyForm.detectReportCover" color="blue">{{ surveyForm.detectReportCover }}</a-tag>
+                      <a-tag v-if="surveyForm.detectReportCover" color="blue" class="report-preview-tag" @click="openReportPdf(surveyForm.detectReportCover)">{{ surveyForm.detectReportCover }}</a-tag>
                       <span v-else class="survey-unit">检测管理内上传</span>
                     </div>
                   </div>
@@ -1932,8 +1932,12 @@
                   <template v-if="column.key === 'evalLevel'">
                     <a-tag :color="record.evalLevel === '不合格' ? 'red' : 'green'">{{ record.evalLevel }}</a-tag>
                   </template>
+                  <template v-else-if="column.key === 'report'">
+                    <a-tag v-if="record.report" color="blue" class="report-preview-tag" @click="openReportPdf(record.report)">{{ record.report }}</a-tag>
+                    <span v-else>—</span>
+                  </template>
                   <template v-else-if="column.key === 'action'">
-                    <a-button type="link" size="small">定期检测报告</a-button>
+                    <a-button type="link" size="small" @click="openInspectDetail(record)">查 看</a-button>
                   </template>
                 </template>
               </a-table>
@@ -1966,6 +1970,49 @@
       <div class="bridge-map-placeholder">
         <EnvironmentOutlined style="font-size: 64px; color: #2A64FF" />
         <p style="margin-top: 16px; color: rgba(0, 0, 0, 0.45)">桥梁地图功能开发中</p>
+      </div>
+    </a-modal>
+
+    <!-- 检测整改记录-检测详情弹窗 -->
+    <a-modal
+      v-model:open="inspectDetailVisible"
+      title="检测详情"
+      width="640px"
+      :footer="null"
+      class="inspect-detail-modal"
+    >
+      <div v-if="inspectDetailRecord" class="inspect-detail-body">
+        <div class="inspect-detail-section">基本信息</div>
+        <div class="inspect-detail-grid">
+          <div class="inspect-detail-item"><span>检测名称</span><b>{{ inspectDetailRecord.name || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>检测时间</span><b>{{ inspectDetailRecord.checkTime || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>检测类型</span><b>{{ inspectDetailRecord.detectType || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>整改类型</span><b>{{ inspectDetailRecord.rectType || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>评价等级</span><b>{{ inspectDetailRecord.evalLevel || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>整改销号结果</span><b>{{ inspectDetailRecord.rectifyResult || '未销号' }}</b></div>
+          <div class="inspect-detail-item"><span>整改销号时间</span><b>{{ inspectDetailRecord.rectifyDate || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>检测报告</span><b>
+            <a-tag v-if="inspectDetailRecord.report" color="blue" class="report-preview-tag" @click="openReportPdf(inspectDetailRecord.report)">{{ inspectDetailRecord.report }}</a-tag>
+            <template v-else>—</template>
+          </b></div>
+        </div>
+        <template v-if="inspectDetailEval">
+          <div class="inspect-detail-section">检测评价详情（来源：检测管理）</div>
+          <div class="inspect-detail-grid">
+            <div class="inspect-detail-item"><span>检测单位</span><b>{{ inspectDetailEval.detectUnit || '—' }}</b></div>
+            <div class="inspect-detail-item"><span>检测负责人</span><b>{{ inspectDetailEval.leader || '—' }}</b></div>
+            <div class="inspect-detail-item"><span>养护类别</span><b>{{ inspectDetailEval.maintainGrade || '—' }}</b></div>
+            <div class="inspect-detail-item"><span>全桥 BCI</span><b>{{ inspectDetailEval.bci || '—' }}</b></div>
+            <div class="inspect-detail-item"><span>桥面系 BCI / BSI</span><b>{{ inspectDetailEval.deckBci || '—' }} / {{ inspectDetailEval.deckBsi || '—' }}</b></div>
+            <div class="inspect-detail-item"><span>上部结构 BCI / BSI</span><b>{{ inspectDetailEval.superBci || '—' }} / {{ inspectDetailEval.superBsi || '—' }}</b></div>
+            <div class="inspect-detail-item"><span>下部结构 BCI / BSI</span><b>{{ inspectDetailEval.subBci || '—' }} / {{ inspectDetailEval.subBsi || '—' }}</b></div>
+          </div>
+          <div v-if="inspectDetailEval.deckConclusion || inspectDetailEval.superConclusion || inspectDetailEval.subConclusion" class="inspect-detail-conclusions">
+            <div v-if="inspectDetailEval.deckConclusion">桥面系：{{ inspectDetailEval.deckConclusion }}</div>
+            <div v-if="inspectDetailEval.superConclusion">上部结构：{{ inspectDetailEval.superConclusion }}</div>
+            <div v-if="inspectDetailEval.subConclusion">下部结构：{{ inspectDetailEval.subConclusion }}</div>
+          </div>
+        </template>
       </div>
     </a-modal>
   </div>
@@ -2635,8 +2682,9 @@ function syncSurveyFromInspection() {
   surveyForm.techLevel = latest.maintainGrade === 'Ⅰ类养护'
     ? class1Level
     : gradeLevel
-  // 检测结果涉及部位：按三部位指标填写情况推导
+  // 检测结果涉及部位：全桥 BCI 有值时加选“桥梁整体”，并按三部位指标填写情况推导
   const parts: string[] = []
+  if (latest.bci) parts.push('桥梁整体')
   if (latest.deckBci || latest.deckBsi) parts.push('桥面系')
   if (latest.superBci || latest.superBsi) parts.push('上部结构')
   if (latest.subBci || latest.subBsi) parts.push('下部结构')
@@ -3992,9 +4040,38 @@ const bridgeInspectCols: any[] = [
   { title: '检测类型', dataIndex: 'detectType', key: 'detectType', width: 120 },
   { title: '整改类型', dataIndex: 'rectType', key: 'rectType', width: 120 },
   { title: '评价等级', dataIndex: 'evalLevel', key: 'evalLevel', width: 110 },
+  { title: '检测报告', dataIndex: 'report', key: 'report', width: 170 },
   { title: '整改销号结果', dataIndex: 'rectifyResult', key: 'rectifyResult', width: 150 },
-  { title: '操作', key: 'action', width: 120, fixed: 'right' as const },
+  { title: '操作', key: 'action', width: 90, fixed: 'right' as const },
 ]
+
+// 检测详情弹窗（检测整改记录-查看）
+const inspectDetailVisible = ref(false)
+const inspectDetailRecord = ref<any>(null)
+// 检测评价详情匹配：按桥梁名称从检测管理模块取与该次检测时间最近的一条评价
+const inspectDetailEval = computed(() => {
+  const rec = inspectDetailRecord.value
+  const bridgeName = currentViewRecord.value?.name?.trim()
+  if (!rec || !bridgeName) return undefined
+  const cands = bridgeInspectionEvalList.filter(
+    (i) => i.bridgeName === bridgeName || i.name?.includes(bridgeName) || i.bridgeName.includes(bridgeName)
+  )
+  if (!cands.length) return undefined
+  const target = Date.parse(rec.checkTime || '')
+  return [...cands].sort(
+    (a, b) => Math.abs(Date.parse(a.detectDate || '') - target) - Math.abs(Date.parse(b.detectDate || '') - target)
+  )[0]
+})
+function openInspectDetail(record: any) {
+  inspectDetailRecord.value = record
+  inspectDetailVisible.value = true
+}
+
+// 检测报告预览：新页签打开报表文件
+function openReportPdf(file?: string) {
+  if (!file) return
+  window.open(`${import.meta.env.BASE_URL}reports/${encodeURIComponent(file)}`, '_blank')
+}
 
 // 组件挂载时加载数据
 onMounted(() => {
@@ -4396,6 +4473,63 @@ onMounted(() => {
   padding: 80px 0;
   background: #fafafa;
   border-radius: 4px;
+}
+
+// 检测报告标签（可点击预览）
+.report-preview-tag {
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+// 检测详情弹窗（检测整改记录-查看）
+.inspect-detail-body {
+  .inspect-detail-section {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+    line-height: 16px;
+    padding-left: 10px;
+    border-left: 3px solid #2a64ff;
+    margin: 4px 0 12px;
+
+    &:not(:first-child) {
+      margin-top: 20px;
+    }
+  }
+
+  .inspect-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 24px;
+
+    .inspect-detail-item {
+      font-size: 13px;
+      line-height: 22px;
+
+      span {
+        color: rgba(0, 0, 0, 0.45);
+        margin-right: 8px;
+      }
+
+      b {
+        font-weight: 500;
+        color: rgba(0, 0, 0, 0.85);
+      }
+    }
+  }
+
+  .inspect-detail-conclusions {
+    margin-top: 14px;
+    padding: 10px 12px;
+    background: #f5f7fa;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 22px;
+    color: rgba(0, 0, 0, 0.65);
+  }
 }
 // ==================== 承灾体普查表（样式对齐道路普查表） ====================
 .survey-form {

@@ -339,6 +339,7 @@ export interface BridgeDetectRecord {
   evalLevel?: string
   rectifyResult?: string
   rectifyDate?: string
+  report?: string
 }
 
 // 桥梁详情接口

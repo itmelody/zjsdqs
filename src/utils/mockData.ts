@@ -54,8 +54,8 @@ policeRecords: [
       { unit: '', contact: '', phone: '' },
     ],
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-07-18', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-03-22', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-07-18', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-2.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-03-22', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-3.pdf' },
     ],
 
   },
@@ -110,8 +110,8 @@ policeRecords: [
       { unit: '', contact: '', phone: '' },
     ],
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-05-12', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2025-12-10', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-05-12', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-4.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2025-12-10', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-5.pdf' },
     ],
 
   },
@@ -166,8 +166,8 @@ policeRecords: [
       { unit: '', contact: '', phone: '' },
     ],
     detectRecords: [
-      { id: 1, name: '定期检测', checkTime: '2026-04-20', detectType: '定期检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2025-11-15', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '定期检测', checkTime: '2026-04-20', detectType: '定期检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-6.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2025-11-15', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-7.pdf' },
     ],
 
   },
@@ -222,8 +222,8 @@ policeRecords: [
       { unit: '', contact: '', phone: '' },
     ],
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-06-08', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-02-14', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-06-08', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-8.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-02-14', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-1.pdf' },
     ],
 
   },
@@ -278,8 +278,8 @@ policeRecords: [
       { unit: '', contact: '', phone: '' },
     ],
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-07-05', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-03-18', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-07-05', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-2.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-03-18', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-3.pdf' },
     ],
 
   },
@@ -625,9 +625,9 @@ policeRecords: [
     ],
     // 检测整改记录（对齐线上）
     detectRecords: [
-      { id: 1, name: '测试0622', checkTime: '2026-06-22', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '测试001', checkTime: '2026-06-18', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '不合格', rectifyResult: '已完成销号', rectifyDate: '2026-06-25' },
-      { id: 3, name: '测试检测', checkTime: '2026-06-10', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '不合格', rectifyResult: '已完成销号', rectifyDate: '2026-06-10' },
+      { id: 1, name: '测试0622', checkTime: '2026-06-22', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-1.pdf' },
+      { id: 2, name: '测试001', checkTime: '2026-06-18', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '不合格', rectifyResult: '已完成销号', rectifyDate: '2026-06-25', report: 'bridge-report-4.pdf' },
+      { id: 3, name: '测试检测', checkTime: '2026-06-10', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '不合格', rectifyResult: '已完成销号', rectifyDate: '2026-06-10', report: 'bridge-report-5.pdf' },
     ],
   },
   {
@@ -972,8 +972,8 @@ policeRecords: [
       },
     ],
     detectRecords: [
-      { id: 1, name: '常规检测2024', checkTime: '2026-07-10', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-04-15', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测2024', checkTime: '2026-07-10', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-3.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-04-15', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-6.pdf' },
     ],
 
   },
@@ -1105,8 +1105,8 @@ policeRecords: [
       cardDate: '2026-05-08',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-05-08', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '定期检测', checkTime: '2025-11-08', detectType: '定期检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-05-08', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-7.pdf' },
+      { id: 2, name: '定期检测', checkTime: '2025-11-08', detectType: '定期检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-8.pdf' },
     ],
 
   },
@@ -1237,8 +1237,8 @@ policeRecords: [
       cardDate: '2025-11-15',
     },
     detectRecords: [
-      { id: 1, name: '定期检测2022', checkTime: '2025-11-15', detectType: '定期检测', rectType: 'Ⅲ类养护', evalLevel: '不合格', rectifyResult: '已整改销号', rectifyDate: '2026-02-10' },
-      { id: 2, name: '经常检查', checkTime: '2025-08-20', detectType: '经常检查', rectType: 'Ⅲ类养护', evalLevel: '不合格', rectifyResult: '整改中', rectifyDate: '' },
+      { id: 1, name: '定期检测2022', checkTime: '2025-11-15', detectType: '定期检测', rectType: 'Ⅲ类养护', evalLevel: '不合格', rectifyResult: '已整改销号', rectifyDate: '2026-02-10', report: 'bridge-report-4.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2025-08-20', detectType: '经常检查', rectType: 'Ⅲ类养护', evalLevel: '不合格', rectifyResult: '整改中', rectifyDate: '', report: 'bridge-report-1.pdf' },
     ],
 
   },
@@ -1369,8 +1369,8 @@ policeRecords: [
       cardDate: '2026-06-15',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-06-15', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-03-10', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-06-15', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-8.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-03-10', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-2.pdf' },
     ],
 
   },
@@ -1502,9 +1502,9 @@ policeRecords: [
       cardDate: '2026-07-20',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-07-20', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '定期检测', checkTime: '2026-01-15', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 3, name: '经常检查', checkTime: '2026-04-20', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-07-20', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-5.pdf' },
+      { id: 2, name: '定期检测', checkTime: '2026-01-15', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-3.pdf' },
+      { id: 3, name: '经常检查', checkTime: '2026-04-20', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-4.pdf' },
     ],
 
   },
@@ -1850,8 +1850,8 @@ policeRecords: [
       },
     ],
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-08-01', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '定期检测', checkTime: '2026-02-10', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-08-01', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-2.pdf' },
+      { id: 2, name: '定期检测', checkTime: '2026-02-10', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-5.pdf' },
     ],
 
   },
@@ -1982,8 +1982,8 @@ policeRecords: [
       cardDate: '2026-06-10',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-06-10', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-03-25', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-06-10', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-6.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-03-25', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-7.pdf' },
     ],
 
   },
@@ -2115,8 +2115,8 @@ policeRecords: [
       cardDate: '2026-04-05',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-04-05', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2025-12-15', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-04-05', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-8.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2025-12-15', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-1.pdf' },
     ],
 
   },
@@ -2247,8 +2247,8 @@ policeRecords: [
       cardDate: '2026-07-15',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-07-15', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '定期检测', checkTime: '2026-01-20', detectType: '定期检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-07-15', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-2.pdf' },
+      { id: 2, name: '定期检测', checkTime: '2026-01-20', detectType: '定期检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-3.pdf' },
     ],
 
   },
@@ -2379,8 +2379,8 @@ policeRecords: [
       cardDate: '2026-05-20',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-05-20', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-02-28', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-05-20', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-4.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-02-28', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-5.pdf' },
     ],
 
   },
@@ -2727,9 +2727,9 @@ policeRecords: [
       },
     ],
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-06-25', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '定期检测', checkTime: '2026-01-08', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 3, name: '经常检查', checkTime: '2026-04-05', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-06-25', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-6.pdf' },
+      { id: 2, name: '定期检测', checkTime: '2026-01-08', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-7.pdf' },
+      { id: 3, name: '经常检查', checkTime: '2026-04-05', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-8.pdf' },
     ],
 
   },
@@ -2902,8 +2902,8 @@ policeRecords: [
       cardDate: '2025-12-20',
     },
     detectRecords: [
-      { id: 1, name: '定期检测2023', checkTime: '2025-12-20', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2025-09-10', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '定期检测2023', checkTime: '2025-12-20', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2025-09-10', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-2.pdf' },
     ],
 
   },
@@ -3034,8 +3034,8 @@ policeRecords: [
       cardDate: '2026-03-18',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-03-18', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '经常检查', checkTime: '2025-12-20', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-03-18', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-3.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2025-12-20', detectType: '经常检查', rectType: 'Ⅱ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-4.pdf' },
     ],
 
   },
@@ -3209,8 +3209,8 @@ policeRecords: [
       cardDate: '2026-07-28',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-07-28', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '定期检测', checkTime: '2026-03-15', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-07-28', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-5.pdf' },
+      { id: 2, name: '定期检测', checkTime: '2026-03-15', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-6.pdf' },
     ],
 
   },
@@ -3556,9 +3556,9 @@ policeRecords: [
       },
     ],
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-08-05', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 2, name: '定期检测', checkTime: '2026-02-20', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
-      { id: 3, name: '经常检查', checkTime: '2026-05-15', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '' },
+      { id: 1, name: '常规检测', checkTime: '2026-08-05', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-7.pdf' },
+      { id: 2, name: '定期检测', checkTime: '2026-02-20', detectType: '定期检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-8.pdf' },
+      { id: 3, name: '经常检查', checkTime: '2026-05-15', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-1.pdf' },
     ],
 
   },

@@ -310,7 +310,7 @@ export const bridgeInspectionEvalList: BridgeInspectionEvalItem[] = [
     key: 'ql-6', name: '古墩路跨线桥定期检测', bridgeName: '古墩路跨线桥', region: '杭州市市辖区',
     detectDate: '2026-06-15', detectUnit: '浙江中岩工程技术研究有限公司', leader: '邹延祥',
     detectType: '常规检测', maintainGrade: 'Ⅱ类养护', cycleValue: 1, cycleUnit: '年',
-    overallLevel: '',
+    report: 'bridge-report-8.pdf', overallLevel: '',
     ...emptyBridgeEval(),
   },
   {
