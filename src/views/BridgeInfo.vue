@@ -1575,16 +1575,16 @@
                     <a-input v-model:value="surveyForm.endRoadName" placeholder="请输入" class="survey-ctrl" :disabled="isView" />
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">所在道路（线路）等级</span>
-                    <a-select v-model:value="bridgeCardForm.roadGrade" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                    <span class="survey-label grey">所在道路（线路）等级</span>
+                    <a-select v-model:value="bridgeCardForm.roadGrade" placeholder="资料卡内填写" class="survey-ctrl" disabled>
                       <a-select-option v-for="item in roadGradeLevelOptions" :key="item" :value="item">{{ item }}</a-select-option>
                     </a-select>
                   </div>
                   <!-- 第四行：斜度 | 建成日期 | 改建日期 -->
                   <div class="survey-cell">
-                    <span class="survey-label">斜度</span>
+                    <span class="survey-label grey">斜度</span>
                     <div class="survey-ctrl">
-                      <a-input-number v-model:value="skewAngleNum" :min="0" :max="180" class="survey-ctrl" :disabled="isView">
+                      <a-input-number v-model:value="skewAngleNum" :min="0" :max="180" class="survey-ctrl" disabled>
                         <template #addonAfter>度</template>
                       </a-input-number>
                     </div>
@@ -1605,8 +1605,8 @@
                     </a-select>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">跨越类别</span>
-                    <a-select v-model:value="surveyForm.crossCategory" mode="multiple" :show-arrow="true" :max-tag-count="1" :max-tag-text-length="8" placeholder="请选择（可多选）" class="survey-ctrl survey-select-multi" style="width: 100%" :disabled="isView">
+                    <span class="survey-label grey">跨越类别</span>
+                    <a-select v-model:value="surveyForm.crossCategory" mode="multiple" :show-arrow="true" :max-tag-count="1" :max-tag-text-length="8" placeholder="资料卡内填写" class="survey-ctrl survey-select-multi" style="width: 100%" disabled>
                       <a-select-option v-for="item in crossCategoryOptions" :key="item" :value="item">{{ item }}</a-select-option>
                     </a-select>
                   </div>
@@ -1624,8 +1624,8 @@
                     </a-select>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">抗震设防烈度</span>
-                    <a-select v-model:value="bridgeCardForm.seismicIntensity" placeholder="请选择" class="survey-ctrl" :disabled="isView" show-search>
+                    <span class="survey-label grey">抗震设防烈度</span>
+                    <a-select v-model:value="bridgeCardForm.seismicIntensity" placeholder="资料卡内填写" class="survey-ctrl" disabled show-search>
                       <a-select-option v-for="item in seismicIntensityOptions" :key="item" :value="item">{{ item }}</a-select-option>
                     </a-select>
                   </div>
@@ -1799,9 +1799,9 @@
                     </div>
                   </div>
                   <div class="survey-cell wide">
-                    <span class="survey-label">养护对策</span>
+                    <span class="survey-label grey">养护对策</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.maintainStrategy" :disabled="isView">
+                      <a-radio-group v-model:value="surveyForm.maintainStrategy" disabled>
                         <a-radio v-for="item in maintainStrategyOptions" :key="item" :value="item">{{ item }}</a-radio>
                       </a-radio-group>
                     </div>
@@ -2873,6 +2873,22 @@ watch(() => surveyForm.crossCategory, (arr) => {
   const first = arr && arr.length ? arr[0] : undefined
   if (!first) return
   if (bridgeCardForm.crossLevel !== first) bridgeCardForm.crossLevel = first
+})
+
+// 养护对策由技术状况等级联动生成（按市政总院既有数据更新方案，普查表内不可自行编辑）：
+// Ⅰ类养护：合格→保养小修、不合格→立即修复；Ⅱ~Ⅴ类养护：A~E 五档对应
+const techLevelStrategyMap: Record<string, string> = {
+  '合格级': '保养小修',
+  '不合格级': '立即修复',
+  'A级': '日常保养',
+  'B级': '保养小修',
+  'C级': '针对性小修或局部中修',
+  'D级': '检测评估后进行局部中修或大修或加固工程',
+  'E级': '检测评估后进行大修、加固或改扩建工程',
+}
+watch(() => surveyForm.techLevel, (v) => {
+  // 无映射档位（1类~5类/未评定）清空对策：对策唯一来源即等级联动，避免残留误读
+  surveyForm.maintainStrategy = (v && techLevelStrategyMap[v]) || ''
 })
 
 // 资料卡表格列定义（3列布局：标签-值-标签-值-标签-值）
