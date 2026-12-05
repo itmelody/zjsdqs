@@ -2597,11 +2597,9 @@ function fillBridgeSurveyForm(record: BridgeItem) {
 // 除其他/单项控制指标外，普查表内均只读，值与检测管理模块同源
 function syncSurveyFromInspection() {
   const bridgeName = addForm.name?.trim()
-  // 桥梁检测类别映射：检测类型→普查表类别；无记录时默认“未检测”
+  // 桥梁检测类别映射：仅常规检测→定期检测；经常性检查、结构检测、特殊检测原样带出；无记录时默认“未检测”
   const typeMap: Record<string, string> = {
-    '常规检测': '经常性检查',
-    '结构检测': '定期检测',
-    '特殊检测': '特殊检测',
+    '常规检测': '定期检测',
   }
   if (!bridgeName) {
     surveyForm.detectCategory = '未检测'
@@ -2627,7 +2625,7 @@ function syncSurveyFromInspection() {
     surveyForm.detectReportCover = undefined
     return
   }
-  surveyForm.detectCategory = typeMap[latest.detectType] || '经常性检查'
+  surveyForm.detectCategory = typeMap[latest.detectType] || latest.detectType || '经常性检查'
   surveyForm.detectDate = latest.detectDate || undefined
   surveyForm.detectUnit = latest.detectUnit || ''
   // 技术状况等级：Ⅰ类养护取合格/不合格（映射为普查表口径"合格级/不合格级"），
