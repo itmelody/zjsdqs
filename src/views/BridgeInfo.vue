@@ -1756,17 +1756,15 @@
                 </div>
               </div>
 
-              <!-- 检测相关信息 -->
+              <!-- 检测相关信息（与检测管理联动自动带出，除其他/单项控制指标外只读） -->
               <div class="survey-section-title">检测相关信息</div>
               <div class="survey-card">
                 <div class="survey-grid">
                   <div class="survey-cell">
-                    <span class="survey-label">桥梁检测类别</span>
-                    <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.detectCategory" :disabled="isView">
-                        <a-radio v-for="item in detectCategoryOptions" :key="item" :value="item">{{ item }}</a-radio>
-                      </a-radio-group>
-                    </div>
+                    <span class="survey-label grey">桥梁检测类别</span>
+                    <a-select v-model:value="surveyForm.detectCategory" placeholder="请选择" class="survey-ctrl" disabled>
+                      <a-select-option v-for="item in detectCategoryOptions" :key="item" :value="item">{{ item }}</a-select-option>
+                    </a-select>
                   </div>
                   <div class="survey-cell">
                     <span class="survey-label grey">养护类别</span>
@@ -1775,25 +1773,25 @@
                     </a-select>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">检测日期</span>
-                    <a-date-picker v-model:value="surveyForm.detectDate" value-format="YYYY-MM-DD" placeholder="请选择日期" class="survey-ctrl" :disabled="isView" />
+                    <span class="survey-label grey">检测日期</span>
+                    <a-date-picker v-model:value="surveyForm.detectDate" value-format="YYYY-MM-DD" placeholder="检测管理内填写" class="survey-ctrl" disabled />
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">检测单位</span>
-                    <a-input v-model:value="surveyForm.detectUnit" placeholder="请输入检测单位" class="survey-ctrl" :disabled="isView" />
+                    <span class="survey-label grey">检测单位</span>
+                    <a-input v-model:value="surveyForm.detectUnit" placeholder="检测管理内填写" class="survey-ctrl" disabled />
                   </div>
                   <div class="survey-cell wide">
-                    <span class="survey-label">技术状况等级</span>
+                    <span class="survey-label grey">技术状况等级</span>
                     <div class="survey-ctrl">
-                      <a-radio-group v-model:value="surveyForm.techLevel" :disabled="isView">
+                      <a-radio-group v-model:value="surveyForm.techLevel" disabled>
                         <a-radio v-for="item in techLevelOptions" :key="item" :value="item">{{ item }}</a-radio>
                       </a-radio-group>
                     </div>
                   </div>
                   <div class="survey-cell">
-                    <span class="survey-label">检测结果涉及部位</span>
+                    <span class="survey-label grey">检测结果涉及部位</span>
                     <div class="survey-ctrl">
-                      <a-checkbox-group v-model:value="surveyForm.detectParts" :disabled="isView">
+                      <a-checkbox-group v-model:value="surveyForm.detectParts" disabled>
                         <a-checkbox v-for="item in detectPartsOptions" :key="item" :value="item">{{ item }}</a-checkbox>
                       </a-checkbox-group>
                     </div>
@@ -1820,14 +1818,10 @@
                     </div>
                   </div>
                   <div class="survey-cell wide">
-                    <span class="survey-label">上传检测报告封面（带公章）</span>
+                    <span class="survey-label grey">上传检测报告封面（带公章）</span>
                     <div class="survey-ctrl">
-                      <a-upload :before-upload="() => false" :disabled="isView">
-                        <a-button size="small">
-                          <template #icon><UploadOutlined /></template>
-                          选择文件
-                        </a-button>
-                      </a-upload>
+                      <a-tag v-if="surveyForm.detectReportCover" color="blue">{{ surveyForm.detectReportCover }}</a-tag>
+                      <span v-else class="survey-unit">检测管理内上传</span>
                     </div>
                   </div>
                 </div>
@@ -2015,6 +2009,7 @@ import {
   statusOptions,
   isNavigationBridgeOptions,
 } from '@/utils/mockData'
+import { bridgeInspectionEvalList } from '@/utils/mockInspectionData'
 
 const route = useRoute()
 
@@ -2304,8 +2299,9 @@ function resetAddForm() {
   addForm.isHeavyTransport = undefined
   addActiveTab.value = 'basic'
   resetBridgeCardForm()
-  // 重置承灾体普查表
+  // 重置承灾体普查表（检测相关信息默认未检测，由检测管理联动带出）
   resetBridgeSurveyForm()
+  surveyForm.detectCategory = '未检测'
   // 重置通航资料卡编辑表单
   resetNavCardEditForm()
   // 重置子桥资料卡编辑表单
@@ -2464,7 +2460,7 @@ const archiveDocsOptions = [
 ]
 
 // 检测相关信息选项
-const detectCategoryOptions = ['经常性检查', '定期检测', '特殊检测', '未检测']
+const detectCategoryOptions = ['未检测', '经常性检查', '定期检测', '特殊检测']
 const detectPartsOptions = ['桥梁整体', '上部结构', '下部结构', '桥面系']
 const maintainStrategyOptions = [
   '保养小修', '立即修复', '日常保养', '小修', '针对性小修或局部中修',
@@ -2516,6 +2512,8 @@ const surveyForm = reactive({
   otherDesc: '' as string,
   detectUnit: '' as string,
   detectDate: undefined as string | undefined,
+  detectReportTitle: undefined as string | undefined, // 来源检测名称（检测管理联动）
+  detectReportCover: undefined as string | undefined, // 检测报告文件名（检测管理联动）
   singleControlIndex: undefined as string | undefined,
   // 三、承灾体隐患情况
   adverseGeology: [] as string[],
@@ -2582,6 +2580,8 @@ function fillBridgeSurveyForm(record: BridgeItem) {
   surveyForm.otherDesc = d.otherDesc || ''
   surveyForm.detectUnit = d.detectUnit || ''
   surveyForm.detectDate = d.detectDate
+  surveyForm.detectReportTitle = d.detectReportTitle
+  surveyForm.detectReportCover = d.detectReportCover
   surveyForm.singleControlIndex = d.singleControlIndex
   surveyForm.adverseGeology = Array.isArray(d.adverseGeology) ? [...d.adverseGeology] : []
   surveyForm.hasLandslideDebris = d.hasLandslideDebris ?? false
@@ -2593,8 +2593,60 @@ function fillBridgeSurveyForm(record: BridgeItem) {
   surveyForm.durabilityEnv = d.durabilityEnv
 }
 
+// 检测相关信息 ← 检测管理联动：按桥梁名称取最新一条检测评价，自动带出检测相关字段
+// 除其他/单项控制指标外，普查表内均只读，值与检测管理模块同源
+function syncSurveyFromInspection() {
+  const bridgeName = addForm.name?.trim()
+  // 桥梁检测类别映射：检测类型→普查表类别；无记录时默认“未检测”
+  const typeMap: Record<string, string> = {
+    '常规检测': '经常性检查',
+    '结构检测': '定期检测',
+    '特殊检测': '特殊检测',
+  }
+  if (!bridgeName) {
+    surveyForm.detectCategory = '未检测'
+    surveyForm.detectDate = undefined
+    surveyForm.detectUnit = ''
+    surveyForm.techLevel = undefined
+    surveyForm.detectParts = []
+    surveyForm.detectReportTitle = undefined
+    surveyForm.detectReportCover = undefined
+    return
+  }
+  const records = bridgeInspectionEvalList
+    .filter((i) => i.bridgeName === bridgeName || i.name?.includes(bridgeName) || i.bridgeName.includes(bridgeName))
+    .sort((a, b) => (b.detectDate || '').localeCompare(a.detectDate || ''))
+  const latest = records[0]
+  if (!latest) {
+    surveyForm.detectCategory = '未检测'
+    surveyForm.detectDate = undefined
+    surveyForm.detectUnit = ''
+    surveyForm.techLevel = undefined
+    surveyForm.detectParts = []
+    surveyForm.detectReportTitle = undefined
+    surveyForm.detectReportCover = undefined
+    return
+  }
+  surveyForm.detectCategory = typeMap[latest.detectType] || '经常性检查'
+  surveyForm.detectDate = latest.detectDate || undefined
+  surveyForm.detectUnit = latest.detectUnit || ''
+  // 技术状况等级：Ⅰ类养护取合格/不合格（映射为普查表口径"合格级/不合格级"），其余取 A~E 评价等级
+  const class1Level = latest.overallLevel === '合格' ? '合格级' : latest.overallLevel === '不合格' ? '不合格级' : undefined
+  surveyForm.techLevel = latest.maintainGrade === 'Ⅰ类养护'
+    ? class1Level
+    : (latest.evalLevel || undefined)
+  // 检测结果涉及部位：按三部位指标填写情况推导
+  const parts: string[] = []
+  if (latest.deckBci || latest.deckBsi) parts.push('桥面系')
+  if (latest.superBci || latest.superBsi) parts.push('上部结构')
+  if (latest.subBci || latest.subBsi) parts.push('下部结构')
+  if (!parts.length) parts.push('桥梁整体')
+  surveyForm.detectParts = parts
+  surveyForm.detectReportTitle = latest.name
+  surveyForm.detectReportCover = latest.report
+}
+
 // 导出普查表单数据（提交时使用）
-// 桥接字段：桥类/道路等级/烈度/斜度/跨越与基础信息、资料卡同源，提交时从对应源同步回 surveyData
 function bridgeSurveyDataPayload() {
   const payload = JSON.parse(JSON.stringify(toRaw(surveyForm))) as Record<string, any>
   payload.bridgeCategory = addForm.cityClassification
@@ -2651,6 +2703,8 @@ function handleEdit(record: BridgeItem) {
   fillSubCardEditForms(record)
   // 填充承灾体普查表
   fillBridgeSurveyForm(record)
+  // 检测相关信息与检测管理联动：按桥梁名称取最新检测评价覆盖（无记录时默认未检测）
+  syncSurveyFromInspection()
   // 填充人行天桥资料卡编辑表单
   fillOverpassCardFromRecord(record)
   addVisible.value = true
@@ -2726,6 +2780,8 @@ function handleView(record: BridgeItem) {
   fillSubCardEditForms(record)
   // 填充承灾体普查表
   fillBridgeSurveyForm(record)
+  // 检测相关信息与检测管理联动：按桥梁名称取最新检测评价覆盖（无记录时默认未检测）
+  syncSurveyFromInspection()
   // 填充人行天桥资料卡编辑表单
   fillOverpassCardFromRecord(record)
   addVisible.value = true
