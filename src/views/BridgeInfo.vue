@@ -1995,31 +1995,21 @@
             <template v-else>—</template>
           </b></div>
         </div>
-        <template v-if="inspectDetailEval">
-          <div class="inspect-detail-section">检测评价详情（来源：检测管理）</div>
-          <div class="inspect-detail-grid">
-            <div class="inspect-detail-item"><span>检测单位</span><b>{{ inspectDetailEval.detectUnit || '—' }}</b></div>
-            <div class="inspect-detail-item"><span>检测负责人</span><b>{{ inspectDetailEval.leader || '—' }}</b></div>
-            <div class="inspect-detail-item"><span>养护类别</span><b>{{ inspectDetailEval.maintainGrade || '—' }}</b></div>
-            <div class="inspect-detail-item"><span>全桥 BCI</span><b>{{ inspectDetailEval.bci || '—' }}</b></div>
-            <div class="inspect-detail-item"><span>桥面系 BCI / BSI</span><b>{{ inspectDetailEval.deckBci || '—' }} / {{ inspectDetailEval.deckBsi || '—' }}</b></div>
-            <div class="inspect-detail-item"><span>上部结构 BCI / BSI</span><b>{{ inspectDetailEval.superBci || '—' }} / {{ inspectDetailEval.superBsi || '—' }}</b></div>
-            <div class="inspect-detail-item"><span>下部结构 BCI / BSI</span><b>{{ inspectDetailEval.subBci || '—' }} / {{ inspectDetailEval.subBsi || '—' }}</b></div>
-          </div>
-          <div v-if="inspectDetailEval.deckConclusion || inspectDetailEval.superConclusion || inspectDetailEval.subConclusion" class="inspect-detail-conclusions">
-            <div v-if="inspectDetailEval.deckConclusion">桥面系：{{ inspectDetailEval.deckConclusion }}</div>
-            <div v-if="inspectDetailEval.superConclusion">上部结构：{{ inspectDetailEval.superConclusion }}</div>
-            <div v-if="inspectDetailEval.subConclusion">下部结构：{{ inspectDetailEval.subConclusion }}</div>
-          </div>
-        </template>
       </div>
     </a-modal>
+
+    <!-- 检测整改记录-检测评价详情弹窗（与检测管理共用同一弹窗组件，查看态） -->
+    <BridgeEvalFormModal
+      v-model:open="inspectEvalVisible"
+      mode="view"
+      :item="inspectEvalItem"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed, markRaw, watch, toRaw } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import UnknownDatePicker from '@/components/UnknownDatePicker.vue'
 import type { TableColumnsType } from 'ant-design-vue'
@@ -2056,9 +2046,10 @@ import {
   isNavigationBridgeOptions,
 } from '@/utils/mockData'
 import { bridgeInspectionEvalList } from '@/utils/mockInspectionData'
+import type { BridgeInspectionEvalItem } from '@/utils/mockInspectionData'
+import BridgeEvalFormModal from '@/components/inspection/BridgeEvalFormModal.vue'
 
 const route = useRoute()
-const router = useRouter()
 
 // 点位位置展示：WKT 几何串转为可读提示
 function formatLocationText(v?: string) {
@@ -4045,9 +4036,12 @@ const bridgeInspectCols: any[] = [
   { title: '操作', key: 'action', width: 90, fixed: 'right' as const },
 ]
 
-// 检测详情（检测整改记录-查看）：跳转检测管理-桥梁检测评价对应详情弹窗；无对应评价记录时降级本地详情弹窗
+// 检测详情（检测整改记录-查看）：匹配到检测管理评价记录时，直接弹出与检测管理同款的查看弹窗（共享组件）；
+// 无对应评价记录时降级本地基本信息弹窗
 const inspectDetailVisible = ref(false)
 const inspectDetailRecord = ref<any>(null)
+const inspectEvalVisible = ref(false)
+const inspectEvalItem = ref<BridgeInspectionEvalItem | null>(null)
 // 按桥梁名称+检测记录匹配检测管理评价：优先检测报告同文件，其次检测时间最近
 function matchInspectEval(record: any) {
   const bridgeName = currentViewRecord.value?.name?.trim()
@@ -4065,17 +4059,12 @@ function matchInspectEval(record: any) {
     (a, b) => Math.abs(Date.parse(a.detectDate || '') - target) - Math.abs(Date.parse(b.detectDate || '') - target)
   )[0]
 }
-const inspectDetailEval = computed(() => {
-  const rec = inspectDetailRecord.value
-  if (!rec) return undefined
-  return matchInspectEval(rec)
-})
 function openInspectDetail(record: any) {
   const evalRecord = matchInspectEval(record)
   if (evalRecord) {
-    // 跳转检测管理-桥梁检测评价，自动打开对应检测详情弹窗
-    addVisible.value = false
-    router.push({ path: '/bridge-inspection-eval', query: { view: evalRecord.key } })
+    // 检测管理同款查看弹窗（当前页面直接打开，不跳转）
+    inspectEvalItem.value = evalRecord
+    inspectEvalVisible.value = true
     return
   }
   inspectDetailRecord.value = record
@@ -4534,16 +4523,6 @@ onMounted(() => {
         color: rgba(0, 0, 0, 0.85);
       }
     }
-  }
-
-  .inspect-detail-conclusions {
-    margin-top: 14px;
-    padding: 10px 12px;
-    background: #f5f7fa;
-    border-radius: 4px;
-    font-size: 13px;
-    line-height: 22px;
-    color: rgba(0, 0, 0, 0.65);
   }
 }
 // ==================== 承灾体普查表（样式对齐道路普查表） ====================

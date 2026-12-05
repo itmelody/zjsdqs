@@ -138,197 +138,13 @@
       </div>
     </a-modal>
 
-    <!-- 桥梁检测评价表单（阶段2） -->
-    <a-modal
+    <!-- 桥梁检测评价表单（阶段2，共享组件：检测管理/桥梁信息-检测整改记录共用） -->
+    <BridgeEvalFormModal
       v-model:open="editModalVisible"
-      :title="formMode === 'view' ? '查看桥梁检测评价' : '编辑桥梁检测评价'"
-      :footer="null"
-      width="1000px"
-      class="add-modal edit-modal"
-      @cancel="editModalVisible = false"
-    >
-      <div class="edit-form" v-if="editItem">
-        <a-divider orientation="left" plain>基础信息</a-divider>
-        <div class="form-grid">
-          <div class="form-field">
-            <label>检测名称：</label>
-            <a-input v-model:value="editItem.name" placeholder="请输入检测名称" :disabled="isView" />
-          </div>
-          <div class="form-field">
-            <label>桥梁名称：</label>
-            <a-input v-model:value="editItem.bridgeName" disabled />
-          </div>
-          <div class="form-field">
-            <label>检测时间：</label>
-            <a-date-picker v-model:value="editItem.detectDate" placeholder="请选择检测时间" style="width: 100%" value-format="YYYY-MM-DD" :disabled="isView" />
-          </div>
-          <div class="form-field">
-            <label>检测单位：</label>
-            <a-input v-model:value="editItem.detectUnit" disabled />
-          </div>
-          <div class="form-field">
-            <label>负责人：</label>
-            <a-input v-model:value="editItem.leader" disabled />
-          </div>
-          <div class="form-field">
-            <label>检测类型：</label>
-            <a-select v-model:value="editItem.detectType" disabled>
-              <a-select-option v-for="t in detectTypes" :key="t" :value="t">{{ t }}</a-select-option>
-            </a-select>
-          </div>
-          <div class="form-field">
-            <label>养护类别：</label>
-            <a-select v-model:value="editItem.maintainGrade" disabled>
-              <a-select-option v-for="m in maintainCategoryOptions" :key="m.value" :value="m.value">{{ m.label }}</a-select-option>
-            </a-select>
-          </div>
-          <div class="form-field">
-            <label>检测报告：</label>
-            <div class="report-area">
-              <a-tag v-if="editItem.report" color="blue">{{ editItem.report }}</a-tag>
-              <a-upload v-else-if="!isView" :file-list="[]" :before-upload="beforeEditUpload" accept=".pdf,.doc,.docx,.jpg,.png">
-                <a-button size="small"><UploadOutlined /> 文件上传</a-button>
-              </a-upload>
-              <span v-else>—</span>
-            </div>
-          </div>
-        </div>
-
-        <a-divider orientation="left" plain>评价指标</a-divider>
-        <!-- Ⅰ类养护：合格/不合格 -->
-        <div class="form-grid" v-if="editItem.maintainGrade === 'Ⅰ类养护'">
-          <div class="form-field">
-            <label>综合评价等级：</label>
-            <a-select v-model:value="editItem.overallLevel" placeholder="请选择" allow-clear :disabled="isView">
-              <a-select-option value="合格">合格</a-select-option>
-              <a-select-option value="不合格">不合格</a-select-option>
-            </a-select>
-          </div>
-          <div class="form-field">
-            <label>桥梁BCI：</label>
-            <a-input v-model:value="editItem.bci" placeholder="请输入桥梁 BCI" :disabled="isView" />
-          </div>
-        </div>
-        <div class="form-grid" v-else>
-          <div class="form-field">
-            <label>综合评价等级：</label>
-            <a-select v-model:value="editItem.evalLevel" placeholder="请选择" allow-clear :disabled="isView">
-              <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-            </a-select>
-          </div>
-          <div class="form-field">
-            <label>桥梁BCI：</label>
-            <a-input v-model:value="editItem.bci" placeholder="请输入桥梁 BCI" :disabled="isView" />
-          </div>
-        </div>
-
-        <!-- 桥面系 -->
-        <div class="indicator-group">
-          <div class="group-title">桥面系</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>桥面系BCIm：</label>
-              <a-input v-model:value="editItem.deckBci" placeholder="请输入桥面系 BCIm" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>BCIm评级：</label>
-              <a-select v-model:value="editItem.deckBciLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-            <div class="form-field">
-              <label>桥面系BSIm：</label>
-              <a-input v-model:value="editItem.deckBsi" placeholder="请输入桥面系 BSIm" :disabled="isView" />
-            </div>
-          </div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>BSIm评级：</label>
-              <a-select v-model:value="editItem.deckBsiLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.deckConclusion" placeholder="请输入桥面系结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 上部结构 -->
-        <div class="indicator-group">
-          <div class="group-title">上部结构</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>上部结构BCIs：</label>
-              <a-input v-model:value="editItem.superBci" placeholder="请输入上部结构 BCIs" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>BCIs评级：</label>
-              <a-select v-model:value="editItem.superBciLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-            <div class="form-field">
-              <label>上部结构BSIs：</label>
-              <a-input v-model:value="editItem.superBsi" placeholder="请输入上部结构 BSIs" :disabled="isView" />
-            </div>
-          </div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>BSIs评级：</label>
-              <a-select v-model:value="editItem.superBsiLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.superConclusion" placeholder="请输入上部结构结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 下部结构 -->
-        <div class="indicator-group">
-          <div class="group-title">下部结构</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>下部结构BCIx：</label>
-              <a-input v-model:value="editItem.subBci" placeholder="请输入下部结构 BCIx" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>BCIx评级：</label>
-              <a-select v-model:value="editItem.subBciLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-            <div class="form-field">
-              <label>下部结构BSIx：</label>
-              <a-input v-model:value="editItem.subBsi" placeholder="请输入下部结构 BSIx" :disabled="isView" />
-            </div>
-          </div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>BSIx评级：</label>
-              <a-select v-model:value="editItem.subBsiLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.subConclusion" placeholder="请输入下部结构结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-
-        <div class="modal-actions" v-if="!isView">
-          <a-button type="primary" @click="handleEditSubmit">提 交</a-button>
-          <a-button @click="handleEditReset">重 置</a-button>
-          <a-button @click="editModalVisible = false">关 闭</a-button>
-        </div>
-        <div class="modal-actions" v-else>
-          <a-button type="primary" @click="editModalVisible = false">关 闭</a-button>
-        </div>
-      </div>
-    </a-modal>
+      :mode="formMode"
+      :item="editItem"
+      @submit="handleEditSubmit"
+    />
 
     <!-- 选择桥梁弹窗 -->
     <a-modal v-model:open="bridgeSelectVisible" title="选择桥梁" :footer="null" width="1000px" class="add-modal select-modal" @cancel="bridgeSelectVisible = false">
@@ -418,8 +234,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, reactive, ref } from 'vue'
 import { message as msg, Modal } from 'ant-design-vue'
 import {
   PlusOutlined, ExportOutlined, UploadOutlined, ReloadOutlined,
@@ -433,6 +248,7 @@ import {
 } from '@/utils/mockInspectionData'
 import type { BridgeInspectionEvalItem } from '@/utils/mockInspectionData'
 import { regionOptions as allRegions, maintainCategoryOptions } from '@/utils/mockData'
+import BridgeEvalFormModal from '@/components/inspection/BridgeEvalFormModal.vue'
 
 defineOptions({ name: 'BridgeInspectionEval' })
 
@@ -441,7 +257,6 @@ const regionOptions = computed(() => {
   return [...set]
 })
 const detectTypes = detectTypeOptions
-const gradesE = ['A', 'B', 'C', 'D', 'E']
 const leaderOptions = ['王雨晴', '张琦峰', '李明', '汤健', '邹延祥', '江根明', '陈国华', '鄢晓峰']
 
 // 列表数据用 ref 包装引用（mock 数组非响应式，CRUD 后替换引用触发 computed 重算）
@@ -552,11 +367,10 @@ const handleSaveAndEdit = () => {
   if (first) openEditMode(first, 'edit')
 }
 
-// ---------- 编辑/查看（阶段2） ----------
+// ---------- 编辑/查看（阶段2，弹窗为共享组件 BridgeEvalFormModal） ----------
 const editModalVisible = ref(false)
 const formMode = ref<'edit' | 'view'>('edit')
 const editItem = ref<BridgeInspectionEvalItem | null>(null)
-const isView = computed(() => formMode.value === 'view')
 
 const openEditMode = (record: BridgeInspectionEvalItem, mode: 'edit' | 'view') => {
   editItem.value = JSON.parse(JSON.stringify(record))
@@ -566,24 +380,8 @@ const openEditMode = (record: BridgeInspectionEvalItem, mode: 'edit' | 'view') =
 const handleView = (record: BridgeInspectionEvalItem) => openEditMode(record, 'view')
 const handleEdit = (record: BridgeInspectionEvalItem) => openEditMode(record, 'edit')
 
-// 桥梁信息-检测整改记录跳转进入：?view=key 自动打开对应检测详情（查看态）并定位到所在页
-const route = useRoute()
-onMounted(() => {
-  const viewKey = route.query.view as string | undefined
-  if (!viewKey) return
-  const target = bridgeInspectionEvalList.find((i) => i.key === viewKey)
-  if (!target) return
-  const idx = filteredData.value.findIndex((i) => i.key === viewKey)
-  if (idx >= 0) currentPage.value = Math.floor(idx / pageSize.value) + 1
-  openEditMode(target, 'view')
-})
-const beforeEditUpload = (file: File) => {
-  if (editItem.value) editItem.value.report = file.name
-  return false
-}
-const handleEditSubmit = () => {
-  if (!editItem.value) return
-  updateBridgeInspectionEval(editItem.value.key, editItem.value)
+const handleEditSubmit = (item: BridgeInspectionEvalItem) => {
+  updateBridgeInspectionEval(item.key, item)
   // 同步联动：判定结果变化时自动归集/移除隐患整改记录
   const before = bridgeRiskRectifyList.length
   syncBridgeRiskRectify()
@@ -591,12 +389,6 @@ const handleEditSubmit = () => {
   refreshTable()
   msg.success('提交成功')
   editModalVisible.value = false
-}
-const handleEditReset = () => {
-  if (!editItem.value) return
-  const origin = bridgeInspectionEvalList.find((i) => i.key === editItem.value!.key)
-  if (origin) editItem.value = JSON.parse(JSON.stringify(origin))
-  msg.info('已重置')
 }
 const handleDelete = (record: BridgeInspectionEvalItem) => {
   Modal.confirm({
@@ -704,7 +496,7 @@ const confirmLeaderSelect = (p: string) => {
 .grade-D { color: #ff4d4f; font-weight: 600; }
 .grade-E { color: #cf1322; font-weight: 600; }
 
-.add-form, .edit-form {
+.add-form {
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px;
     &.three { grid-template-columns: 1fr 1fr 1fr; }
   }
@@ -717,13 +509,6 @@ const confirmLeaderSelect = (p: string) => {
   .road-tags { display: flex; flex-wrap: wrap; gap: 4px; }
   .click-select { cursor: pointer; }
   .report-area { display: flex; align-items: center; gap: 8px; min-height: 32px; }
-}
-
-.indicator-group {
-  margin: 10px 0 16px;
-  .group-title { position: relative; padding-left: 10px; font-size: 13px; font-weight: 600; color: #333; margin-bottom: 10px;
-    &::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; background: #1677ff; border-radius: 2px; }
-  }
 }
 
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; align-items: center;
