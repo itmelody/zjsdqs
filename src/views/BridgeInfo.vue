@@ -2019,7 +2019,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed, markRaw, watch, toRaw } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import UnknownDatePicker from '@/components/UnknownDatePicker.vue'
 import type { TableColumnsType } from 'ant-design-vue'
@@ -2058,6 +2058,7 @@ import {
 import { bridgeInspectionEvalList } from '@/utils/mockInspectionData'
 
 const route = useRoute()
+const router = useRouter()
 
 // 点位位置展示：WKT 几何串转为可读提示
 function formatLocationText(v?: string) {
@@ -4044,24 +4045,39 @@ const bridgeInspectCols: any[] = [
   { title: '操作', key: 'action', width: 90, fixed: 'right' as const },
 ]
 
-// 检测详情弹窗（检测整改记录-查看）
+// 检测详情（检测整改记录-查看）：跳转检测管理-桥梁检测评价对应详情弹窗；无对应评价记录时降级本地详情弹窗
 const inspectDetailVisible = ref(false)
 const inspectDetailRecord = ref<any>(null)
-// 检测评价详情匹配：按桥梁名称从检测管理模块取与该次检测时间最近的一条评价
-const inspectDetailEval = computed(() => {
-  const rec = inspectDetailRecord.value
+// 按桥梁名称+检测记录匹配检测管理评价：优先检测报告同文件，其次检测时间最近
+function matchInspectEval(record: any) {
   const bridgeName = currentViewRecord.value?.name?.trim()
-  if (!rec || !bridgeName) return undefined
+  if (!bridgeName) return undefined
   const cands = bridgeInspectionEvalList.filter(
     (i) => i.bridgeName === bridgeName || i.name?.includes(bridgeName) || i.bridgeName.includes(bridgeName)
   )
   if (!cands.length) return undefined
-  const target = Date.parse(rec.checkTime || '')
+  if (record.report) {
+    const byReport = cands.find((i) => i.report === record.report)
+    if (byReport) return byReport
+  }
+  const target = Date.parse(record.checkTime || '')
   return [...cands].sort(
     (a, b) => Math.abs(Date.parse(a.detectDate || '') - target) - Math.abs(Date.parse(b.detectDate || '') - target)
   )[0]
+}
+const inspectDetailEval = computed(() => {
+  const rec = inspectDetailRecord.value
+  if (!rec) return undefined
+  return matchInspectEval(rec)
 })
 function openInspectDetail(record: any) {
+  const evalRecord = matchInspectEval(record)
+  if (evalRecord) {
+    // 跳转检测管理-桥梁检测评价，自动打开对应检测详情弹窗
+    addVisible.value = false
+    router.push({ path: '/bridge-inspection-eval', query: { view: evalRecord.key } })
+    return
+  }
   inspectDetailRecord.value = record
   inspectDetailVisible.value = true
 }

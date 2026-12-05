@@ -418,7 +418,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { message as msg, Modal } from 'ant-design-vue'
 import {
   PlusOutlined, ExportOutlined, UploadOutlined, ReloadOutlined,
@@ -564,6 +565,18 @@ const openEditMode = (record: BridgeInspectionEvalItem, mode: 'edit' | 'view') =
 }
 const handleView = (record: BridgeInspectionEvalItem) => openEditMode(record, 'view')
 const handleEdit = (record: BridgeInspectionEvalItem) => openEditMode(record, 'edit')
+
+// 桥梁信息-检测整改记录跳转进入：?view=key 自动打开对应检测详情（查看态）并定位到所在页
+const route = useRoute()
+onMounted(() => {
+  const viewKey = route.query.view as string | undefined
+  if (!viewKey) return
+  const target = bridgeInspectionEvalList.find((i) => i.key === viewKey)
+  if (!target) return
+  const idx = filteredData.value.findIndex((i) => i.key === viewKey)
+  if (idx >= 0) currentPage.value = Math.floor(idx / pageSize.value) + 1
+  openEditMode(target, 'view')
+})
 const beforeEditUpload = (file: File) => {
   if (editItem.value) editItem.value.report = file.name
   return false
