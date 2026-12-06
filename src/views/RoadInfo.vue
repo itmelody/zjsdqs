@@ -182,6 +182,15 @@
           <template #icon><DownloadOutlined /></template>
           模版下载
         </a-button>
+        <a-button @click="handleSurveyImport">
+          <template #icon><UploadOutlined /></template>
+          灾普数据导入
+        </a-button>
+        <a-button @click="handleSurveyTemplateDownload">
+          <template #icon><DownloadOutlined /></template>
+          灾普数据模板下载
+        </a-button>
+        <input ref="surveyImportInputRef" type="file" accept=".xlsx,.xls" style="display: none" @change="handleSurveyImportFile" />
         <a-button danger @click="handleBatchDelete" :disabled="selectedRowKeys.length === 0">
           <template #icon><DeleteOutlined /></template>
           批量删除
@@ -1170,6 +1179,33 @@
         地图加载中...
       </div>
     </a-modal>
+
+    <!-- 灾普数据导入结果弹窗 -->
+    <a-modal
+      v-model:open="surveyImportVisible"
+      title="灾普数据导入结果"
+      :footer="null"
+      width="680px"
+    >
+      <div style="line-height: 2; margin-bottom: 8px">
+        <p style="margin: 0">成功导入：<b style="color: #52c41a">{{ surveyImportSummary.success }}</b> 条<span v-if="surveyImportSummary.overwritten">（其中覆盖已有普查数据 {{ surveyImportSummary.overwritten }} 条）</span></p>
+        <p v-if="surveyImportSummary.failed" style="margin: 0">导入失败：<b style="color: #ff4d4f">{{ surveyImportSummary.failed }}</b> 条，可按下方原因修正后重新导入</p>
+      </div>
+      <a-table
+        v-if="surveyImportFailures.length"
+        size="small"
+        :data-source="surveyImportFailures"
+        :pagination="false"
+        row-key="row"
+        :scroll="{ y: 260 }"
+        :columns="[
+          { title: '行号', dataIndex: 'row', width: 64 },
+          { title: '道路名称', dataIndex: 'name', width: 200, ellipsis: true },
+          { title: '归属地区', dataIndex: 'region', width: 180, ellipsis: true },
+          { title: '失败原因', dataIndex: 'reason' },
+        ]"
+      />
+    </a-modal>
   </div>
 </template>
 
@@ -1178,6 +1214,7 @@ import { ref, reactive, onMounted, computed, h, watch, toRaw } from 'vue'
 import { useRoute } from 'vue-router'
 import { message, Modal, Input, InputNumber, Select, DatePicker } from 'ant-design-vue'
 import type { TableColumnsType } from 'ant-design-vue'
+import * as XLSX from 'xlsx'
 import UnknownDatePicker from '@/components/UnknownDatePicker.vue'
 import {
   HomeOutlined,
@@ -2193,6 +2230,192 @@ function handleBatchImport() {
 // 模版下载
 function handleTemplateDownload() {
   message.success('模版下载成功')
+}
+
+// ==================== 灾普数据导入 ====================
+
+const SURVEY_TEMPLATE_NAME = '道路承灾体普查表导入模板.xlsx'
+const surveyImportInputRef = ref<HTMLInputElement | null>(null)
+const surveyImportVisible = ref(false)
+const surveyImportSummary = reactive({ success: 0, overwritten: 0, failed: 0 })
+const surveyImportFailures = ref<{ row: number; name: string; region: string; reason: string }[]>([])
+
+// 灾普数据模板下载
+function handleSurveyTemplateDownload() {
+  const a = document.createElement('a')
+  a.href = `${import.meta.env.BASE_URL}templates/${encodeURIComponent(SURVEY_TEMPLATE_NAME)}`
+  a.download = SURVEY_TEMPLATE_NAME
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  message.success('灾普数据模板下载成功')
+}
+
+// 灾普数据导入：打开文件选择
+function handleSurveyImport() {
+  surveyImportInputRef.value?.click()
+}
+
+function normCell(v: unknown): string {
+  if (v == null) return ''
+  if (v instanceof Date) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`
+  return String(v).trim()
+}
+
+const toNum = (v: unknown): number | undefined => {
+  if (v == null || v === '') return undefined
+  const n = typeof v === 'number' ? v : parseFloat(String(v))
+  return Number.isFinite(n) ? n : undefined
+}
+
+// 年份列：数字 2015 或文本 "2015" 统一为 "2015"
+const toYearStr = (v: unknown): string | undefined => {
+  const n = toNum(v)
+  if (n != null) return String(Math.round(n))
+  return normCell(v) || undefined
+}
+
+const toStr = (v: unknown): string | undefined => normCell(v) || undefined
+const toBool = (v: unknown, yes: string): boolean => normCell(v) === yes
+
+// "浙江省/杭州市/余杭区/五常街道" -> "杭州市余杭区"（去省前缀与街道后缀，与系统内归属地区匹配）
+function normalizeImportRegion(raw: string): string {
+  let segs = raw.split('/').map((s) => s.trim()).filter(Boolean)
+  if (segs[0] && (segs[0].endsWith('省') || /^[京津冀沪渝]/.test(segs[0]))) segs = segs.slice(1)
+  segs = segs.filter((s) => !/(街道|镇|乡)$/.test(s))
+  return segs.join('')
+}
+
+// "A 至 B；C 至 D" -> [{start,end},...]
+function parseImportSegments(raw: string): { start: string; end: string }[] {
+  return raw
+    .split(/[；;]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((seg) => {
+      const m = seg.split(/\s*至\s*/)
+      return { start: (m[0] || '').trim(), end: (m[1] || '').trim() }
+    })
+    .filter((seg) => seg.start || seg.end)
+}
+
+// 灾普数据导入：文件解析与导入
+async function handleSurveyImportFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!/\.xlsx?$/i.test(file.name)) {
+    message.error('请上传 .xlsx 格式的灾普数据文件')
+    return
+  }
+  try {
+    const buf = await file.arrayBuffer()
+    const wb = XLSX.read(buf, { cellDates: true })
+    const ws = wb.Sheets[wb.SheetNames[0]]
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, range: 2 })
+    // 表头校验：行3 必填键 + 行4 首个普查字段
+    if (
+      rows.length < 2 ||
+      normCell(rows[0]?.[1]) !== '*道路名称' ||
+      normCell(rows[0]?.[2]) !== '*归属地区' ||
+      !normCell(rows[1]?.[3]).includes('高架数量')
+    ) {
+      message.error('文件格式不符，请使用“灾普数据模板下载”的模板填写后导入')
+      return
+    }
+    const dataRows = rows.slice(2) // 行5 起为数据行（首行为示例）
+    let success = 0
+    let overwritten = 0
+    const fails: { row: number; name: string; region: string; reason: string }[] = []
+    for (let i = 0; i < dataRows.length; i++) {
+      const r = dataRows[i] || []
+      const excelRow = 5 + i
+      const isBlank = r.every((c) => normCell(c) === '')
+      if (isBlank) continue
+      if (normCell(r[0]).startsWith('示例')) continue
+      const name = normCell(r[1])
+      const regionRaw = normCell(r[2])
+      if (!name || !regionRaw) {
+        fails.push({ row: excelRow, name, region: regionRaw, reason: '道路名称、归属地区为必填项' })
+        continue
+      }
+      const region = normalizeImportRegion(regionRaw)
+      const idx = tableData.value.findIndex(
+        (it) => it.name === name && (it.region === region || it.region.includes(region) || region.includes(it.region)),
+      )
+      if (idx === -1) {
+        fails.push({ row: excelRow, name, region: regionRaw, reason: '未找到匹配的道路档案，请核对道路名称与归属地区' })
+        continue
+      }
+      const segments = parseImportSegments(normCell(r[22]))
+      const isSegmented = toBool(r[21], '是')
+      const surveyData = {
+        surveyDate: normCell(r[45]),
+        surveyor: toStr(r[46]) || '',
+        segmentCount: isSegmented ? segments.length : 0,
+        elevatedHas: toBool(r[3], '有'),
+        interchangeHas: toBool(r[4], '有'),
+        interchangeCount: toNum(r[5]),
+        intersectionHas: toBool(r[6], '有'),
+        intersectionCount: toNum(r[7]),
+        highFillHas: toBool(r[8], '有'),
+        highFillCount: toNum(r[9]),
+        highCutHas: toBool(r[10], '有'),
+        highCutCount: toNum(r[11]),
+        highWallHas: toBool(r[12], '有'),
+        highWallCount: toNum(r[13]),
+        alongBridgeHas: toBool(r[14], '有'),
+        alongBridgeCount: toNum(r[15]),
+        alongBridgeLength: toNum(r[16]),
+        alongTunnelHas: toBool(r[17], '有'),
+        alongTunnelCount: toNum(r[18]),
+        alongTunnelLength: toNum(r[19]),
+        currentSeismicIntensity: toNum(r[20]),
+        buildUnit: toStr(r[40]) || '',
+        isSegmented,
+        noMoreSegments: false,
+        segments,
+        surveyInvestment: toNum(r[23]),
+        isLifeline: toBool(r[24], '是'),
+        openYear: toYearStr(r[25]),
+        roadWidthType: toStr(r[26]),
+        otherWidthDesc: toStr(r[27]) || '',
+        roadWidthTotal: toNum(r[28]),
+        roadWidthLeft: toNum(r[29]),
+        roadWidthRight: toNum(r[30]),
+        minMotorLaneWidth: toStr(r[31]),
+        minMotorLaneExotic: toStr(r[32]),
+        minMotorLaneWidthDesc: toNum(r[33]),
+        motorDirection: toStr(r[34]),
+        motorLaneCount: toNum(r[35]),
+        minNonMotorLaneWidth: toNum(r[36]),
+        minSidewalkWidth: toNum(r[37]),
+        redLineFrom: toNum(r[38]),
+        redLineTo: toNum(r[39]),
+        designSeismicIntensity: toNum(r[41]),
+        geologicalHazards: normCell(r[42])
+          .split(/[、,，]/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+        lastRepairType: toStr(r[43]),
+        lastRepairYear: toYearStr(r[44]),
+      }
+      if ((tableData.value[idx] as any).surveyData) overwritten++
+      ;(tableData.value[idx] as any).surveyData = surveyData
+      success++
+    }
+    if (success === 0 && fails.length === 0) {
+      message.warning('未解析到有效数据行，请检查文件内容')
+      return
+    }
+    Object.assign(surveyImportSummary, { success, overwritten, failed: fails.length })
+    surveyImportFailures.value = fails
+    surveyImportVisible.value = true
+  } catch (err) {
+    console.error('灾普数据导入解析失败', err)
+    message.error('文件解析失败，请使用“灾普数据模板下载”获取模板后填写')
+  }
 }
 
 // 资料卡下载
