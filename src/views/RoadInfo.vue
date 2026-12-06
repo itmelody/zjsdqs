@@ -1617,6 +1617,11 @@ function resetSurveyForm() {
   // 是否分段 / 是否为城市救灾生命线 默认选中"否"
   surveyForm.isSegmented = false
   surveyForm.isLifeline = false
+  // 最窄机动车道宽度 / 行驶方向 / 最近一次大中修 默认选中
+  surveyForm.minMotorLaneWidth = '3.75'
+  surveyForm.minMotorLaneExotic = '机非混行'
+  surveyForm.motorDirection = '单向行驶'
+  surveyForm.lastRepairType = '无'
   // 有/无字段默认选中"无"
   ;['elevatedHas', 'interchangeHas', 'intersectionHas', 'highFillHas', 'highCutHas', 'highWallHas', 'alongBridgeHas', 'alongTunnelHas'].forEach((k) => {
     (surveyForm as any)[k] = false
@@ -1668,10 +1673,17 @@ function fillSurveyForm(record: RoadItem) {
   surveyForm.minMotorLaneWidth = d.minMotorLaneWidth
   // 旧数据兼容：机非混行/其他迁移到独立分组字段
   const oldExotic = d.minMotorLaneExotic || ((d.minMotorLaneWidth === '机非混行' || d.minMotorLaneWidth === '其他') ? d.minMotorLaneWidth : undefined)
-  surveyForm.minMotorLaneExotic = oldExotic
-  if (oldExotic && d.minMotorLaneWidth === oldExotic) surveyForm.minMotorLaneWidth = undefined
+  if (oldExotic && d.minMotorLaneWidth === oldExotic) {
+    // 旧数据迁移场景：特殊组取迁移值，标准组保持空
+    surveyForm.minMotorLaneExotic = oldExotic
+    surveyForm.minMotorLaneWidth = undefined
+  } else {
+    // 无值时默认选中（与新增一致）
+    surveyForm.minMotorLaneWidth = d.minMotorLaneWidth ?? '3.75'
+    surveyForm.minMotorLaneExotic = oldExotic ?? '机非混行'
+  }
   surveyForm.minMotorLaneWidthDesc = d.minMotorLaneWidthDesc == null ? undefined : (typeof d.minMotorLaneWidthDesc === 'number' ? d.minMotorLaneWidthDesc : +d.minMotorLaneWidthDesc)
-  surveyForm.motorDirection = d.motorDirection
+  surveyForm.motorDirection = d.motorDirection ?? '单向行驶'
   surveyForm.motorLaneCount = d.motorLaneCount
   surveyForm.minNonMotorLaneWidth = d.minNonMotorLaneWidth
   surveyForm.minSidewalkWidth = d.minSidewalkWidth
@@ -1679,7 +1691,7 @@ function fillSurveyForm(record: RoadItem) {
   surveyForm.redLineTo = d.redLineTo
   surveyForm.designSeismicIntensity = d.designSeismicIntensity == null ? undefined : (typeof d.designSeismicIntensity === 'number' ? d.designSeismicIntensity : parseFloat(String(d.designSeismicIntensity).replace(/[^0-9.]/g, '')) || undefined)
   surveyForm.geologicalHazards = Array.isArray(d.geologicalHazards) ? [...d.geologicalHazards] : []
-  surveyForm.lastRepairType = d.lastRepairType
+  surveyForm.lastRepairType = d.lastRepairType ?? '无'
   surveyForm.lastRepairYear = d.lastRepairYear
 }
 
