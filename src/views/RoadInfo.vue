@@ -910,9 +910,9 @@
                       </div>
                     </div>
                     <div class="pair-item">
-                      <span class="survey-label grey">通车日期</span>
+                      <span class="survey-label">通车日期</span>
                       <div class="survey-ctrl">
-                        <a-date-picker v-model:value="openYear" picker="year" value-format="YYYY" placeholder="请选择年份" style="width: 150px" disabled>
+                        <a-date-picker v-model:value="surveyForm.openYear" picker="year" value-format="YYYY" placeholder="请选择年份" style="width: 150px" :disabled="isViewMode">
                           <template #suffixIcon><span class="survey-unit" style="margin-right: 18px">年</span></template>
                         </a-date-picker>
                       </div>
@@ -1556,6 +1556,7 @@ const surveyForm = reactive({
   investmentSource: undefined as string | undefined,
   surveyInvestment: undefined as number | undefined,
   isLifeline: undefined as boolean | undefined,
+  openYear: undefined as string | undefined, // 通车日期（年份，普查表独立填报，不与基础信息建造年月联动）
   otherLevelDesc: '' as string,
   roadWidthType: undefined as string | undefined,
   otherWidthDesc: '' as string,
@@ -1584,12 +1585,6 @@ const roadLengthKm = computed({
 })
 
 // 最窄机动车道宽度：两组独立单选（标准宽度组与机非混行/其他组互不干扰，各自组内单选）
-
-// 桥接：通车日期年份 <-> 基础信息建造年月 buildTime
-const openYear = computed({
-  get: () => (addForm.buildTime && addForm.buildTime !== '-' ? addForm.buildTime.slice(0, 4) : undefined),
-  set: (v) => { addForm.buildTime = v ? `${v}-01-01` : undefined },
-})
 
 // 分段数量：软件自动生成分段列表长度（未分段时为0）
 const segmentCountAuto = computed(() => (surveyForm.isSegmented ? surveyForm.segments.length : 0))
@@ -1663,6 +1658,7 @@ function fillSurveyForm(record: RoadItem) {
   surveyForm.investmentSource = d.investmentSource
   surveyForm.surveyInvestment = d.surveyInvestment
   surveyForm.isLifeline = d.isLifeline ?? false
+  surveyForm.openYear = d.openYear
   surveyForm.otherLevelDesc = d.otherLevelDesc || ''
   surveyForm.roadWidthType = d.roadWidthType
   surveyForm.otherWidthDesc = d.otherWidthDesc || ''
