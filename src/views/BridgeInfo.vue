@@ -223,6 +223,14 @@
           <template #icon><DownloadOutlined /></template>
           桥梁模版
         </a-button>
+        <a-button @click="handleOverpassImport">
+          <template #icon><UploadOutlined /></template>
+          导入人行天桥
+        </a-button>
+        <a-button @click="handleOverpassTemplateDownload">
+          <template #icon><DownloadOutlined /></template>
+          人行天桥模版
+        </a-button>
         <a-button @click="handleSurveyImport">
           <template #icon><UploadOutlined /></template>
           灾普数据导入
@@ -232,14 +240,6 @@
           灾普数据模板下载
         </a-button>
         <input ref="surveyImportInputRef" type="file" accept=".xlsx,.xls" style="display: none" @change="handleSurveyImportFile" />
-        <a-button @click="handleOverpassImport">
-          <template #icon><UploadOutlined /></template>
-          导入人行天桥
-        </a-button>
-        <a-button @click="handleOverpassTemplateDownload">
-          <template #icon><DownloadOutlined /></template>
-          人行天桥模版
-        </a-button>
         <a-button danger @click="handleBatchDelete" :disabled="selectedRowKeys.length === 0">
           <template #icon><DeleteOutlined /></template>
           批量删除
