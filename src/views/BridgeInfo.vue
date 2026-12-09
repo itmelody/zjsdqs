@@ -1734,14 +1734,14 @@
                   </div>
                   <div class="survey-cell wide pair-cell">
                     <div class="pair-item">
-                      <span class="survey-label">伸缩缝类型</span>
-                      <a-select v-model:value="surveyForm.expansionJointType" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                      <span class="survey-label grey">伸缩缝类型</span>
+                      <a-select v-model:value="bridgeCardForm.expansionJointType" placeholder="资料卡内填写" class="survey-ctrl" disabled>
                         <a-select-option v-for="item in expansionJointTypeOptions" :key="item" :value="item">{{ item }}</a-select-option>
                       </a-select>
                     </div>
                     <div class="pair-item">
-                      <span class="survey-label">支座类型</span>
-                      <a-select v-model:value="surveyForm.bearingType" placeholder="请选择" class="survey-ctrl" :disabled="isView">
+                      <span class="survey-label grey">支座类型</span>
+                      <a-select v-model:value="bridgeCardForm.bearingType" placeholder="资料卡内填写" class="survey-ctrl" disabled>
                         <a-select-option v-for="item in bearingTypeOptions" :key="item" :value="item">{{ item }}</a-select-option>
                       </a-select>
                     </div>
@@ -2820,8 +2820,9 @@ function fillBridgeSurveyForm(record: BridgeItem) {
   surveyForm.investment = d.investment
   surveyForm.guardrailType = d.guardrailType
   surveyForm.guardrailLevel = d.guardrailLevel
-  surveyForm.expansionJointType = d.expansionJointType
-  surveyForm.bearingType = d.bearingType
+  // 伸缩缝/支座类型为共享字段：回填到源（资料卡），由提交时再同步回 surveyData
+  if (d.expansionJointType) bridgeCardForm.expansionJointType = d.expansionJointType
+  if (d.bearingType) bridgeCardForm.bearingType = d.bearingType
   surveyForm.seismicDevices = Array.isArray(d.seismicDevices) ? [...d.seismicDevices] : []
   surveyForm.retainingWallType = Array.isArray(d.retainingWallType) ? [...d.retainingWallType] : []
   surveyForm.otherFacilities = Array.isArray(d.otherFacilities) ? [...d.otherFacilities] : []
@@ -2907,6 +2908,9 @@ function bridgeSurveyDataPayload() {
   payload.bridgeCategory = addForm.cityClassification
   payload.roadGradeLevel = bridgeCardForm.roadGrade || undefined
   payload.seismicIntensity = bridgeCardForm.seismicIntensity || undefined
+  // 伸缩缝/支座类型：录入点在资料卡，提交时以资料卡数据为准覆盖写入
+  payload.expansionJointType = bridgeCardForm.expansionJointType || undefined
+  payload.bearingType = bridgeCardForm.bearingType || undefined
   payload.skewAngle = skewAngleNum.value
   // 跨越类别（单选，与资料卡同字段），存储仍用数组保持历史数据结构兼容
   payload.crossCategory = bridgeCardForm.crossLevel ? [bridgeCardForm.crossLevel] : []
