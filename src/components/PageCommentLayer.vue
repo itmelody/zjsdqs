@@ -205,10 +205,10 @@
       </div>
     </div>
 
-    <!-- 弹窗锚点：Teleport 到弹窗滚动内容容器（跟随内容滚动，如普查表内字段）；无滚动容器时退回弹窗本体 -->
+    <!-- 弹窗锚点（滚动内容区）：Teleport 到弹窗滚动内容容器（跟随内容滚动，如普查表内字段） -->
     <teleport v-if="modalOpen && modalScrollHost" :to="modalScrollHost">
       <div
-        v-for="mark in modalMarks"
+        v-for="mark in modalMarksInHost"
         :key="mark.id"
         class="pc-mark pc-mark-modal"
         :class="{ resolved: mark.resolved, dragging: markDrag.active && markDrag.id === mark.id }"
@@ -223,9 +223,10 @@
         </svg>
       </div>
     </teleport>
-    <teleport v-else-if="modalOpen && visibleModalEl" :to="visibleModalEl">
+    <!-- 弹窗锚点（固定区：页签栏/标题等滚动容器上方区域，或无滚动容器的弹窗）：贴弹窗本体渲染，不随内容滚动 -->
+    <teleport v-if="modalOpen && visibleModalEl && modalMarksOnModal.length" :to="visibleModalEl">
       <div
-        v-for="mark in modalMarks"
+        v-for="mark in modalMarksOnModal"
         :key="mark.id"
         class="pc-mark pc-mark-modal"
         :class="{ resolved: mark.resolved, dragging: markDrag.active && markDrag.id === mark.id }"
@@ -408,7 +409,7 @@
             <div class="pc-avatar small">Y</div>
             <div class="pc-side-item-main">
               <div class="pc-side-item-meta">
-                <span class="pc-side-item-anchor">说明#{{ markNo(m) }} · {{ m.pageTitle }}{{ m.belongModal ? '-' + m.belongModal : '' }}</span>
+                <span class="pc-side-item-anchor">说明#{{ markNo(m) }} · {{ m.pageTitle }}{{ m.belongModal ? '-' + m.belongModal : '' }}{{ m.belongTab ? '-' + m.belongTab : '' }}</span>
                 <span v-if="m.resolved" class="pc-side-item-check" title="已解决">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7" /></svg>
                 </span>
@@ -507,6 +508,8 @@ interface PcMark {
   pageTitle: string
   // 弹窗归属（有值 = 跟随弹窗显示；弹窗标题文本）
   belongModal?: string
+  // 弹窗内页签归属（有值 = 仅在该页签激活时显示；页签标题文本，旧数据无此字段 = 所有页签显示）
+  belongTab?: string
 }
 
 const route = useRoute()
@@ -516,6 +519,8 @@ const AUTHOR = 'YanBilian'
 // 弹窗上的右键新建评论会自动归属到该弹窗（belongModal = 弹窗标题）
 const modalOpen = ref(false)
 const activeModalTitle = ref('')
+// 弹窗内当前激活页签（如「基础信息」「承灾体普查表」；无页签弹窗为空串）
+const activeModalTab = ref('')
 let modalObserver: MutationObserver | null = null
 let modalPollTimer: number | undefined
 
@@ -536,6 +541,11 @@ function refreshModalState() {
   if (open) {
     const t = w.querySelector('.ant-modal-title')?.textContent?.trim() || '当前弹窗'
     if (t !== activeModalTitle.value) activeModalTitle.value = t
+    // 激活页签：供弹窗锚点按页签过滤（belongTab）与跳转切页签
+    const tab = (w.querySelector('.ant-tabs-tab-active .ant-tabs-tab-btn') as HTMLElement | null)?.textContent?.trim()
+      || (w.querySelector('.ant-tabs-tab-active') as HTMLElement | null)?.textContent?.trim()
+      || ''
+    if (tab !== activeModalTab.value) activeModalTab.value = tab
     ensureModalRectTracking() // 弹窗打开/切换/尺寸变化：重启矩形跟踪（幂等）
     scrollHostTick.value++ // 重找弹窗内滚动容器（tab 切换激活的容器会变化）
   }
@@ -544,7 +554,7 @@ function refreshModalState() {
     if (open) {
       // 自动化流程进行中（点击列表项自动开弹窗）：不要清掉即将/刚打开的详情，避免竞态吞掉气泡
       if (!pendingOpenId.value) closeAll()
-    } else activeModalTitle.value = ''
+    } else { activeModalTitle.value = ''; activeModalTab.value = '' }
   }
 }
 
@@ -672,13 +682,28 @@ const currentPageMarks = computed(() => {
 // 页面级图标（不含弹窗归属）
 const pageMarks = computed(() => currentPageMarks.value.filter((m) => !m.belongModal))
 
-// 弹窗归属图标（属于当前打开的弹窗标题；同样受筛选联动：none 全隐藏、仅未完成隐藏绿标等）
+// 弹窗归属图标（属于当前打开的弹窗标题；按页签过滤：锚点带 belongTab 时仅在该页签激活时显示，
+// 旧数据无 belongTab = 所有页签显示；同样受筛选联动：none 全隐藏、仅未完成隐藏绿标等）
 const modalMarks = computed(() => {
   if (listFilter.value === 'none') return []
   let arr = marks.value.filter((m) => m.belongModal && m.belongModal === activeModalTitle.value)
+  if (activeModalTab.value) arr = arr.filter((m) => !m.belongTab || m.belongTab === activeModalTab.value)
   if (listFilter.value === 'unresolved') arr = arr.filter((m) => !m.resolved)
   if (listFilter.value === 'resolved') arr = arr.filter((m) => m.resolved)
   return arr
+})
+
+// 弹窗锚点渲染分组（修复：锚点位于滚动容器上方固定区（页签栏/标题等）时，teleport 进容器会被
+// overflow 裁剪导致图标永远不可见；固定区锚点贴弹窗本体渲染，不随内容滚动）
+// 无滚动容器 = 全部当作固定区，退回弹窗本体（行为与旧版一致）
+const modalMarksOnModal = computed(() => {
+  if (!modalScrollHost.value) return modalMarks.value
+  return modalMarks.value.filter((m) => m.y - scrollHostOffset.value.y < 0)
+})
+// 滚动内容区锚点（teleport 进滚动容器，随内容滚动：如普查表内字段说明）
+const modalMarksInHost = computed(() => {
+  if (!modalScrollHost.value) return []
+  return modalMarks.value.filter((m) => m.y - scrollHostOffset.value.y >= 0)
 })
 
 // 弹窗 wrap 元素（响应 modalOpen），供 teleport（落到 .ant-modal 本体上）
@@ -771,17 +796,23 @@ function stopModalRectTracking() {
   if (modalRectRaf != null) { cancelAnimationFrame(modalRectRaf); modalRectRaf = null }
 }
 
-// 弹窗内详情气泡定位：锚点存的是弹窗内坐标，fixed 定位需加回弹窗原点转为视口坐标；detailOffset 为拖动偏移
+// 弹窗内详情气泡定位：锚点存的是弹窗内内容坐标，fixed 定位需加回弹窗原点转为视口坐标；
+// 滚动容器内锚点的当前视觉位置还要扣除滚动量（滚动后贴着锚点），固定区锚点（页签栏等）直接用弹窗坐标；
+// detailOffset 为拖动偏移
 const modalDetailStyle = computed(() => {
   if (!detail.mark) return {}
   const m = detail.mark
-  let x = m.x + 30 + detailOffset.x
-  let y = m.y + 8 + detailOffset.y
+  const host = modalScrollHost.value
+  const fixedMark = !host || m.y - scrollHostOffset.value.y < 0
+  const ay = fixedMark ? m.y : m.y - (host?.scrollTop || 0)
+  const ax = fixedMark ? m.x : m.x - (host?.scrollLeft || 0)
+  let x = ax + 30 + detailOffset.x
+  let y = ay + 8 + detailOffset.y
   const L = modalRect.ready ? modalRect.left : 0
   const T = modalRect.ready ? modalRect.top : 0
   const w = modalRect.ready ? modalRect.width : 1000
   const h = modalRect.ready ? modalRect.height : 520
-  if (x + 352 > w) x = Math.max(8, m.x - 382) + detailOffset.x
+  if (x + 352 > w) x = Math.max(8, ax - 382) + detailOffset.x
   if (y + 400 > h) y = Math.max(8, h - 412) + detailOffset.y
   return { left: L + x + 'px', top: T + y + 'px' }
 })
@@ -1168,16 +1199,26 @@ function submitCreate() {
   const modalEl = visibleModalElFn()
   const mr = modalEl?.querySelector('.ant-modal')?.getBoundingClientRect()
   const inModal = modalOpen.value && !!mr
+  // 弹窗内区分两类锚定区域：
+  // - 滚动内容区（滚动容器可视范围内）：存内容坐标（视觉位置+当前滚动量），滚动跟随渲染时贴在字段旁不飘
+  // - 固定区（页签栏/标题等容器上方）：存弹窗坐标，不加滚动量（该区锚点贴弹窗本体渲染，加滚动量会飘进内容区）
+  const host = modalScrollHost.value
+  const off = scrollHostOffset.value
+  const relX = composer.x + 18 - (mr?.left || 0)
+  const relY = composer.y + 26 - (mr?.top || 0)
+  const inHostX = !!host && relX >= off.x
+  const inHostY = !!host && relY >= off.y
   const mark: PcMark = {
     id: uid(),
-    // 锚点存为弹窗内内容坐标：右键视觉位置 + 当前滚动量，滚动跟随渲染时贴在字段旁不飘
-    x: inModal ? Math.max(0, composer.x + 18 - (mr?.left || 0) + modalScrollHost.value!.scrollLeft) : composer.x + 18 + window.scrollX,
-    y: inModal ? Math.max(0, composer.y + 26 - (mr?.top || 0) + modalScrollHost.value!.scrollTop) : composer.y + 26 + window.scrollY,
+    x: inModal ? Math.max(0, relX + (inHostX ? (host?.scrollLeft || 0) : 0)) : composer.x + 18 + window.scrollX,
+    y: inModal ? Math.max(0, relY + (inHostY ? (host?.scrollTop || 0) : 0)) : composer.y + 26 + window.scrollY,
     resolved: false,
     createdAt: Date.now(),
     pagePath: route.path,
     pageTitle: pageTitleOf(route.path),
     belongModal: inModal ? activeModalTitle.value : undefined,
+    // 记录创建时所在页签：仅在该页签激活时显示（如承灾体普查表内的字段说明不显示在基础信息页签）
+    belongTab: inModal && activeModalTab.value ? activeModalTab.value : undefined,
     comments: [{
       id: uid(),
       author: AUTHOR,
@@ -1503,8 +1544,9 @@ function jumpToMark(m: PcMark) {
     return
   }
   if (m.belongModal) {
-    // 弹窗已开：直接定位说明
+    // 弹窗已开：直接定位说明（带页签的说明先切到对应页签）
     if (modalOpen.value && activeModalTitle.value === m.belongModal) {
+      if (m.belongTab && m.belongTab !== activeModalTab.value) switchModalTab(m.belongTab)
       openDetail(m)
       return
     }
@@ -1540,10 +1582,24 @@ watch([modalOpen, activeModalTitle], () => {
   const target = marks.value.find((x) => x.id === pendingOpenId.value) || allMarks.value.find((x) => x.id === pendingOpenId.value)
   if (!target || !target.belongModal) return
   if (target.belongModal === activeModalTitle.value) {
+    if (target.belongTab && target.belongTab !== activeModalTab.value) switchModalTab(target.belongTab)
     if (!detail.mark) openDetail(target) // 仅补开：用户后续手动点开的详情不覆盖
     pendingOpenId.value = ''
   }
 })
+
+// 页签切换：不属于新页签的弹窗详情气泡自动关闭（锚点已隐藏，气泡不应残留）
+watch(activeModalTab, () => {
+  const m = detail.mark
+  if (m && m.belongModal && m.belongTab && m.belongTab !== activeModalTab.value) detail.mark = null
+})
+
+// 切换弹窗内页签（按页签标题文本点击；未找到或已是当前页签则忽略）
+function switchModalTab(tabName: string) {
+  const tabs = Array.from(document.querySelectorAll<HTMLElement>('.ant-modal-wrap:not([style*="display: none"]) .ant-tabs-tab'))
+  const tab = tabs.find((t) => t.textContent?.trim() === tabName)
+  if (tab && !tab.classList.contains('ant-tabs-tab-active')) tab.click()
+}
 
 const pendingOpenId = ref('')
 
@@ -1573,11 +1629,12 @@ function tryOpenModalForMark(m: PcMark, attempt = 0) {
     return
   }
   btn.click()
-  // 等弹窗渲染完成后打开说明详情（标题必须匹配：编辑弹窗的评论不能落在查看弹窗里）
+  // 等弹窗渲染完成后打开说明详情（标题必须匹配：编辑弹窗的评论不能落在查看弹窗里；带页签的先切页签）
   pendingOpenId.value = m.id
   const t = setInterval(() => {
     if (modalOpen.value && activeModalTitle.value === title) {
       clearInterval(t)
+      if (m.belongTab && m.belongTab !== activeModalTab.value) switchModalTab(m.belongTab)
       if (!detail.mark || detail.mark.id !== m.id) openDetail(m)
       pendingOpenId.value = ''
     }
