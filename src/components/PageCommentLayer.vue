@@ -1494,14 +1494,16 @@ const pendingOpenId = ref('')
 function tryOpenModalForMark(m: PcMark, attempt = 0) {
   // 匹配规则：标题去掉记录类型词 → 操作动词（查看/编辑/新增）
   const title = m.belongModal || ''
-  const verb = title.startsWith('查看') ? '查看' : title.startsWith('编辑') ? '编辑' : ''
+  const verb = title.startsWith('查看') ? '查看' : title.startsWith('编辑') ? '编辑' : title.startsWith('新增') ? '新增' : ''
   if (!verb) {
     // 无法识别动作（如复杂标题）：退化为提示
     Modal.info({ title: '请打开弹窗「' + title + '」后查看该说明', okText: '知道了' })
     return
   }
-  // 找第一个该动词按钮（固定列镜像行的按钮绑定同一处理器，点击同样有效）
-  const btn = [...document.querySelectorAll('.ant-table-tbody button')].find((b) => b.textContent?.trim() === verb) as HTMLElement | null
+  // 新增：操作栏左侧的新增按钮；查看/编辑：行内第一个该动词按钮（固定列镜像行的按钮绑定同一处理器，点击同样有效）
+  const btn = verb === '新增'
+    ? ([...document.querySelectorAll('.action-bar-left button')].find((b) => b.textContent?.trim() === '新增') as HTMLElement | null)
+    : ([...document.querySelectorAll('.ant-table-tbody button')].find((b) => b.textContent?.trim() === verb) as HTMLElement | null)
   if (!btn) {
     if (attempt < 12) {
       setTimeout(() => tryOpenModalForMark(m, attempt + 1), 250)
