@@ -475,7 +475,7 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import router from '@/router'
-import { Modal } from 'ant-design-vue'
+import { Modal, message } from 'ant-design-vue'
 import { renderAsync } from 'docx-preview'
 
 interface PcFile { name: string; size: number; type: string; blob?: string }
@@ -510,13 +510,15 @@ interface PcMark {
   belongModal?: string
   // 弹窗内页签归属（有值 = 仅在该页签激活时显示；页签标题文本，旧数据无此字段 = 所有页签显示）
   belongTab?: string
+  // 弹窗级锚点（创建于页签栏/标题等固定区）：不随页签过滤，弹窗所有页签内均显示
+  modalLevel?: boolean
 }
 
 const route = useRoute()
 const AUTHOR = 'YanBilian'
 
-// 附件预览独立页签（/preview-docx）：不渲染评论层，保持预览页面纯净
-const isPreviewPage = computed(() => route.path === '/preview-docx')
+// 附件预览独立页签（/preview-docx、/preview-xlsx）：不渲染评论层，保持预览页面纯净
+const isPreviewPage = computed(() => route.path === '/preview-docx' || route.path === '/preview-xlsx')
 
 // 检测 Ant Design 弹窗（Modal）打开状态：弹窗打开时隐藏页面级评论图标与说明列表，
 // 弹窗上的右键新建评论会自动归属到该弹窗（belongModal = 弹窗标题）
@@ -685,12 +687,12 @@ const currentPageMarks = computed(() => {
 // 页面级图标（不含弹窗归属）
 const pageMarks = computed(() => currentPageMarks.value.filter((m) => !m.belongModal))
 
-// 弹窗归属图标（属于当前打开的弹窗标题；按页签过滤：锚点带 belongTab 时仅在该页签激活时显示，
-// 旧数据无 belongTab = 所有页签显示；同样受筛选联动：none 全隐藏、仅未完成隐藏绿标等）
+// 弹窗归属图标（属于当前打开的弹窗标题；层级：modalLevel 固定区锚点=弹窗级所有页签显示，
+// 内容区锚点按 belongTab 仅在所属页签显示；同样受筛选联动：none 全隐藏、仅未完成隐藏绿标等）
 const modalMarks = computed(() => {
   if (listFilter.value === 'none') return []
   let arr = marks.value.filter((m) => m.belongModal && m.belongModal === activeModalTitle.value)
-  if (activeModalTab.value) arr = arr.filter((m) => !m.belongTab || m.belongTab === activeModalTab.value)
+  if (activeModalTab.value) arr = arr.filter((m) => !m.belongTab || m.modalLevel || m.belongTab === activeModalTab.value)
   if (listFilter.value === 'unresolved') arr = arr.filter((m) => !m.resolved)
   if (listFilter.value === 'resolved') arr = arr.filter((m) => m.resolved)
   return arr
@@ -698,15 +700,16 @@ const modalMarks = computed(() => {
 
 // 弹窗锚点渲染分组（修复：锚点位于滚动容器上方固定区（页签栏/标题等）时，teleport 进容器会被
 // overflow 裁剪导致图标永远不可见；固定区锚点贴弹窗本体渲染，不随内容滚动）
-// 无滚动容器 = 全部当作固定区，退回弹窗本体（行为与旧版一致）
+// 新数据优先按 modalLevel（创建时已区固定区/内容区）；旧数据无该字段的回退坐标判定。
+// 无滚动容器 = 无法区分，全部当作固定区贴弹窗本体（行为与旧版一致）
 const modalMarksOnModal = computed(() => {
   if (!modalScrollHost.value) return modalMarks.value
-  return modalMarks.value.filter((m) => m.y - scrollHostOffset.value.y < 0)
+  return modalMarks.value.filter((m) => (m.modalLevel === undefined ? m.y - scrollHostOffset.value.y < 0 : m.modalLevel))
 })
 // 滚动内容区锚点（teleport 进滚动容器，随内容滚动：如普查表内字段说明）
 const modalMarksInHost = computed(() => {
   if (!modalScrollHost.value) return []
-  return modalMarks.value.filter((m) => m.y - scrollHostOffset.value.y >= 0)
+  return modalMarks.value.filter((m) => (m.modalLevel === undefined ? !(m.y - scrollHostOffset.value.y < 0) : !m.modalLevel))
 })
 
 // 弹窗 wrap 元素（响应 modalOpen），供 teleport（落到 .ant-modal 本体上）
@@ -1220,8 +1223,10 @@ function submitCreate() {
     pagePath: route.path,
     pageTitle: pageTitleOf(route.path),
     belongModal: inModal ? activeModalTitle.value : undefined,
-    // 记录创建时所在页签：仅在该页签激活时显示（如承灾体普查表内的字段说明不显示在基础信息页签）
-    belongTab: inModal && activeModalTab.value ? activeModalTab.value : undefined,
+    // 层级归属：固定区锚点（页签栏/标题附近，有滚动容器且创建点在容器上方）= 弹窗级，不记页签，
+    // 切换页签仍显示；滚动内容区锚点 = 页签级，仅记彼时的所属页签（如普查表内字段说明）
+    modalLevel: inModal && !!host && relY < off.y,
+    belongTab: inModal && !(host && relY < off.y) && activeModalTab.value ? activeModalTab.value : undefined,
     comments: [{
       id: uid(),
       author: AUTHOR,
@@ -1396,18 +1401,23 @@ function fileApiUrl(mark: PcMark, c: PcComment, idx: number) {
   return `${API_BASE}/comment-files/${encodeURIComponent(mark.id)}/${encodeURIComponent(c.id)}/${idx}`
 }
 
-// docx 附件预览：新开独立页签。与 DocxPreviewView 共享 sessionStorage 中转键
+// docx/xlsx 附件预览：新开独立页签。与 DocxPreviewView/XlsxPreviewView 共享各自的 sessionStorage 中转键
 const DOCX_TAB_STORE_KEY = 'pc-docx-tab-preview'
-function openDocxTab(f: PcFile, src: string): boolean {
+const XLSX_TAB_STORE_KEY = 'pc-xlsx-tab-preview'
+function openFileTab(path: string, f: PcFile, src: string, relayKey: string): boolean {
   const params: Record<string, string> = { n: f.name, s: String(f.size || 0) }
   try {
     if (!src.startsWith('data:')) {
       params.u = src
     } else {
       // data URL 过长不能进 query：经 sessionStorage 中转（window.open 新页签会复制副本）
-      sessionStorage.setItem(DOCX_TAB_STORE_KEY, JSON.stringify({ name: f.name, size: f.size, src }))
+      sessionStorage.setItem(relayKey, JSON.stringify({ name: f.name, size: f.size, src }))
     }
-    window.open(router.resolve({ path: '/preview-docx', query: params }).href, '_blank')
+    const win = window.open(router.resolve({ path, query: params }).href, '_blank')
+    if (!win) {
+      message.warning('新页签被浏览器拦截，请允许本站弹出新窗口')
+      return false
+    }
     return true
   } catch {
     return false
@@ -1440,7 +1450,7 @@ function previewFile(f: PcFile, mark: PcMark, c: PcComment, idx: number) {
   const isDocx = /\.docx$/i.test(f.name) || f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   const docxSrc = api || f.blob
   if (isDocx && docxSrc) {
-    if (openDocxTab(f, docxSrc)) return
+    if (openFileTab('/preview-docx', f, docxSrc, DOCX_TAB_STORE_KEY)) return
     // sessionStorage 不可用（如容量超限）：退回旧版弹窗内预览
     filePreview.show = true
     filePreview.name = f.name
@@ -1451,7 +1461,16 @@ function previewFile(f: PcFile, mark: PcMark, c: PcComment, idx: number) {
     filePreview.docxSource = docxSrc
     return
   }
-  // Excel/PPT/.doc 老格式：内嵌 Microsoft Office Online 预览（需公网可访问的 API 直链；本地 dev 无公网 fallback 下载）
+  // Excel（.xlsx/.xls）：新开独立预览页签（浏览器本地渲染 SheetJS，不依赖外网服务，内网/离线均可用）
+  const isXlsx = /\.(xlsx|xlsm|xls)$/i.test(f.name)
+    || f.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    || f.type === 'application/vnd.ms-excel'
+  const xlsxSrc = api || f.blob
+  if (isXlsx && xlsxSrc) {
+    if (openFileTab('/preview-xlsx', f, xlsxSrc, XLSX_TAB_STORE_KEY)) return
+    // 打开页签失败（被拦截）：退回旧 office online 弹窗（生产 api 直链可用时）
+  }
+  // PPT/.doc 老格式：内嵌 Microsoft Office Online 预览（需公网可访问的 API 直链；本地 dev 无公网 fallback 下载）
   if (api) {
     const abs = new URL(api, location.origin).href
     filePreview.show = true
@@ -1611,10 +1630,11 @@ watch([modalOpen, activeModalTitle], () => {
   }
 })
 
-// 页签切换：不属于新页签的弹窗详情气泡自动关闭（锚点已隐藏，气泡不应残留）
+// 页签切换：不属于新页签的弹窗详情气泡自动关闭（锚点已隐藏，气泡不应残留）；
+// 弹窗级锚点（modalLevel，如页签栏附近的说明）不属于任何页签，切页签不关闭
 watch(activeModalTab, () => {
   const m = detail.mark
-  if (m && m.belongModal && m.belongTab && m.belongTab !== activeModalTab.value) detail.mark = null
+  if (m && m.belongModal && m.belongTab && !m.modalLevel && m.belongTab !== activeModalTab.value) detail.mark = null
 })
 
 // 切换弹窗内页签（按页签标题文本点击；未找到或已是当前页签则忽略）

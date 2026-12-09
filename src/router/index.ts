@@ -421,6 +421,13 @@ const routes = [
     component: () => import('@/views/DocxPreviewView.vue'),
     meta: { title: '附件预览' },
   },
+  // 评论附件在线预览（Excel）：独立全屏页签，不带系统框架
+  {
+    path: '/preview-xlsx',
+    name: 'XlsxPreview',
+    component: () => import('@/views/XlsxPreviewView.vue'),
+    meta: { title: '附件预览' },
+  },
 ]
 
 const router = createRouter({
