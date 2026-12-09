@@ -435,6 +435,10 @@
         </div>
         <div class="pc-file-body">
           <iframe v-if="filePreview.src" :src="filePreview.src" frameborder="0" allowfullscreen></iframe>
+          <div v-else-if="filePreview.mode === 'docx'" class="pc-docx-body">
+            <div v-show="filePreview.docxState === 'ready'" ref="docxHostRef" class="pc-docx-host"></div>
+            <div v-if="filePreview.docxState !== 'ready'" class="pc-file-tip">{{ filePreview.docxState === 'loading' ? '文档加载中…' : '文档预览失败，请点击右上角下载后查看' }}</div>
+          </div>
           <div v-else class="pc-file-tip">该格式暂不支持内嵌预览，请点击右上角下载后查看</div>
         </div>
         <div v-if="filePreview.mode === 'office'" class="pc-file-foot">在线预览由 Microsoft Office 提供；若无法加载（内网/离线），请下载后打开</div>
@@ -454,6 +458,7 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } 
 import { useRoute } from 'vue-router'
 import router from '@/router'
 import { Modal } from 'ant-design-vue'
+import { renderAsync } from 'docx-preview'
 
 interface PcFile { name: string; size: number; type: string; blob?: string }
 interface PcComment {
@@ -1277,7 +1282,8 @@ function doRemoveMark() {
 }
 
 // ---------- 附件预览：图片大图已支持；PDF 内嵌预览；Word/Excel 在线预览+下载 ----------
-const filePreview = reactive({ show: false, name: '', src: '', url: '', mode: 'office' as 'office' | 'pdf' | 'raw' })
+const filePreview = reactive({ show: false, name: '', src: '', url: '', mode: 'office' as 'office' | 'pdf' | 'docx' | 'raw', docxState: '' as '' | 'loading' | 'ready' | 'error', docxSource: '' })
+const docxHostRef = ref<HTMLElement | null>(null)
 
 // 指定附件在服务器的直链（API 模式；本地/降级模式用 data URL）
 function fileApiUrl(mark: PcMark, c: PcComment, idx: number) {
@@ -1306,7 +1312,20 @@ function previewFile(f: PcFile, mark: PcMark, c: PcComment, idx: number) {
     filePreview.mode = 'pdf'
     return
   }
-  // Word/Excel/PPT：内嵌 Microsoft Office Online 预览（需公网可访问的 API 直链；本地 dev 无公网 fallback 下载）
+  // Word（.docx）：纯前端渲染（docx-preview），不依赖外网服务，内网/离线均可用
+  const isDocx = /\.docx$/i.test(f.name) || f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  const docxSrc = api || f.blob
+  if (isDocx && docxSrc) {
+    filePreview.show = true
+    filePreview.name = f.name
+    filePreview.url = docxSrc
+    filePreview.src = ''
+    filePreview.mode = 'docx'
+    filePreview.docxState = ''
+    filePreview.docxSource = docxSrc
+    return
+  }
+  // Excel/PPT/.doc 老格式：内嵌 Microsoft Office Online 预览（需公网可访问的 API 直链；本地 dev 无公网 fallback 下载）
   if (api) {
     const abs = new URL(api, location.origin).href
     filePreview.show = true
@@ -1321,8 +1340,37 @@ function previewFile(f: PcFile, mark: PcMark, c: PcComment, idx: number) {
 }
 
 function closeFilePreview() {
+  if (filePreview.mode === 'docx') {
+    // 清理已渲染内容，下次打开重新加载
+    filePreview.docxState = ''
+    filePreview.docxSource = ''
+    if (docxHostRef.value) docxHostRef.value.innerHTML = ''
+  }
   filePreview.show = false
 }
+
+// docx 预览：弹窗打开后拉取文件并渲染到容器（docx-preview 纯前端方案）
+watch(
+  () => [filePreview.show, filePreview.mode, docxHostRef.value] as const,
+  async ([show]) => {
+    if (!show || filePreview.mode !== 'docx') return
+    if (filePreview.docxState === 'loading' || filePreview.docxState === 'ready') return
+    await nextTick()
+    const host = docxHostRef.value
+    if (!host || !filePreview.docxSource) return
+    filePreview.docxState = 'loading'
+    try {
+      const res = await fetch(filePreview.docxSource)
+      if (!res.ok) throw new Error(String(res.status))
+      const buf = await res.arrayBuffer()
+      host.innerHTML = ''
+      await renderAsync(buf, host, undefined, { className: 'pc-docx', inWrapper: true })
+      filePreview.docxState = 'ready'
+    } catch {
+      filePreview.docxState = 'error'
+    }
+  },
+)
 
 function formatTime(t: number) {
   const diff = Date.now() - t
@@ -2583,6 +2631,30 @@ watch(() => route.path, () => {
       justify-content: center;
       color: rgba(0, 0, 0, 0.45);
       font-size: 13px;
+    }
+
+    // Word 纯前端预览（docx-preview）：灰底衬托白色分页视图，等比排版与 Word 一致
+    .pc-docx-body {
+      height: 100%;
+      background: #f5f6f8;
+      overflow: hidden;
+
+      .pc-docx-host {
+        height: 100%;
+        overflow: auto;
+        padding: 16px 0;
+
+        :deep(.pc-docx-wrapper) {
+          padding: 0 !important;
+          background: transparent;
+        }
+
+        :deep(.pc-docx) {
+          background: #fff;
+          box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
+          margin-bottom: 16px;
+        }
+      }
     }
   }
 
