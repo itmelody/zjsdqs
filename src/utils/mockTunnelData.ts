@@ -95,8 +95,8 @@ const mockTunnels: TunnelItem[] = [
       cardDate: '2025-11-08',
     },
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2025-11-08', type: 'C', grade: 'C', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2025-11-01', type: 'C', grade: 'C', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2025-11-08', type: '常规检测', grade: 'C', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2025-11-01', type: '经常性检查', grade: 'C', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -255,8 +255,8 @@ const mockTunnels: TunnelItem[] = [
       },
     ],
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-05-28', type: 'A', grade: 'A', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-05-01', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-05-28', type: '常规检测', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-05-01', type: '经常性检查', grade: 'A', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -415,8 +415,8 @@ const mockTunnels: TunnelItem[] = [
       },
     ],
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-04-12', type: 'B', grade: 'B', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-04-01', type: 'B', grade: 'B', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-04-12', type: '常规检测', grade: 'B', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-04-01', type: '经常性检查', grade: 'B', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -505,7 +505,7 @@ const mockTunnels: TunnelItem[] = [
       review: '张工', check: '李工', drafting: '王工', cardDate: '2026-05-12',
     },
     detectRecords: [
-      { id: 1, name: '经常检查', checkTime: '2026-05-12', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '经常检查', checkTime: '2026-05-12', type: '经常性检查', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
     ],
   },
   {
@@ -592,7 +592,7 @@ const mockTunnels: TunnelItem[] = [
       review: '张工', check: '李工', drafting: '王工', cardDate: '2026-05-15',
     },
     detectRecords: [
-      { id: 1, name: '经常检查', checkTime: '2026-05-15', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '经常检查', checkTime: '2026-05-15', type: '经常性检查', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
     ],
   },
   {
@@ -679,7 +679,7 @@ const mockTunnels: TunnelItem[] = [
       review: '张工', check: '李工', drafting: '王工', cardDate: '2026-05-18',
     },
     detectRecords: [
-      { id: 1, name: '经常检查', checkTime: '2026-05-18', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '经常检查', checkTime: '2026-05-18', type: '经常性检查', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
     ],
   },
   {
@@ -774,8 +774,8 @@ const mockTunnels: TunnelItem[] = [
     },
     // 检测整改记录（对齐线上）
     detectRecords: [
-      { id: 1, name: '测试检测yan', checkTime: '2026-08-13', type: 'A', grade: 'A', result: '' },
-      { id: 2, name: '测试检测', checkTime: '2026-06-26', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '测试检测yan', checkTime: '2026-08-13', type: '常规检测', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '测试检测', checkTime: '2026-06-26', type: '常规检测', grade: 'A', result: '', rectType: '', report: '' },
     ],
   },
   {
@@ -929,8 +929,8 @@ const mockTunnels: TunnelItem[] = [
     ],
     // 检测整改记录（对齐线上）
     detectRecords: [
-      { id: 1, name: '测试检测', checkTime: '2026-06-26', type: 'A', grade: 'D', result: 'D级已销号' },
-      { id: 2, name: '测试检测', checkTime: '2026-06-25', type: 'A', grade: 'D', result: '' },
+      { id: 1, name: '测试检测', checkTime: '2026-06-26', type: '常规检测', grade: 'D', result: 'D级已销号', rectType: '维修整治', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '测试检测', checkTime: '2026-06-25', type: '常规检测', grade: 'D', result: '', rectType: '', report: '' },
     ],
   },
   {
@@ -1026,8 +1026,8 @@ const mockTunnels: TunnelItem[] = [
       cardDate: '2026-07-10',
     },
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-07-10', type: 'A', grade: 'A', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-07-01', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-07-10', type: '常规检测', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-07-01', type: '经常性检查', grade: 'A', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -1124,8 +1124,8 @@ const mockTunnels: TunnelItem[] = [
       cardDate: '2026-05-15',
     },
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-05-15', type: 'A', grade: 'A', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-05-01', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-05-15', type: '常规检测', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-05-01', type: '经常性检查', grade: 'A', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -1284,8 +1284,8 @@ const mockTunnels: TunnelItem[] = [
       },
     ],
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-04-20', type: 'B', grade: 'B', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-04-01', type: 'B', grade: 'B', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-04-20', type: '常规检测', grade: 'B', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-04-01', type: '经常性检查', grade: 'B', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -1382,8 +1382,8 @@ const mockTunnels: TunnelItem[] = [
       cardDate: '2026-07-05',
     },
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-07-05', type: 'A', grade: 'A', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-07-01', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-07-05', type: '常规检测', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-07-01', type: '经常性检查', grade: 'A', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -1454,8 +1454,8 @@ const mockTunnels: TunnelItem[] = [
       cardDate: '2026-06-18',
     },
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-06-18', type: 'A', grade: 'A', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-06-01', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-06-18', type: '常规检测', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-06-01', type: '经常性检查', grade: 'A', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -1526,8 +1526,8 @@ const mockTunnels: TunnelItem[] = [
       cardDate: '2026-03-10',
     },
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-03-10', type: 'A', grade: 'A', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-03-01', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-03-10', type: '常规检测', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-03-01', type: '经常性检查', grade: 'A', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -1624,8 +1624,8 @@ const mockTunnels: TunnelItem[] = [
       cardDate: '2026-07-22',
     },
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-07-22', type: 'A', grade: 'A', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-07-01', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-07-22', type: '常规检测', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-07-01', type: '经常性检查', grade: 'A', result: '', rectType: '', report: '' },
     ],
 
   },
@@ -1784,8 +1784,8 @@ const mockTunnels: TunnelItem[] = [
       },
     ],
     detectRecords: [
-      { id: 1, name: '定期检查', checkTime: '2026-06-30', type: 'A', grade: 'A', result: '' },
-      { id: 2, name: '经常检查', checkTime: '2026-06-01', type: 'A', grade: 'A', result: '' },
+      { id: 1, name: '定期检查', checkTime: '2026-06-30', type: '常规检测', grade: 'A', result: '', rectType: '', report: 'tunnel-report-1.pdf' },
+      { id: 2, name: '经常检查', checkTime: '2026-06-01', type: '经常性检查', grade: 'A', result: '', rectType: '', report: '' },
     ],
 
   },

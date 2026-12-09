@@ -126,124 +126,8 @@
       </div>
     </a-modal>
 
-    <!-- 隧道检测评价表单（阶段2） -->
-    <a-modal
-      v-model:open="editModalVisible"
-      :title="formMode === 'view' ? '查看隧道检测评价' : '编辑隧道检测评价'"
-      :footer="null"
-      width="1000px"
-      class="add-modal edit-modal"
-      @cancel="editModalVisible = false"
-    >
-      <div class="edit-form" v-if="editItem">
-        <a-divider orientation="left" plain>基础信息</a-divider>
-        <div class="form-grid">
-          <div class="form-field">
-            <label>检测名称：</label>
-            <a-input v-model:value="editItem.name" placeholder="请输入检测名称" :disabled="isView" />
-          </div>
-          <div class="form-field">
-            <label>隧道名称：</label>
-            <a-input v-model:value="editItem.tunnelName" disabled />
-          </div>
-          <div class="form-field">
-            <label>检测时间：</label>
-            <a-date-picker v-model:value="editItem.detectDate" placeholder="请选择检测时间" style="width: 100%" value-format="YYYY-MM-DD" :disabled="isView" />
-          </div>
-          <div class="form-field">
-            <label>检测单位：</label>
-            <a-input v-model:value="editItem.detectUnit" disabled />
-          </div>
-          <div class="form-field">
-            <label>负责人：</label>
-            <a-input v-model:value="editItem.leader" disabled />
-          </div>
-          <div class="form-field">
-            <label>检测类型：</label>
-            <a-select v-model:value="editItem.detectType" disabled>
-              <a-select-option v-for="t in detectTypes" :key="t" :value="t">{{ t }}</a-select-option>
-            </a-select>
-          </div>
-          <div class="form-field">
-            <label>检测报告：</label>
-            <div class="report-area">
-              <a-tag v-if="editItem.report" color="blue">{{ editItem.report }}</a-tag>
-              <a-upload v-else-if="!isView" :file-list="[]" :before-upload="beforeEditUpload" accept=".pdf,.doc,.docx,.jpg,.png">
-                <a-button size="small"><UploadOutlined /> 文件上传</a-button>
-              </a-upload>
-              <span v-else>—</span>
-            </div>
-          </div>
-        </div>
-
-        <a-divider orientation="left" plain>评价指标</a-divider>
-        <div class="form-grid">
-          <div class="form-field">
-            <label>综合评价等级：</label>
-            <a-select v-model:value="editItem.evalLevel" placeholder="请选择" allow-clear :disabled="isView">
-              <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-            </a-select>
-          </div>
-        </div>
-        <!-- 土建结构 -->
-        <div class="indicator-group">
-          <div class="group-title">土建结构</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>土建结构评分JGCI：</label>
-              <a-input v-model:value="editItem.jgci" placeholder="请输入土建结构评分 JGCI" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>JGCI评级：</label>
-              <a-select v-model:value="editItem.jgciLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.jgciConclusion" placeholder="请输入土建结构结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 机电设施 -->
-        <div class="indicator-group">
-          <div class="group-title">机电设施</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>机电设施评分JDCI：</label>
-              <a-input v-model:value="editItem.jdci" placeholder="请输入机电设施评分 JDCI" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>JDCI评级：</label>
-              <a-select v-model:value="editItem.jdciLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in gradesE" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.jdciConclusion" placeholder="请输入机电设施结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 附属设施 -->
-        <div class="indicator-group">
-          <div class="group-title">附属设施</div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.attachConclusion" placeholder="请输入附属设施结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-
-        <div class="modal-actions" v-if="!isView">
-          <a-button type="primary" @click="handleEditSubmit">提 交</a-button>
-          <a-button @click="handleEditReset">重 置</a-button>
-          <a-button @click="editModalVisible = false">关 闭</a-button>
-        </div>
-        <div class="modal-actions" v-else>
-          <a-button type="primary" @click="editModalVisible = false">关 闭</a-button>
-        </div>
-      </div>
-    </a-modal>
+    <!-- 隧道检测评价表单（阶段2：编辑指标 / 查看）——共享组件，与隧道信息-检测整改记录共用 -->
+    <TunnelEvalFormModal v-model:open="editModalVisible" :mode="formMode" :item="editItem" @submit="handleEditSubmit" />
 
     <!-- 选择隧道弹窗 -->
     <a-modal v-model:open="tunnelSelectVisible" title="选择隧道" :footer="null" width="1000px" class="add-modal select-modal" @cancel="tunnelSelectVisible = false">
@@ -327,6 +211,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import TunnelEvalFormModal from '@/components/inspection/TunnelEvalFormModal.vue'
 import { message as msg, Modal } from 'ant-design-vue'
 import {
   PlusOutlined, ExportOutlined, UploadOutlined, ReloadOutlined,
@@ -348,7 +233,6 @@ const regionOptions = computed(() => {
   return [...set]
 })
 const detectTypes = detectTypeOptions
-const gradesE = ['A', 'B', 'C', 'D', 'E']
 const leaderOptions = ['王雨晴', '张琦峰', '李明', '汤健', '邹延祥', '江根明', '陈国华', '鄢晓峰']
 
 // 列表数据用 ref 包装引用（mock 数组非响应式，CRUD 后替换引用触发 computed 重算）
@@ -458,7 +342,6 @@ const handleSaveAndEdit = () => {
 const editModalVisible = ref(false)
 const formMode = ref<'edit' | 'view'>('edit')
 const editItem = ref<TunnelInspectionEvalItem | null>(null)
-const isView = computed(() => formMode.value === 'view')
 
 const openEditMode = (record: TunnelInspectionEvalItem, mode: 'edit' | 'view') => {
   editItem.value = JSON.parse(JSON.stringify(record))
@@ -467,13 +350,9 @@ const openEditMode = (record: TunnelInspectionEvalItem, mode: 'edit' | 'view') =
 }
 const handleView = (record: TunnelInspectionEvalItem) => openEditMode(record, 'view')
 const handleEdit = (record: TunnelInspectionEvalItem) => openEditMode(record, 'edit')
-const beforeEditUpload = (file: File) => {
-  if (editItem.value) editItem.value.report = file.name
-  return false
-}
-const handleEditSubmit = () => {
-  if (!editItem.value) return
-  updateTunnelInspectionEval(editItem.value.key, editItem.value)
+// 提交由共享组件 TunnelEvalFormModal emit('submit') 触发
+const handleEditSubmit = (item: TunnelInspectionEvalItem) => {
+  updateTunnelInspectionEval(item.key, item)
   // 同步联动：等级变为/不再是 D 级时自动归集/移除隐患整改记录
   const before = tunnelRiskRectifyList.length
   syncTunnelRiskRectify()
@@ -481,12 +360,6 @@ const handleEditSubmit = () => {
   refreshTable()
   msg.success('提交成功')
   editModalVisible.value = false
-}
-const handleEditReset = () => {
-  if (!editItem.value) return
-  const origin = tunnelInspectionEvalList.find((i) => i.key === editItem.value!.key)
-  if (origin) editItem.value = JSON.parse(JSON.stringify(origin))
-  msg.info('已重置')
 }
 const handleDelete = (record: TunnelInspectionEvalItem) => {
   Modal.confirm({

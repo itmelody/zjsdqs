@@ -1143,10 +1143,14 @@
               >
                 <template #bodyCell="{ column, record }">
                   <template v-if="column.key === 'evalGrade'">
-                    <span :class="['grade-badge', `grade-${record.evalGrade}`]">{{ record.evalGrade }}</span>
+                    <a-tag :color="record.evalGrade === 'D' ? 'red' : 'green'">{{ record.evalGrade }}</a-tag>
+                  </template>
+                  <template v-else-if="column.key === 'report'">
+                    <a-tag v-if="record.report" color="blue" class="report-preview-tag" @click="openReportPdf(record.report)">{{ record.report }}</a-tag>
+                    <span v-else>—</span>
                   </template>
                   <template v-else-if="column.key === 'action'">
-                    <a-button type="link" size="small">定期检测报告</a-button>
+                    <a-button type="link" size="small" @click="openInspectDetail(record)">查 看</a-button>
                   </template>
                 </template>
               </a-table>
@@ -1167,6 +1171,38 @@
         </div>
       </div>
     </a-modal>
+
+    <!-- 检测整改记录-检测详情弹窗（未匹配到检测管理评价记录时降级展示） -->
+    <a-modal
+      v-model:open="inspectDetailVisible"
+      title="检测详情"
+      width="640px"
+      :footer="null"
+      class="inspect-detail-modal"
+    >
+      <div v-if="inspectDetailRecord" class="inspect-detail-body">
+        <div class="inspect-detail-section">基本信息</div>
+        <div class="inspect-detail-grid">
+          <div class="inspect-detail-item"><span>检测名称</span><b>{{ inspectDetailRecord.name || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>检测时间</span><b>{{ inspectDetailRecord.checkTime || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>检测类型</span><b>{{ inspectDetailRecord.type || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>整改类型</span><b>{{ inspectDetailRecord.rectType || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>评价等级</span><b>{{ inspectDetailRecord.evalGrade || '—' }}</b></div>
+          <div class="inspect-detail-item"><span>整改销号结果</span><b>{{ inspectDetailRecord.result || '未销号' }}</b></div>
+          <div class="inspect-detail-item"><span>检测报告</span><b>
+            <a-tag v-if="inspectDetailRecord.report" color="blue" class="report-preview-tag" @click="openReportPdf(inspectDetailRecord.report)">{{ inspectDetailRecord.report }}</a-tag>
+            <template v-else>—</template>
+          </b></div>
+        </div>
+      </div>
+    </a-modal>
+
+    <!-- 检测整改记录-检测评价详情弹窗（与检测管理共用同一弹窗组件，查看态） -->
+    <RoadEvalFormModal
+      v-model:open="inspectEvalVisible"
+      mode="view"
+      :item="inspectEvalItem"
+    />
 
     <!-- 道路地图弹窗 -->
     <a-modal
@@ -1231,6 +1267,9 @@ import {
   EnvironmentOutlined,
 } from '@ant-design/icons-vue'
 import type { RoadItem, RoadSearchParams } from '@/types/road'
+import { roadInspectionEvalList } from '@/utils/mockInspectionData'
+import type { RoadInspectionEvalItem } from '@/utils/mockInspectionData'
+import RoadEvalFormModal from '@/components/inspection/RoadEvalFormModal.vue'
 import {
   getRoadList,
   roadLevelOptions,
@@ -2201,15 +2240,58 @@ async function handleSubmit() {
   }
 }
 
-// 检测整改记录表格列定义
+// 检测整改记录表格列定义（对齐桥梁版：新增整改类型、检测报告列）
 const roadInspectColumns: any[] = [
   { title: '检测名称', dataIndex: 'name', key: 'name', width: 150 },
-  { title: '检测时间', dataIndex: 'checkTime', key: 'checkTime', width: 120 },
-  { title: '检测类型', dataIndex: 'type', key: 'type', width: 120 },
-  { title: '评价等级', dataIndex: 'evalGrade', key: 'evalGrade', width: 100 },
-  { title: '整改销号结果', dataIndex: 'result', key: 'result', width: 150 },
-  { title: '操作', key: 'action', width: 120, fixed: 'right' as const },
+  { title: '检测时间', dataIndex: 'checkTime', key: 'checkTime', width: 110 },
+  { title: '检测类型', dataIndex: 'type', key: 'type', width: 100 },
+  { title: '整改类型', dataIndex: 'rectType', key: 'rectType', width: 100 },
+  { title: '评价等级', dataIndex: 'evalGrade', key: 'evalGrade', width: 90 },
+  { title: '检测报告', dataIndex: 'report', key: 'report', width: 160 },
+  { title: '整改销号结果', dataIndex: 'result', key: 'result', width: 120 },
+  { title: '操作', key: 'action', width: 80, fixed: 'right' as const },
 ]
+
+// ==================== 检测整改记录（查看模式）：检测详情 ====================
+// 匹配到检测管理评价记录时，直接弹出与检测管理同款的查看弹窗（共享组件）；无匹配时降级本地基本信息弹窗
+const inspectDetailVisible = ref(false)
+const inspectDetailRecord = ref<any>(null)
+const inspectEvalVisible = ref(false)
+const inspectEvalItem = ref<RoadInspectionEvalItem | null>(null)
+// 按道路名称+检测记录匹配检测管理评价：优先检测报告同文件，其次检测时间最近
+function matchInspectEval(record: any) {
+  const roadName = currentViewRecord.value?.name?.trim()
+  if (!roadName) return undefined
+  const cands = roadInspectionEvalList.filter(
+    (i) => i.roadName === roadName || i.name?.includes(roadName) || i.roadName.includes(roadName)
+  )
+  if (!cands.length) return undefined
+  if (record.report) {
+    const byReport = cands.find((i) => i.report === record.report)
+    if (byReport) return byReport
+  }
+  const target = Date.parse(record.checkTime || '')
+  return [...cands].sort(
+    (a, b) => Math.abs(Date.parse(a.detectDate || '') - target) - Math.abs(Date.parse(b.detectDate || '') - target)
+  )[0]
+}
+function openInspectDetail(record: any) {
+  const evalRecord = matchInspectEval(record)
+  if (evalRecord) {
+    // 检测管理同款查看弹窗（当前页面直接打开，不跳转）
+    inspectEvalItem.value = evalRecord
+    inspectEvalVisible.value = true
+    return
+  }
+  inspectDetailRecord.value = record
+  inspectDetailVisible.value = true
+}
+
+// 检测报告预览：新页签打开报表文件
+function openReportPdf(file?: string) {
+  if (!file) return
+  window.open(`${import.meta.env.BASE_URL}reports/${encodeURIComponent(file)}`, '_blank')
+}
 
 // 取消
 function handleCancel() {
@@ -2944,6 +3026,53 @@ onMounted(() => {
   .ant-btn-primary {
     background: #2A64FF;
     border-color: #2A64FF;
+  }
+}
+
+// 检测报告标签（可点击预览）
+.report-preview-tag {
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+// 检测详情弹窗（检测整改记录-查看降级弹窗）
+.inspect-detail-body {
+  .inspect-detail-section {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+    line-height: 16px;
+    padding-left: 10px;
+    border-left: 3px solid #2a64ff;
+    margin: 4px 0 12px;
+
+    &:not(:first-child) {
+      margin-top: 20px;
+    }
+  }
+
+  .inspect-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 24px;
+
+    .inspect-detail-item {
+      font-size: 13px;
+      line-height: 22px;
+
+      span {
+        color: rgba(0, 0, 0, 0.45);
+        margin-right: 8px;
+      }
+
+      b {
+        font-weight: 500;
+        color: rgba(0, 0, 0, 0.85);
+      }
+    }
   }
 }
 </style>

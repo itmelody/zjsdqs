@@ -1175,8 +1175,16 @@
                         <div class="card-cell-label">{{ record.label }}<span v-if="record.required" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value'">
+                        <a-select
+                          v-if="record['isSelect']"
+                          v-model:value="subCardEditForms[sk.key][record.field]"
+                          :options="record['options']"
+                          placeholder="请选择"
+                          :disabled="record.disabled"
+                          style="width: 100%"
+                        />
                         <component
-                          v-if="record.field"
+                          v-else-if="record.field"
                           :is="record.component || 'a-input'"
                           v-bind="record.props || {}"
                           v-model:value="subCardEditForms[sk.key][record.field]"
@@ -1192,8 +1200,16 @@
                         <div class="card-cell-label">{{ record.label2 }}<span v-if="record.required2" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value2'">
+                        <a-select
+                          v-if="record['isSelect2']"
+                          v-model:value="subCardEditForms[sk.key][record.field2]"
+                          :options="record['options2']"
+                          placeholder="请选择"
+                          :disabled="record.disabled2"
+                          style="width: 100%"
+                        />
                         <component
-                          v-if="record.field2"
+                          v-else-if="record.field2"
                           :is="record.component2 || 'a-input'"
                           v-bind="record.props2 || {}"
                           v-model:value="subCardEditForms[sk.key][record.field2]"
@@ -1209,8 +1225,16 @@
                         <div class="card-cell-label">{{ record.label3 }}<span v-if="record.required3" class="card-required-mark">*</span></div>
                       </template>
                       <template v-else-if="column.key === 'value3'">
+                        <a-select
+                          v-if="record['isSelect3']"
+                          v-model:value="subCardEditForms[sk.key][record.field3]"
+                          :options="record['options3']"
+                          placeholder="请选择"
+                          :disabled="record.disabled3"
+                          style="width: 100%"
+                        />
                         <component
-                          v-if="record.field3"
+                          v-else-if="record.field3"
                           :is="record.component3 || 'a-input'"
                           v-bind="record.props3 || {}"
                           v-model:value="subCardEditForms[sk.key][record.field3]"
@@ -3224,11 +3248,11 @@ const bridgeCardEditFields: Array<{ label: string; field: string; component?: an
   { label: '主跨桥下净空', field: 'mainSpanClearance', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '桥下限高', field: 'bridgeClearHeight', suffix: 'm', props: { addonAfter: 'm' } },
   { label: '拱桥矢跨比', field: 'archRiseSpanRatio' },
-  { label: '支座型式', field: 'bearingType' },
+  { label: '支座型式', field: 'bearingType', type: 'select', options: 'bearingType' },
   { label: '支座数量', field: 'bearingCount' },
   { label: '桥面结构', field: 'deckStructure' },
   { label: '桥面铺装厚度', field: 'deckPavementThickness', suffix: 'cm', props: { addonAfter: 'cm' } },
-  { label: '伸缩缝型式', field: 'expansionJointType' },
+  { label: '伸缩缝型式', field: 'expansionJointType', type: 'select', options: 'expansionJointType' },
   { label: '伸缩缝数量', field: 'expansionJointCount' },
   { label: '主桥纵坡', field: 'mainBridgeLongitudinalSlope', suffix: '%', props: { addonAfter: '%' } },
   { label: '主桥横坡', field: 'mainBridgeTransverseSlope', suffix: '%', props: { addonAfter: '%' } },
@@ -3308,9 +3332,11 @@ function bridgeCardEditGridData(start: number, end: number) {
         row[`label${suffix}`] = f.label
         row[`field${suffix}`] = f.field
         if (f.type === 'select') {
-          // 下拉字段（道路等级/抗震烈度等，与普查表选项同源）：模板层按 isSelect 渲染 a-select
+          // 下拉字段（道路等级/抗震烈度/支座型式/伸缩缝型式等，与普查表选项同源）：模板层按 isSelect 渲染 a-select
           const opts = f.options === 'roadGradeLevel' ? roadGradeLevelOptions
             : f.options === 'seismicIntensity' ? seismicIntensityOptions
+            : f.options === 'bearingType' ? bearingTypeOptions
+            : f.options === 'expansionJointType' ? expansionJointTypeOptions
             : crossCategoryOptions
           row[`props${suffix}`] = {}
           row[`options${suffix}`] = opts.map((o) => ({ label: o, value: o }))
@@ -3685,8 +3711,8 @@ const subCardTopFields = [
   { label: '桥梁位置', field: 'cardLocation', disabled: true, required: true },
 ]
 
-// 子桥编辑字段配置（对齐线上子桥3示例：每行3字段；顶部5字段已移出）
-const subCardEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; span?: number; props?: Record<string, any>; suffix?: string; required?: boolean }> = [
+// 子桥编辑字段配置（对齐线上子桥3示例：每行3字段；顶部5字段已移出；支座型式/伸缩缝型式为下拉，与普查表选项同源）
+const subCardEditFields: Array<{ label: string; field: string; component?: any; disabled?: boolean; span?: number; props?: Record<string, any>; suffix?: string; required?: boolean; type?: string; options?: string }> = [
   // 一般资料（25字段，从管养单位开始）
   { label: '管养单位', field: 'manageUnit' },
   { label: '养护单位', field: 'maintainUnit' },
@@ -3722,11 +3748,11 @@ const subCardEditFields: Array<{ label: string; field: string; component?: any; 
   { label: '主跨桥下净空', field: 'mainSpanClearance' },
   { label: '桥下限高', field: 'bridgeClearHeight' },
   { label: '拱桥矢跨比', field: 'archRiseSpanRatio' },
-  { label: '支座型式', field: 'bearingType' },
+  { label: '支座型式', field: 'bearingType', type: 'select', options: 'bearingType' },
   { label: '支座数量', field: 'bearingCount' },
   { label: '桥面结构', field: 'deckStructure' },
   { label: '桥面铺装厚度', field: 'deckPavementThickness', suffix: 'cm', props: { addonAfter: 'cm' } },
-  { label: '伸缩缝型式', field: 'expansionJointType' },
+  { label: '伸缩缝型式', field: 'expansionJointType', type: 'select', options: 'expansionJointType' },
   { label: '伸缩缝数量', field: 'expansionJointCount' },
   { label: '主桥纵坡', field: 'mainBridgeLongitudinalSlope' },
   { label: '主桥横坡', field: 'mainBridgeTransverseSlope' },
@@ -3881,9 +3907,19 @@ function subCardEditGridData(_key: string, start: number, end: number) {
       if (f) {
         row[`label${suffix}`] = f.label
         row[`field${suffix}`] = f.field
-        row[`component${suffix}`] = f.component || AInput
+        // 下拉字段（支座型式/伸缩缝型式，与普查表选项同源）：模板层按 isSelect 渲染 a-select
+        if ((f as any).type === 'select') {
+          const opts = (f as any).options === 'bearingType' ? bearingTypeOptions
+            : (f as any).options === 'expansionJointType' ? expansionJointTypeOptions
+            : []
+          row[`props${suffix}`] = {}
+          row[`options${suffix}`] = opts.map((o) => ({ label: o, value: o }))
+          row[`isSelect${suffix}`] = true
+        } else {
+          row[`component${suffix}`] = f.component || AInput
+          row[`props${suffix}`] = f.props || {}
+        }
         row[`disabled${suffix}`] = !!f.disabled
-        row[`props${suffix}`] = f.props || {}
         row[`suffix${suffix}`] = f.suffix || ''
         row[`required${suffix}`] = !!(f as any).required
       }

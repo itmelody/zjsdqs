@@ -137,204 +137,8 @@
       </div>
     </a-modal>
 
-    <!-- 道路检测评价表单（阶段2：编辑指标 / 查看） -->
-    <a-modal
-      v-model:open="editModalVisible"
-      :title="formMode === 'view' ? '查看道路检测评价' : '编辑道路检测评价'"
-      :footer="null"
-      width="1000px"
-      class="add-modal edit-modal"
-      @cancel="editModalVisible = false"
-    >
-      <div class="edit-form" v-if="editItem">
-        <a-divider orientation="left" plain>基础信息</a-divider>
-        <div class="form-grid">
-          <div class="form-field">
-            <label>检测名称：</label>
-            <a-input v-model:value="editItem.name" placeholder="请输入检测名称" :disabled="isView" />
-          </div>
-          <div class="form-field">
-            <label>道路名称：</label>
-            <a-input v-model:value="editItem.roadName" disabled />
-          </div>
-          <div class="form-field">
-            <label>检测时间：</label>
-            <a-date-picker v-model:value="editItem.detectDate" placeholder="请选择检测时间" style="width: 100%" value-format="YYYY-MM-DD" :disabled="isView" />
-          </div>
-          <div class="form-field">
-            <label>检测单位：</label>
-            <a-input v-model:value="editItem.detectUnit" disabled />
-          </div>
-          <div class="form-field">
-            <label>负责人：</label>
-            <a-input v-model:value="editItem.leader" disabled />
-          </div>
-          <div class="form-field">
-            <label>检测类型：</label>
-            <a-select v-model:value="editItem.detectType" disabled>
-              <a-select-option v-for="t in detectTypes" :key="t" :value="t">{{ t }}</a-select-option>
-            </a-select>
-          </div>
-          <div class="form-field">
-            <label>检测报告：</label>
-            <div class="report-area">
-              <a-tag v-if="editItem.report" color="blue">{{ editItem.report }}</a-tag>
-              <a-upload v-else-if="!isView" :file-list="editFiles" :before-upload="beforeEditUpload" @remove="() => (editItem!.report = '')" accept=".pdf,.doc,.docx,.jpg,.png">
-                <a-button size="small"><UploadOutlined /> 文件上传</a-button>
-              </a-upload>
-              <span v-else>—</span>
-            </div>
-          </div>
-        </div>
-
-        <a-divider orientation="left" plain>评价指标</a-divider>
-        <div class="form-grid">
-          <div class="form-field">
-            <label>综合评价等级：</label>
-            <a-select v-model:value="editItem.evalLevel" placeholder="请选择" allow-clear :disabled="isView">
-              <a-select-option v-for="g in grades" :key="g" :value="g">{{ g }}</a-select-option>
-            </a-select>
-          </div>
-          <div class="form-field">
-            <label>道路PQI：</label>
-            <a-input v-model:value="editItem.pqi" placeholder="请输入道路PQI" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 路面状况 PCI -->
-        <div class="indicator-group">
-          <div class="group-title">路面状况</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>路面状况指数PCI：</label>
-              <a-input v-model:value="editItem.pci" placeholder="路面状况指数 PCI" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>PCI评级：</label>
-              <a-select v-model:value="editItem.pciLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in grades" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.pciConclusion" placeholder="请输入综合破损程度结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 行驶质量 IRI/RQI -->
-        <div class="indicator-group">
-          <div class="group-title">行驶质量</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>国际平整度指数IRI：</label>
-              <a-input v-model:value="editItem.iri" placeholder="国际平整度指数IRI" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>路面行驶质量指数RQI：</label>
-              <a-input v-model:value="editItem.rqi" placeholder="路面行驶质量指数RQI" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>RQI评级：</label>
-              <a-select v-model:value="editItem.rqiLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in grades" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.rqiConclusion" placeholder="请输入综合平整度结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 结构强度 -->
-        <div class="indicator-group">
-          <div class="group-title">结构强度</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>结构强度弯沉值：</label>
-              <a-input v-model:value="editItem.deflection" placeholder="请输入结构强度弯沉值" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>结构强度等级：</label>
-              <a-select v-model:value="editItem.strengthLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="s in strengthLevels" :key="s" :value="s">{{ s }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.strengthConclusion" placeholder="请输入结构强度结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 抗滑能力 -->
-        <div class="indicator-group">
-          <div class="group-title">抗滑能力</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>抗滑能力：</label>
-              <a-input v-model:value="editItem.skid" placeholder="抗滑能力" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>抗滑能力等级：</label>
-              <a-select v-model:value="editItem.skidLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in grades" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.skidConclusion" placeholder="请输入抗滑能力结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 车辙深度 -->
-        <div class="indicator-group">
-          <div class="group-title">车辙深度</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>车辙深度RDI：</label>
-              <a-input v-model:value="editItem.rdi" placeholder="车辙深度RDI" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>RDI等级：</label>
-              <a-select v-model:value="editItem.rdiLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in grades" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.rdiConclusion" placeholder="请输入车辙深度结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-        <!-- 人行道状况 -->
-        <div class="indicator-group">
-          <div class="group-title">人行道状况</div>
-          <div class="form-grid three">
-            <div class="form-field">
-              <label>人行道状况FCI：</label>
-              <a-input v-model:value="editItem.fci" placeholder="人行道状况FCI" :disabled="isView" />
-            </div>
-            <div class="form-field">
-              <label>FCI评级：</label>
-              <a-select v-model:value="editItem.fciLevel" placeholder="请选择" allow-clear :disabled="isView">
-                <a-select-option v-for="g in grades" :key="g" :value="g">{{ g }}</a-select-option>
-              </a-select>
-            </div>
-          </div>
-          <div class="form-field full">
-            <label>结论：</label>
-            <a-textarea v-model:value="editItem.fciConclusion" placeholder="请输入行道状况结论" :rows="2" :disabled="isView" />
-          </div>
-        </div>
-
-        <div class="modal-actions" v-if="!isView">
-          <a-button type="primary" @click="handleEditSubmit">提 交</a-button>
-          <a-button @click="handleEditReset">重 置</a-button>
-          <a-button @click="editModalVisible = false">关 闭</a-button>
-        </div>
-        <div class="modal-actions" v-else>
-          <a-button type="primary" @click="editModalVisible = false">关 闭</a-button>
-        </div>
-      </div>
-    </a-modal>
+    <!-- 道路检测评价表单（阶段2：编辑指标 / 查看）——共享组件，与道路信息-检测整改记录共用 -->
+    <RoadEvalFormModal v-model:open="editModalVisible" :mode="formMode" :item="editItem" @submit="handleEditSubmit" />
 
     <!-- 选择道路弹窗 -->
     <a-modal v-model:open="roadSelectVisible" title="选择道路" :footer="null" width="1000px" class="add-modal select-modal" @cancel="roadSelectVisible = false">
@@ -424,6 +228,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, h } from 'vue'
+import RoadEvalFormModal from '@/components/inspection/RoadEvalFormModal.vue'
 import { message as msg, Modal } from 'ant-design-vue'
 import {
   PlusOutlined, ExportOutlined, UploadOutlined, ReloadOutlined,
@@ -448,8 +253,6 @@ const regionOptions = computed(() => {
   return [...set]
 })
 const detectTypes = detectTypeOptions
-const grades = ['A', 'B', 'C', 'D']
-const strengthLevels = ['足够', '临界', '不足']
 const roadLevels = ['快速路', '主干路', '次干路', '支路']
 const leaderOptions = ['王雨晴', '张琦峰', '李明', '汤健', '邹延祥', '江根明', '陈国华', '鄢晓峰']
 
@@ -582,24 +385,17 @@ const handleSaveAndEdit = () => {
 const editModalVisible = ref(false)
 const formMode = ref<'edit' | 'view'>('edit')
 const editItem = ref<RoadInspectionEvalItem | null>(null)
-const editFiles = ref<UploadFile[]>([])
-const isView = computed(() => formMode.value === 'view')
 
 const openEditMode = (record: RoadInspectionEvalItem, mode: 'edit' | 'view') => {
   editItem.value = JSON.parse(JSON.stringify(record))
   formMode.value = mode
-  editFiles.value = []
   editModalVisible.value = true
 }
 const handleView = (record: RoadInspectionEvalItem) => openEditMode(record, 'view')
 const handleEdit = (record: RoadInspectionEvalItem) => openEditMode(record, 'edit')
-const beforeEditUpload = (file: File) => {
-  if (editItem.value) editItem.value.report = file.name
-  return false
-}
-const handleEditSubmit = () => {
-  if (!editItem.value) return
-  updateRoadInspectionEval(editItem.value.key, editItem.value)
+// 提交由共享组件 RoadEvalFormModal emit('submit') 触发
+const handleEditSubmit = (item: RoadInspectionEvalItem) => {
+  updateRoadInspectionEval(item.key, item)
   // 同步联动：等级变为/不再是 D 级时自动归集/移除隐患整改记录
   const before = roadRiskRectifyList.length
   syncRoadRiskRectify()
@@ -607,12 +403,6 @@ const handleEditSubmit = () => {
   refreshTable()
   msg.success('提交成功')
   editModalVisible.value = false
-}
-const handleEditReset = () => {
-  if (!editItem.value) return
-  const origin = roadInspectionEvalList.find((i) => i.key === editItem.value!.key)
-  if (origin) editItem.value = JSON.parse(JSON.stringify(origin))
-  msg.info('已重置')
 }
 const handleDelete = (record: RoadInspectionEvalItem) => {
   Modal.confirm({

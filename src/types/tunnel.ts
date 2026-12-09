@@ -162,6 +162,10 @@ export interface TunnelDetectRecord {
   type: string
   grade: string
   result: string
+  /** 整改类型（维修整治/拆除或完全封控） */
+  rectType?: string
+  /** 检测报告文件名（点击新页签预览） */
+  report?: string
 }
 
 // 搜索参数接口
