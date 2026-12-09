@@ -6,6 +6,23 @@ import { fileURLToPath } from 'url';
 export default defineConfig({
     base: '/stdqs/',
     plugins: [vue()],
+    server: {
+        port: 5173,
+        strictPort: true, // 端口被占用时直接报错,不自动切换
+        proxy: {
+            // 多人共享评论服务（server-comment，本地 5280；生产由 nginx 转发）
+            // 应用 base 为 /stdqs/，浏览器实际请求 /stdqs/api/...，需 rewrite 去掉前缀
+            '/stdqs/api': {
+                target: 'http://localhost:5280',
+                changeOrigin: true,
+                rewrite: function (p) { return p.replace(/^\/stdqs/, ''); },
+            },
+            '/api': {
+                target: 'http://localhost:5280',
+                changeOrigin: true,
+            },
+        },
+    },
     resolve: {
         alias: {
             '@': resolve(fileURLToPath(new URL('.', import.meta.url)), 'src'),
