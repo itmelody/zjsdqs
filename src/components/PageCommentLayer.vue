@@ -1217,6 +1217,8 @@ function saveEdit(c: PcComment) {
   c.images = [...editing.images]
   c.files = editing.files.map((f) => ({ ...f }))
   c.edited = true
+  // 编辑保存后时间戳更新为最近编辑时间（“已编辑”旁边展示的就是该时间）
+  c.time = Date.now()
   cancelEdit()
   saveMarks()
   persistMark(detail.mark, 'update')
