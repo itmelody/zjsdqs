@@ -1,5 +1,5 @@
 <template>
-  <div class="page-comment-layer">
+  <div v-if="!isPreviewPage" class="page-comment-layer">
     <!-- 页面锚点：备忘录图标（文档坐标；弹窗打开时隐藏） -->
     <div
       v-show="!modalOpen"
@@ -514,6 +514,9 @@ interface PcMark {
 
 const route = useRoute()
 const AUTHOR = 'YanBilian'
+
+// 附件预览独立页签（/preview-docx）：不渲染评论层，保持预览页面纯净
+const isPreviewPage = computed(() => route.path === '/preview-docx')
 
 // 检测 Ant Design 弹窗（Modal）打开状态：弹窗打开时隐藏页面级评论图标与说明列表，
 // 弹窗上的右键新建评论会自动归属到该弹窗（belongModal = 弹窗标题）
@@ -1393,6 +1396,24 @@ function fileApiUrl(mark: PcMark, c: PcComment, idx: number) {
   return `${API_BASE}/comment-files/${encodeURIComponent(mark.id)}/${encodeURIComponent(c.id)}/${idx}`
 }
 
+// docx 附件预览：新开独立页签。与 DocxPreviewView 共享 sessionStorage 中转键
+const DOCX_TAB_STORE_KEY = 'pc-docx-tab-preview'
+function openDocxTab(f: PcFile, src: string): boolean {
+  const params: Record<string, string> = { n: f.name, s: String(f.size || 0) }
+  try {
+    if (!src.startsWith('data:')) {
+      params.u = src
+    } else {
+      // data URL 过长不能进 query：经 sessionStorage 中转（window.open 新页签会复制副本）
+      sessionStorage.setItem(DOCX_TAB_STORE_KEY, JSON.stringify({ name: f.name, size: f.size, src }))
+    }
+    window.open(router.resolve({ path: '/preview-docx', query: params }).href, '_blank')
+    return true
+  } catch {
+    return false
+  }
+}
+
 function previewFile(f: PcFile, mark: PcMark, c: PcComment, idx: number) {
   // 旧版功能上传的 blob: 引用已随会话失效
   if (f.blob && f.blob.startsWith('blob:')) {
@@ -1415,10 +1436,12 @@ function previewFile(f: PcFile, mark: PcMark, c: PcComment, idx: number) {
     filePreview.mode = 'pdf'
     return
   }
-  // Word（.docx）：纯前端渲染（docx-preview），不依赖外网服务，内网/离线均可用
+  // Word（.docx）：新开独立预览页签（浏览器本地渲染 docx-preview，不依赖外网服务，内网/离线均可用）
   const isDocx = /\.docx$/i.test(f.name) || f.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   const docxSrc = api || f.blob
   if (isDocx && docxSrc) {
+    if (openDocxTab(f, docxSrc)) return
+    // sessionStorage 不可用（如容量超限）：退回旧版弹窗内预览
     filePreview.show = true
     filePreview.name = f.name
     filePreview.url = docxSrc
@@ -1667,6 +1690,7 @@ function onGlobalMouseDown(e: MouseEvent) {
 }
 
 onMounted(() => {
+  if (isPreviewPage.value) return // 预览页签不初始化评论层（无定时器/监听开销）
   loadMarks()
   loadAllMarks()
   // 多人共享模式：尝试联通评论服务（成功则迁移旧数据 + SSE 实时同步；失败降级 localStorage 单机模式）

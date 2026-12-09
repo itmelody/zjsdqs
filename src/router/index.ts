@@ -414,6 +414,13 @@ const routes = [
     component: () => import('@/views/AssessmentDetail.vue'),
     meta: { title: '安全评估详情' },
   },
+  // 评论附件在线预览（Word）：独立全屏页签，不带系统框架
+  {
+    path: '/preview-docx',
+    name: 'DocxPreview',
+    component: () => import('@/views/DocxPreviewView.vue'),
+    meta: { title: '附件预览' },
+  },
 ]
 
 const router = createRouter({
