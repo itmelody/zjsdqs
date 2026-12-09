@@ -85,7 +85,7 @@
       @contextmenu.stop.prevent
     >
       <div class="pc-detail-head">
-        <span class="pc-detail-title">文本说明</span>
+        <span class="pc-detail-title">说明#{{ markNo(detail.mark) }}</span>
         <span class="pc-detail-count" v-if="detail.mark.comments.length">{{ detail.mark.comments.length }} 条</span>
         <div class="pc-detail-actions">
           <button
@@ -205,8 +205,25 @@
       </div>
     </div>
 
-    <!-- 弹窗锚点：Teleport 到弹窗本体，跟随弹窗显示/隐藏/定位 -->
-    <teleport v-if="modalOpen && visibleModalEl" :to="visibleModalEl">
+    <!-- 弹窗锚点：Teleport 到弹窗滚动内容容器（跟随内容滚动，如普查表内字段）；无滚动容器时退回弹窗本体 -->
+    <teleport v-if="modalOpen && modalScrollHost" :to="modalScrollHost">
+      <div
+        v-for="mark in modalMarks"
+        :key="mark.id"
+        class="pc-mark pc-mark-modal"
+        :class="{ resolved: mark.resolved, dragging: markDrag.active && markDrag.id === mark.id }"
+        :style="{ left: mark.x - scrollHostOffset.x + 'px', top: mark.y - scrollHostOffset.y + 'px' }"
+        :title="mark.resolved ? '文本说明（已解决，可拖动）' : '文本说明（未解决，可拖动）'"
+        @mousedown.stop="onMarkMouseDown($event, mark)"
+        @click.stop="onMarkClick(mark)"
+      >
+        <svg viewBox="0 0 40 28" fill="none">
+          <path d="M34 3 H6 C4.3 3 3 4.3 3 6 V19 C3 20.7 4.3 22 6 22 H16 V26.5 L21 22 H34 C35.7 22 37 20.7 37 19 V6 C37 4.3 35.7 3 34 3 Z" :fill="mark.resolved ? '#52c41a' : '#ff4d4f'" stroke="#ffffff" stroke-width="1.6" />
+          <text x="20" y="13.5" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="700" fill="#ffffff">说明#{{ markNo(mark) }}</text>
+        </svg>
+      </div>
+    </teleport>
+    <teleport v-else-if="modalOpen && visibleModalEl" :to="visibleModalEl">
       <div
         v-for="mark in modalMarks"
         :key="mark.id"
@@ -257,7 +274,7 @@
       <div v-if="modalOpen && modalMarks.length && detail.mark && detail.mark.belongModal" ref="detailRef" class="pc-bubble pc-detail pc-in-modal" :class="{ dragging: drag.active && drag.target === 'detail' }" :style="modalDetailStyle" @mousedown="startDrag($event, 'detail')" @click.stop @contextmenu.stop.prevent>
         <!-- 详情头部 + 列表 + 回复（与页面版一致，嵌入弹窗） -->
         <div class="pc-detail-head">
-          <span class="pc-detail-title">文本说明</span>
+          <span class="pc-detail-title">说明#{{ markNo(detail.mark) }}</span>
           <span class="pc-detail-count" v-if="detail.mark.comments.length">{{ detail.mark.comments.length }} 条</span>
           <div class="pc-detail-actions">
             <button class="pc-head-btn" :class="{ active: detail.mark.resolved }" @click="toggleResolved">
@@ -520,6 +537,7 @@ function refreshModalState() {
     const t = w.querySelector('.ant-modal-title')?.textContent?.trim() || '当前弹窗'
     if (t !== activeModalTitle.value) activeModalTitle.value = t
     ensureModalRectTracking() // 弹窗打开/切换/尺寸变化：重启矩形跟踪（幂等）
+    scrollHostTick.value++ // 重找弹窗内滚动容器（tab 切换激活的容器会变化）
   }
   if (open !== modalOpen.value) {
     modalOpen.value = open
@@ -668,6 +686,47 @@ const visibleModalEl = computed<HTMLElement | null>(() => {
   if (!modalOpen.value) return null
   const wrap = visibleModalElFn()
   return (wrap?.querySelector('.ant-modal') as HTMLElement) || wrap
+})
+
+// 弹窗内可滚动内容容器（如普查表页签的 .survey-form）：弹窗锚点 teleport 到它内部，
+// 锚点即可跟随内容滚动（如“分段数量”字段的说明，滚动后仍贴在该字段附近）。
+// 取弹窗 body 内可滚动的最深子元素（scrollHeight 明显大于自身），找不到则退回弹窗本体（行为与旧版一致）
+// 滚动容器变更 tick：tab 切换/弹窗内容变化后重找滚动容器（computed 在轮询时重算，无响应式依赖则不会更新）
+const scrollHostTick = ref(0)
+
+const modalScrollHost = computed<HTMLElement | null>(() => {
+  void scrollHostTick.value // 依赖 tick：refreshModalState 轮询驱动重新求值
+  const modal = visibleModalEl.value
+  if (!modal) return null
+  const body = modal.querySelector('.ant-modal-body') as HTMLElement | null
+  if (!body) return null
+  const hosts = [body, ...body.querySelectorAll<HTMLElement>('*')].filter((el) => {
+    if (!el.offsetHeight) return false
+    const cs = getComputedStyle(el)
+    return /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 8
+  })
+  if (!hosts.length) return null
+  // 优先最深（内部区域如页签面板），其次最大
+  const host = hosts.reduce((deepest, cur) => {
+    const dDepth = deepest.contains(cur) ? 1 : 0
+    const cDepth = cur.contains(deepest) ? -1 : 0
+    if (dDepth + cDepth > 0) return cur
+    return cur.scrollHeight >= deepest.scrollHeight ? cur : deepest
+  })
+  // 锚点 absolute 定位需以滚动容器为基准才能随内容滚动；容器自身无定位时补 relative（不影响布局）
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
+  return host
+})
+
+// 滚动容器相对弹窗的布局偏移：锚点存储为「内容坐标」（弹窗坐标 + 创建时滚动量），
+// teleport 到滚动容器内渲染时扣除容器偏移；未滚动时与旧坐标系完全一致
+const scrollHostOffset = computed(() => {
+  const host = modalScrollHost.value
+  const modal = visibleModalEl.value
+  if (!host || !modal) return { x: 0, y: 0 }
+  const hr = host.getBoundingClientRect()
+  const mr = modal.getBoundingClientRect()
+  return { x: hr.left - mr.left, y: hr.top - mr.top }
 })
 
 // 弹窗矩形（响应式）：弹窗打开动画期间逐帧刷新，位置稳定后自动停帧。
@@ -1111,8 +1170,9 @@ function submitCreate() {
   const inModal = modalOpen.value && !!mr
   const mark: PcMark = {
     id: uid(),
-    x: inModal ? Math.max(0, composer.x + 18 - (mr?.left || 0)) : composer.x + 18 + window.scrollX,
-    y: inModal ? Math.max(0, composer.y + 26 - (mr?.top || 0)) : composer.y + 26 + window.scrollY,
+    // 锚点存为弹窗内内容坐标：右键视觉位置 + 当前滚动量，滚动跟随渲染时贴在字段旁不飘
+    x: inModal ? Math.max(0, composer.x + 18 - (mr?.left || 0) + modalScrollHost.value!.scrollLeft) : composer.x + 18 + window.scrollX,
+    y: inModal ? Math.max(0, composer.y + 26 - (mr?.top || 0) + modalScrollHost.value!.scrollTop) : composer.y + 26 + window.scrollY,
     resolved: false,
     createdAt: Date.now(),
     pagePath: route.path,
