@@ -96,6 +96,7 @@
           allow-clear
           :dropdown-match-select-width="false"
           :title="detail.mark.reqCode ? '关联需求：' + detail.mark.reqCode : '选择需求编码关联本说明'"
+          :get-popup-container="(trig: HTMLElement) => trig.closest('.pc-bubble') || trig.parentElement"
           @change="setMarkReqCode"
         />
         <div class="pc-detail-actions">
@@ -288,17 +289,18 @@
         <div class="pc-detail-head">
           <span class="pc-detail-title">说明#{{ markNo(detail.mark) }}</span>
           <span class="pc-detail-count" v-if="detail.mark.comments.length">{{ detail.mark.comments.length }} 条</span>
-          <a-select
-            class="pc-req-select"
-            size="small"
-            :value="detail.mark.reqCode || undefined"
-            :options="markReqOptions"
-            placeholder="关联需求"
-            allow-clear
-            :dropdown-match-select-width="false"
-            :title="detail.mark.reqCode ? '关联需求：' + detail.mark.reqCode : '选择需求编码关联本说明'"
-            @change="setMarkReqCode"
-          />
+            <a-select
+              class="pc-req-select"
+              size="small"
+              :value="detail.mark.reqCode || undefined"
+              :options="markReqOptions"
+              placeholder="关联需求"
+              allow-clear
+              :dropdown-match-select-width="false"
+              :title="detail.mark.reqCode ? '关联需求：' + detail.mark.reqCode : '选择需求编码关联本说明'"
+              :get-popup-container="(trig: HTMLElement) => trig.closest('.pc-bubble') || trig.parentElement"
+              @change="setMarkReqCode"
+            />
           <div class="pc-detail-actions">
             <button class="pc-head-btn" :class="{ active: detail.mark.resolved }" @click="toggleResolved">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8 12 L11 15 L16.5 9.5" /></svg>
@@ -474,6 +476,7 @@
             allow-clear
             :dropdown-match-select-width="false"
             class="pc-req-filter-select"
+            :get-popup-container="(trig: HTMLElement) => trig.closest('.pc-side-body') || trig.parentElement"
             @mousedown.stop
           />
         </div>
@@ -1231,7 +1234,7 @@ function startDrag(e: MouseEvent, target: 'create' | 'detail') {
   const el = e.currentTarget as HTMLElement
   const handle = (target === 'create') ? el.querySelector('.pc-create-bar') : el.querySelector('.pc-detail-head')
   if (!handle || !handle.contains(e.target as Node)) return
-  if ((e.target as HTMLElement).closest('button, .pc-tool, .pc-send, .ant-select')) return
+  if ((e.target as HTMLElement).closest('button, .pc-tool, .pc-send, .ant-select, .ant-select-dropdown')) return
   drag.active = true
   drag.target = target
   if (target === 'create') {
@@ -1926,7 +1929,12 @@ function onGlobalMouseDown(e: MouseEvent) {
   // 拖动中/预览中/正在选文件不处理；点击说明列表（需要响应 jumpToMark）不关闭
   if (drag.active || markDrag.active || filePreview.show || previewSrc.value) return
   const t = e.target as HTMLElement
-  if (t.closest('.pc-bubble, .pc-side, .pc-preview, .pc-confirm, input[type=file], .pc-emoji-panel')) return
+  // 目标节点在事件分发中已被移除（如 antd select 清除按钮：mousedown 即清值并删节点，
+  // 冒泡到 document 时节点已脱离 DOM，closest 找不到气泡容器会被误判为“点外面”导致气泡被关）→ 直接豁免
+  if (!t.isConnected) return
+  // ant-select 下拉选项浮层渲染在 body 层（不在 .pc-bubble 内），点击选项不视为“点外面”
+  // （否则弹窗内下拉框选中一项时整个详情气泡被误关闭，关联保存失效）
+  if (t.closest('.pc-bubble, .pc-side, .pc-preview, .pc-confirm, input[type=file], .pc-emoji-panel, .ant-select-dropdown')) return
   if (t.closest('input, textarea, select')) return // 原生控件交互不视为“点外面”
   if (composer.show || detail.mark || removeConfirm.show) {
     closeAll()
