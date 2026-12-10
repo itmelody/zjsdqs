@@ -786,12 +786,14 @@ const modalMarks = computed(() => {
 // 无滚动容器 = 无法区分，全部当作固定区贴弹窗本体（行为与旧版一致）
 const modalMarksOnModal = computed(() => {
   if (!modalScrollHost.value) return modalMarks.value
-  return modalMarks.value.filter((m) => (m.modalLevel === undefined ? m.y - scrollHostOffset.value.y < 0 : m.modalLevel))
+  // modalLevel=true 明确弹窗级；其余（含 False/undefined）一律按当前坐标动态判定：
+  // 锚点可拖动，归类须跟随坐标走，兼容“创建时内容区、后被拖到固定区”的锚点（否则负 top 被滚动容器裁剪、随滚动飘走）
+  return modalMarks.value.filter((m) => m.modalLevel === true || m.y - scrollHostOffset.value.y < 0)
 })
 // 滚动内容区锚点（teleport 进滚动容器，随内容滚动：如普查表内字段说明）
 const modalMarksInHost = computed(() => {
   if (!modalScrollHost.value) return []
-  return modalMarks.value.filter((m) => (m.modalLevel === undefined ? !(m.y - scrollHostOffset.value.y < 0) : !m.modalLevel))
+  return modalMarks.value.filter((m) => m.modalLevel !== true && m.y - scrollHostOffset.value.y >= 0)
 })
 
 // 弹窗 wrap 元素（响应 modalOpen），供 teleport（落到 .ant-modal 本体上）
@@ -884,24 +886,35 @@ function stopModalRectTracking() {
   if (modalRectRaf != null) { cancelAnimationFrame(modalRectRaf); modalRectRaf = null }
 }
 
-// 弹窗内详情气泡定位：锚点存的是弹窗内内容坐标，fixed 定位需加回弹窗原点转为视口坐标；
-// 滚动容器内锚点的当前视觉位置还要扣除滚动量（滚动后贴着锚点），固定区锚点（页签栏等）直接用弹窗坐标；
-// detailOffset 为拖动偏移
+// 弹窗内详情气泡定位（fixed 视口坐标）：
+// - 统一放图标右下侧（右侧 30px、下方 8px），可溢出弹窗显示（fixed 层级高于弹窗/遮罩）；仅按视口收敛防丢
+// - 内容区锚点需减 scrollTop 换算当前视觉位置：scrollTop 非响应式，须由捕获监听驱动 hostScrollTop
+//   在此重算，否则气泡位置停在打开瞬间（自动滚动/autoScroll 后不跟手，与图标脱节）
+const hostScrollTop = ref(0)
+// 捕获阶段捕获一切滚动事件（scroll 不冒泡）：弹窗滚动容器滚动时同步 hostScrollTop，
+// 供 modalDetailStyle 重算（详情气泡贴住锚点，不停在打开瞬间的旧位置）
+function onCaptureScroll() {
+  const st = modalScrollHost.value?.scrollTop || 0
+  if (st !== hostScrollTop.value) hostScrollTop.value = st
+}
+// 页签切换等场景滚动容器会换成另一个元素（新容器 scrollTop 归零且无 scroll 事件），
+// must 同步：否则气泡用旧容器的 scrollTop 计算位置，飘到视口外
+watch(modalScrollHost, (h) => { hostScrollTop.value = h?.scrollTop || 0 })
 const modalDetailStyle = computed(() => {
   if (!detail.mark) return {}
   const m = detail.mark
   const host = modalScrollHost.value
-  const fixedMark = !host || m.y - scrollHostOffset.value.y < 0
-  const ay = fixedMark ? m.y : m.y - (host?.scrollTop || 0)
+  const fixedMark = !host || m.modalLevel === true || m.y - scrollHostOffset.value.y < 0
+  const ay = fixedMark ? m.y : m.y - hostScrollTop.value
   const ax = fixedMark ? m.x : m.x - (host?.scrollLeft || 0)
   let x = ax + 30 + detailOffset.x
   let y = ay + 8 + detailOffset.y
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  if (x + 420 > vw) x = Math.max(8, ax - 450) + detailOffset.x // 视口右侧不足 → 图标左侧
+  if (y + 396 > vh) y = Math.max(8, vh - 408) + detailOffset.y // 视口底部不足 → 屏内上收（仍保持水平右对齐图标）
   const L = modalRect.ready ? modalRect.left : 0
   const T = modalRect.ready ? modalRect.top : 0
-  const w = modalRect.ready ? modalRect.width : 1000
-  const h = modalRect.ready ? modalRect.height : 520
-  if (x + 432 > w) x = Math.max(8, ax - 462) + detailOffset.x
-  if (y + 400 > h) y = Math.max(8, h - 412) + detailOffset.y
   return { left: L + x + 'px', top: T + y + 'px' }
 })
 
@@ -2006,6 +2019,9 @@ onMounted(() => {
   document.addEventListener('mousemove', onDragMove)
   document.addEventListener('mouseup', endDrag)
   document.addEventListener('mousedown', onGlobalMouseDown)
+  // 捕获阶段监听所有滚动（scroll 不冒泡、容器滚动也能捕到）：驱动弹窗滚动容器 hostScrollTop 响应式更新，
+  // 详情气泡随内容滚动实时贴住锚点（否则固定在打开瞬间的位置，与图标脱节）
+  document.addEventListener('scroll', onCaptureScroll, true)
   document.addEventListener('mousemove', onMarkDragMove)
   document.addEventListener('mouseup', onMarkDragEnd)
   document.addEventListener('mousemove', onSideDragMove)
@@ -2024,6 +2040,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousemove', onDragMove)
   document.removeEventListener('mouseup', endDrag)
   document.removeEventListener('mousedown', onGlobalMouseDown)
+  document.removeEventListener('scroll', onCaptureScroll, true)
   document.removeEventListener('mousemove', onMarkDragMove)
   document.removeEventListener('mouseup', onMarkDragEnd)
   document.removeEventListener('mousemove', onSideDragMove)
