@@ -476,10 +476,10 @@
             @mousedown.stop
           />
         </div>
-        <div class="pc-side-list">
+        <div class="pc-side-list" :class="{ 'has-foot': filteredMarks.length > SIDE_PAGE_SIZE }">
           <div v-if="!filteredMarks.length" class="pc-side-empty">{{ listFilter === 'none' ? '已隐藏全部说明（切回“显示全部”可恢复）' : reqFilter ? '没有关联 ' + reqFilter + ' 的说明' : '暂无说明' }}</div>
           <div
-            v-for="m in filteredMarks"
+            v-for="m in pagedMarks"
             :key="m.id"
             class="pc-side-item"
             :class="{ resolved: m.resolved, active: detail.mark?.id === m.id }"
@@ -499,6 +499,18 @@
               <div class="pc-side-item-text">{{ previewOf(m) }}</div>
             </div>
           </div>
+        </div>
+        <!-- 底部翻页：超过一页（10 条）才显示；antd 紧凑分页，左侧“共 N 条”，固定面板底部不随列表滚动 -->
+        <div v-if="filteredMarks.length > SIDE_PAGE_SIZE" class="pc-side-foot">
+          <a-pagination
+            v-model:current="sidePage"
+            :total="filteredMarks.length"
+            :page-size="SIDE_PAGE_SIZE"
+            size="small"
+            :show-size-changer="false"
+            :show-quick-jumper="false"
+            :show-total="(t: number) => `共 ${t} 条`"
+          />
         </div>
       </div>
       <button
@@ -2014,6 +2026,22 @@ const filteredMarks = computed(() => {
   return sorted
 })
 
+// 说明列表分页：默认每页 10 条，底部 antd 翻页控件显示“共 N 条”（超过一页才出现）；
+// 筛选条件变化回第一页；删条目/筛选后总页数变少时只读钳制防越界空页（watch 同步纠正页码状态）
+const SIDE_PAGE_SIZE = 10
+const sidePage = ref(1)
+const pagedMarks = computed(() => {
+  const total = filteredMarks.value.length
+  const max = Math.max(1, Math.ceil(total / SIDE_PAGE_SIZE))
+  const p = Math.min(sidePage.value, max)
+  return filteredMarks.value.slice((p - 1) * SIDE_PAGE_SIZE, p * SIDE_PAGE_SIZE)
+})
+watch([listFilter, reqFilter, onlyCurrentPage], () => { sidePage.value = 1 })
+watch(() => filteredMarks.value.length, (n) => {
+  const max = Math.max(1, Math.ceil(n / SIDE_PAGE_SIZE))
+  if (sidePage.value > max) sidePage.value = max
+})
+
 // 可读编号：按创建时间升序为每条说明生成稳定序号（1、2、3…），与随机 id 解耦；
 // 筛选/排序变化不影响编号（编号绑定创建顺序），新评论追加新号，旧评论不变
 const markNoMap = computed(() => {
@@ -3285,6 +3313,27 @@ watch(() => route.path, () => {
     overflow-y: auto;
     padding: 4px 8px 10px;
     border-radius: 0 0 12px 12px; // 接管容器圆角裁剪（容器不再 overflow:hidden）
+
+    &.has-foot {
+      border-radius: 0; // 底部有翻页条时圆角交给翻页条
+    }
+  }
+
+  // 底部翻页条：固定面板底部（不随列表滚动），左“共 N 条”+ 紧凑页码
+  .pc-side-foot {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 6px 10px 8px;
+    border-top: 1px solid rgba(22, 119, 255, 0.1);
+    background: rgba(242, 248, 255, 0.65);
+    border-radius: 0 0 12px 12px;
+
+    .ant-pagination {
+      font-size: 12px;
+      color: rgba(0, 0, 0, 0.65);
+    }
   }
 
   .pc-side-empty {
