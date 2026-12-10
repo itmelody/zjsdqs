@@ -476,7 +476,7 @@
             @mousedown.stop
           />
         </div>
-        <div class="pc-side-list" :class="{ 'has-foot': filteredMarks.length > SIDE_PAGE_SIZE }">
+        <div class="pc-side-list">
           <div v-if="!filteredMarks.length" class="pc-side-empty">{{ listFilter === 'none' ? '已隐藏全部说明（切回“显示全部”可恢复）' : reqFilter ? '没有关联 ' + reqFilter + ' 的说明' : '暂无说明' }}</div>
           <div
             v-for="m in pagedMarks"
@@ -500,8 +500,8 @@
             </div>
           </div>
         </div>
-        <!-- 底部翻页：超过一页（10 条）才显示；antd 紧凑分页，左侧“共 N 条”，固定面板底部不随列表滚动 -->
-        <div v-if="filteredMarks.length > SIDE_PAGE_SIZE" class="pc-side-foot">
+        <!-- 底部翻页：恒显（少于10条也显示，面板高度恒定为10条满页高度不随条数跳变）；antd 紧凑分页，左侧“共 N 条” -->
+        <div class="pc-side-foot">
           <a-pagination
             v-model:current="sidePage"
             :total="filteredMarks.length"
@@ -3309,17 +3309,14 @@ watch(() => route.path, () => {
   }
 
   .pc-side-list {
-    flex: 1;
+    flex: none; // 不随内容伸缩：高度恒定为 10 条满页的基准（线上实测 675px），条数少时保持高度留白，面板不跳变
+    height: 675px;
+    max-height: calc(100vh - 225px); // 小视口收缩保可见（900 高视口正好 675；body 自身还有 100vh-100 上限叠加约束）
     overflow-y: auto;
     padding: 4px 8px 10px;
-    border-radius: 0 0 12px 12px; // 接管容器圆角裁剪（容器不再 overflow:hidden）
-
-    &.has-foot {
-      border-radius: 0; // 底部有翻页条时圆角交给翻页条
-    }
   }
 
-  // 底部翻页条：固定面板底部（不随列表滚动），左“共 N 条”+ 紧凑页码
+  // 底部翻页条：恒显，固定面板底部（不随列表滚动），左“共 N 条”+ 紧凑页码；持有容器底圆角
   .pc-side-foot {
     flex-shrink: 0;
     display: flex;
