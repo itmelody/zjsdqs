@@ -18,6 +18,7 @@
 import express from 'express'
 import fs from 'node:fs'
 import path from 'node:path'
+import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -173,6 +174,8 @@ app.get('/api/comment-events', (req, res) => {
 
 // 附件直链：/api/comment-files/:markId/:commentId/:idx → 返回该附件的 data URL 内容（供 PDF iframe / Office Online 预览）
 // 附件以 base64 内嵌在 mark.comments[].files[].blob，此接口将其还原为可访问的文件响应
+// 缓存策略：附件可能被删除后重新上传（同 URL 内容已换），禁止 max-age 强缓存——否则浏览器 24h 内一直拿旧版；
+// 改用 no-cache + ETag（内容 md5）协商：内容没变 304 省流量，变了立刻拿新版
 app.get('/api/comment-files/:markId/:commentId/:idx', (req, res) => {
   const { markId, commentId, idx } = req.params
   const rows = readAll()
@@ -185,11 +188,16 @@ app.get('/api/comment-files/:markId/:commentId/:idx', (req, res) => {
   const dataUrl = String(f.blob)
   const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
   const buf = Buffer.from(base64, 'base64')
+  const etag = '"' + crypto.createHash('md5').update(buf).digest('hex') + '"'
+  if (req.headers['if-none-match'] === etag) {
+    return res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' }).end()
+  }
   res.writeHead(200, {
     'Content-Type': f.type || 'application/octet-stream',
     'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(f.name)}`,
     'Content-Length': buf.length,
-    'Cache-Control': 'public, max-age=86400',
+    'Cache-Control': 'no-cache',
+    ETag: etag,
   })
   res.end(buf)
 })

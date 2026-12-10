@@ -543,8 +543,9 @@
       </div>
     </div>
 
-    <!-- 点击空白关闭气泡（弹窗态不显示：弹窗自身有遮罩，teleport 气浮无需页面遮罩） -->
-    <div v-if="!modalOpen && (composer.show || detail.mark || removeConfirm.show) && !drag.active" class="pc-mask" @click="closeAll"></div>
+    <!-- 点击空白关闭临时浮层（新建框/删除确认）；详情气泡不参与：点外部不关闭说明（仅 ✕/Esc 关），
+         页面态打开详情时无遮罩、页面可正常交互（与弹窗态一致）。弹窗态不显示遮罩：弹窗自身有遮罩 -->
+    <div v-if="!modalOpen && (composer.show || removeConfirm.show) && !drag.active" class="pc-mask" @click="closeTransient"></div>
 
     <input ref="imageInputRef" type="file" accept="image/*" multiple hidden @change="onImagePicked" />
     <input ref="fileInputRef" type="file" multiple hidden @change="onFilePicked" />
@@ -558,7 +559,7 @@ import router from '@/router'
 import { Modal, message } from 'ant-design-vue'
 import { renderAsync } from 'docx-preview'
 
-interface PcFile { name: string; size: number; type: string; blob?: string }
+interface PcFile { name: string; size: number; type: string; blob?: string; rev?: number } // rev：版本指纹（上传时间戳）——附件删除重传后 URL 随 rev 变化，击穿浏览器旧缓存
 interface PcComment {
   id: string
   author: string
@@ -857,7 +858,9 @@ const scrollHostOffset = computed(() => {
 
 // 从任意元素向上找"带标签的字段容器"（最多 4 层），返回 { el, label, rect }
 // 覆盖两类结构：antd 表单（.ant-form-item + label）/ 资料卡表格（.ant-table-cell + .card-cell-label，值格无标签时沿行找前格标签）
-function findAnchorField(from: HTMLElement | null): { el: HTMLElement; label: string; rect: DOMRect } | null {
+// px/py（右键点视口坐标）兜底：元素路径找不到时（点在字段行间隙/展开控件/空白处），
+// 按坐标就近锚定最近的可见字段——只要有可见字段就能锚定，避免落回纯坐标锚点在跨设备上漂移
+function findAnchorField(from: HTMLElement | null, px?: number, py?: number): { el: HTMLElement; label: string; rect: DOMRect } | null {
   let cur: HTMLElement | null = from
   for (let i = 0; cur && i < 4; i++) {
     const cell = cur.closest<HTMLElement>('.ant-form-item, .survey-cell, .ant-table-cell')
@@ -873,6 +876,25 @@ function findAnchorField(from: HTMLElement | null): { el: HTMLElement; label: st
       if (rowText) return { el: cell, label: rowText, rect: cell.getBoundingClientRect() }
     }
     cur = cur.parentElement
+  }
+  // 坐标就近兜底：在当前弹窗可见字段里找距右键点最近的（点到矩形最近点欧氏距离，同距取先遇）。
+  // 仅考虑可见容器（offsetParent 非空，排除非激活页签的隐藏 DOM）；距离上限 260px 防止点在远离任何字段的空白乱锚
+  if (px != null && py != null && visibleModalEl.value) {
+    const cells = [...visibleModalEl.value.querySelectorAll<HTMLElement>('.survey-cell, .ant-form-item')]
+      .filter((c) => c.offsetParent !== null)
+    let best: { el: HTMLElement; label: string; d: number } | null = null
+    for (const c of cells) {
+      const lab = c.querySelector<HTMLElement>('.ant-form-item-label label, .survey-label, .card-cell-label, .ant-form-item-label, label')
+      const text = (lab?.textContent || '').replace(/[*＊\s：:]/g, '')
+      if (!text) continue
+      const r = c.getBoundingClientRect()
+      if (r.width < 8 || r.height < 8) continue
+      const cx = Math.max(r.left, Math.min(px, r.right))
+      const cy = Math.max(r.top, Math.min(py, r.bottom))
+      const d = Math.hypot(px - cx, py - cy)
+      if (!best || d < best.d) best = { el: c, label: text, d }
+    }
+    if (best && best.d < 260) return { el: best.el, label: best.label, rect: best.el.getBoundingClientRect() }
   }
   return null
 }
@@ -891,7 +913,10 @@ function getAnchorFieldEl(label: string): HTMLElement | null {
   if (modal) {
     const labelSel = ['.card-cell-label', '.survey-label', '.ant-form-item-label', 'label'].join(',')
     const labelEls = [...modal.querySelectorAll<HTMLElement>(labelSel)]
-    const labelEl = labelEls.find((l) => (l.textContent || '').replace(/[*＊\s：:]/g, '') === label)
+    const txt = (l: HTMLElement) => (l.textContent || '').replace(/[*＊\s：:]/g, '')
+    // 可见优先：同名标签可能同时出现在非激活页签（antd tabs 保留隐藏 DOM，如"道路名称"基础信息/普查表都有），
+    // 隐藏页签的 rect 全 0，锚过去图标会飞到弹窗左上角；先找可见匹配，找不到再全域兜底
+    const labelEl = labelEls.find((l) => txt(l) === label && l.offsetParent !== null) || labelEls.find((l) => txt(l) === label)
     el = (labelEl?.closest<HTMLElement>('.ant-form-item, .survey-cell, .ant-table-cell')) || null
   }
   anchorFieldCache.set(label, el)
@@ -1029,7 +1054,7 @@ const composerRef = ref<HTMLElement>()
 const detailRef = ref<HTMLElement>()
 
 function loadMarks() {
-  // API 模式下 marks 从服务器全量数据同步（loadAllMarks），本地 key 仅作降级兑底
+  // API 模式下 marks 从服务器全量数据同步（loadAllMarks），本地 key 仅作降级兜底
   if (apiMode.value) { marks.value = allMarks.value.filter((m) => m.pagePath === route.path); return }
   try {
     // 当前页 marks 仍写入独立 key；读取时聚合全部页面
@@ -1561,7 +1586,7 @@ function onFilePicked(e: Event) {
     // 与图片一致：base64 内嵌持久化（blob: URL 刷新即失效，不可用）
     const reader = new FileReader()
     reader.onload = () => {
-      const item = { name: f.name, size: f.size, type: f.type || 'application/octet-stream', blob: String(reader.result) }
+      const item = { name: f.name, size: f.size, type: f.type || 'application/octet-stream', blob: String(reader.result), rev: Date.now() }
       if (attachTarget === 'edit') editing.files.push(item)
       else if (attachTarget === 'reply') detail.replyFiles.push(item)
       else composer.files.push(item)
@@ -1588,8 +1613,8 @@ function submitCreate() {
   const inHostY = !!host && relY >= off.y
   // 字段锚定：右键命中元素向上找带标签的字段容器（如"支座型式"单元格）→
   // 记录 anchorLabel + 相对字段偏移，渲染时按字段元素实时定位（跨设备不漂移）；
-  // x/y 仍存内容坐标作回退（字段不存在/标签变更时按坐标渲染）
-  const field = inModal && inHostY ? findAnchorField(composer.targetEl) : null
+  // x/y 仍存内容坐标作回退（字段不存在/标签变更时按坐标渲染）；右键点视口坐标作兜底：命中字段间隙/展开控件时按坐标就近锚定最近可见字段
+  const field = inModal && inHostY ? findAnchorField(composer.targetEl, composer.x + 18, composer.y + 26) : null
   const mark: PcMark = {
     id: uid(),
     x: inModal ? Math.max(0, relX + (inHostX ? (host?.scrollLeft || 0) : 0)) : composer.x + 18 + window.scrollX,
@@ -1687,6 +1712,15 @@ function closeAll() {
   removeConfirm.show = false
   removeCommentConfirmId.value = ''
   cancelEdit()
+}
+
+// 点击外部区域：只关临时浮层（新建框/表情面板/删除确认），不动详情气泡——
+// 说明详情点外部不关闭（2026-12 需求），仅 ✕/Esc/路由切换/切页签等主动操作关闭
+// （评论删除的“确认删除”武装态有 3 秒自动解除计时器，无需在此重置；编辑中内容保留不丢失）
+function closeTransient() {
+  composer.show = false
+  emojiOpen.value = false
+  removeConfirm.show = false
 }
 
 const canReply = computed(() => !!(detail.reply.trim() || detail.replyImages.length || detail.replyFiles.length))
@@ -1824,8 +1858,12 @@ const filePreview = reactive({ show: false, name: '', src: '', url: '', mode: 'o
 const docxHostRef = ref<HTMLElement | null>(null)
 
 // 指定附件在服务器的直链（API 模式；本地/降级模式用 data URL）
-function fileApiUrl(mark: PcMark, c: PcComment, idx: number) {
-  return `${API_BASE}/comment-files/${encodeURIComponent(mark.id)}/${encodeURIComponent(c.id)}/${idx}`
+// ?v= 版本指纹：新附件用上传时间戳 rev；旧数据退化用“大小+评论时间”——重传必经编辑保存，
+// 评论时间必更新 → URL 必变化，才能击穿浏览器已缓存的旧版（否则预览/下载一直是旧文件）；
+// 服务端同步改 no-cache+ETag 协商
+function fileApiUrl(mark: PcMark, c: PcComment, idx: number, f?: PcFile) {
+  const v = f?.rev ?? ((f?.size || 0) + '-' + (c.time || 0))
+  return `${API_BASE}/comment-files/${encodeURIComponent(mark.id)}/${encodeURIComponent(c.id)}/${idx}?v=${v}`
 }
 
 // docx/xlsx 附件预览：新开独立页签。与 DocxPreviewView/XlsxPreviewView 共享各自的 sessionStorage 中转键
@@ -1862,7 +1900,7 @@ function previewFile(f: PcFile, mark: PcMark, c: PcComment, idx: number) {
     previewImage(f.blob)
     return
   }
-  const api = apiMode.value ? fileApiUrl(mark, c, idx) : ''
+  const api = apiMode.value ? fileApiUrl(mark, c, idx, f) : ''
   const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
   // PDF：浏览器原生渲染（API 直链或 data URL 均 iframe 可嵌）
   if (isPdf) {
@@ -2047,7 +2085,7 @@ function jumpToMark(m: PcMark) {
 }
 
 // 自动化兜底：弹窗状态就绪且 pendingOpenId 仍未消费时补开详情（覆盖各种竞态时序）
-// 竞态场景：点击列表项自动开弹窗期间弹窗重挂载（false→true）会触发 closeAll，若无此兑底详情会被吞掉
+// 竞态场景：点击列表项自动开弹窗期间弹窗重挂载（false→true）会触发 closeAll，若无此兜底详情会被吞掉
 watch([modalOpen, activeModalTitle], () => {
   if (!pendingOpenId.value || !modalOpen.value) return
   const target = marks.value.find((x) => x.id === pendingOpenId.value) || allMarks.value.find((x) => x.id === pendingOpenId.value)
@@ -2131,8 +2169,9 @@ function onGlobalMouseDown(e: MouseEvent) {
   if (settingsOpen.value && !(e.target as HTMLElement).closest('.pc-settings, .pc-settings-trigger')) {
     settingsOpen.value = false
   }
-  // 点外面关闭浮层：弹窗态（comment 层内不渲染遮罩）时的新建/详情气泡无遮罩可点，
-  // 用全局 mousedown 判定“点在气泡外”即关闭。页面态有 pc-mask，此处同样适用（不重复触发问题：closeAll 幂等）。
+  // 点外面关闭临时浮层（新建框/删除确认）：弹窗态（comment 层内不渲染遮罩）时的新建气泡无遮罩可点，
+  // 用全局 mousedown 判定“点在外面”即关闭；页面态新建框有 pc-mask，此处同样适用（幂等，两处都调不冲突）。
+  // 详情气泡不参与：点外部不关闭说明（2026-12 需求），仅 ✕/Esc 关闭。
   // 拖动中/预览中/正在选文件不处理；点击说明列表（需要响应 jumpToMark）不关闭
   if (drag.active || markDrag.active || filePreview.show || previewSrc.value) return
   const t = e.target as HTMLElement
@@ -2143,8 +2182,8 @@ function onGlobalMouseDown(e: MouseEvent) {
   // （否则弹窗内下拉框选中一项时整个详情气泡被误关闭，关联保存失效）
   if (t.closest('.pc-bubble, .pc-side, .pc-preview, .pc-confirm, input[type=file], .pc-emoji-panel, .ant-select-dropdown')) return
   if (t.closest('input, textarea, select')) return // 原生控件交互不视为“点外面”
-  if (composer.show || detail.mark || removeConfirm.show) {
-    closeAll()
+  if (composer.show || removeConfirm.show) {
+    closeTransient()
   }
 }
 
@@ -2166,7 +2205,7 @@ onMounted(() => {
   refreshModalState()
   modalObserver = new MutationObserver(() => refreshModalState())
   modalObserver.observe(document.body, { childList: true, subtree: true })
-  // 低频轮询兑底：antd Modal 关闭后 wrap 保留在 DOM（仅 style 变化），重开时无 childList 变化，
+  // 低频轮询兜底：antd Modal 关闭后 wrap 保留在 DOM（仅 style 变化），重开时无 childList 变化，
   // MutationObserver 无法感知，modalOpen 会残留旧值（图标/详情/点击分支全部失效）。轮询与 observer 互补。
   modalPollTimer = window.setInterval(refreshModalState, 300)
   document.addEventListener('contextmenu', onContextMenu)
