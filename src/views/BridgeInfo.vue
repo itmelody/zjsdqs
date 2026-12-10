@@ -2769,8 +2769,8 @@ const surveyForm = reactive({
   detectReportTitle: undefined as string | undefined, // 来源检测名称（检测管理联动）
   detectReportCover: undefined as string | undefined, // 检测报告文件名（检测管理联动）
   singleControlIndex: undefined as string | undefined,
-  // 三、承灾体隐患情况
-  adverseGeology: [] as string[],
+  // 三、承灾体隐患情况（桥区不良地质默认选中“无”，与是否类字段默认“否”同理）
+  adverseGeology: ['无'] as string[],
   hasLandslideDebris: false as boolean,
   hasWindDamage: false as boolean,
   hasScourIce: false as boolean,
@@ -2780,7 +2780,7 @@ const surveyForm = reactive({
   durabilityEnv: undefined as string | undefined,
 })
 
-// 重置普查表单（是否类字段默认"否"）
+// 重置普查表单（是否类字段默认"否"，桥区不良地质默认"无"）
 function resetBridgeSurveyForm() {
   Object.keys(surveyForm).forEach((key) => {
     const val = (surveyForm as any)[key]
@@ -2795,6 +2795,7 @@ function resetBridgeSurveyForm() {
   ;['hasLandslideDebris', 'hasWindDamage', 'hasScourIce', 'hasOverweightVehicle', 'hasOverturningEval', 'hasCollisionRisk'].forEach((k) => {
     (surveyForm as any)[k] = false
   })
+  surveyForm.adverseGeology = ['无'] // 默认勾选"无"（新增/重置场景；编辑回填时被已有数据覆盖）
 }
 
 // 回填普查表单
