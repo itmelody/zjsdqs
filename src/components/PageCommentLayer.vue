@@ -95,8 +95,8 @@
           placeholder="关联需求"
           allow-clear
           :dropdown-match-select-width="false"
-          :title="detail.mark.reqCode ? '关联需求：' + detail.mark.reqCode : '选择需求编码关联本说明'"
           :get-popup-container="(trig: HTMLElement) => trig.closest('.pc-bubble') || trig.parentElement"
+          :title="detail.mark.reqCode ? reqTip(detail.mark.reqCode) : '选择需求编码关联本说明'"
           @change="setMarkReqCode"
         />
         <div class="pc-detail-actions">
@@ -297,8 +297,8 @@
               placeholder="关联需求"
               allow-clear
               :dropdown-match-select-width="false"
-              :title="detail.mark.reqCode ? '关联需求：' + detail.mark.reqCode : '选择需求编码关联本说明'"
               :get-popup-container="(trig: HTMLElement) => trig.closest('.pc-bubble') || trig.parentElement"
+              :title="detail.mark.reqCode ? reqTip(detail.mark.reqCode) : '选择需求编码关联本说明'"
               @change="setMarkReqCode"
             />
           <div class="pc-detail-actions">
@@ -493,7 +493,7 @@
             <div class="pc-side-item-main">
               <div class="pc-side-item-meta">
                 <span class="pc-side-item-anchor">说明#{{ markNo(m) }} · {{ m.pageTitle }}{{ m.belongModal ? '-' + m.belongModal : '' }}{{ m.belongTab ? '-' + m.belongTab : '' }}</span>
-                <span v-if="m.reqCode" class="pc-side-item-req" :title="'关联需求：' + m.reqCode">{{ m.reqCode }}</span>
+                <span v-if="m.reqCode" class="pc-side-item-req" :title="'关联需求：' + reqTip(m.reqCode)">{{ m.reqCode }}</span>
                 <span v-if="m.resolved" class="pc-side-item-check" title="已解决">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7" /></svg>
                 </span>
@@ -994,6 +994,19 @@ function toggleSettings() {
   }
 }
 
+// 编码 → 需求名称映射（下拉选项悬停提示用；数据随组件挂载预加载，与设置面板解耦）
+const reqTitleMap = computed(() => {
+  const m = new Map<string, string>()
+  reqPanel.list.forEach((r) => m.set(r.code, r.title))
+  return m
+})
+
+// 编码完整提示（编码 + 名称）：悬浮显示用；名称缺失时退化为仅编码
+function reqTip(code: string): string {
+  const t = reqTitleMap.value.get(code)
+  return t ? `${code} ${t}` : code
+}
+
 // 添加顺序比较器：与需求管理页 RequirementsView.byAddedDesc 完全一致
 // （createdAt 倒序 → insertedAt 倒序 → seq 数字倒序 → seq 字符串兜底）
 function byAddedDescReq(a: DqsRequirement, b: DqsRequirement): number {
@@ -1037,11 +1050,11 @@ async function loadRequirementOptions() {
 // 列表内已录入数（面板头部“已录入 N/M”展示用）
 const linkedCount = computed(() => reqPanel.list.filter((r) => reqCodes.value.includes(r.code)).length)
 
-// 说明列表的需求编码筛选（空 = 全部；选项含“全部”+ 已录入编码）
+// 说明列表的需求编码筛选（空 = 全部；选项含“全部”+ 已录入编码，title 悬停显示需求名称）
 const reqFilter = ref<string | undefined>(undefined)
 const listReqFilterOptions = computed(() => [
   { label: '全部', value: '' },
-  ...reqCodes.value.map((c) => ({ label: c, value: c })),
+  ...reqCodes.value.map((c) => ({ label: c, value: c, title: reqTip(c) })),
 ])
 
 function toggleReqCode(code: string) {
@@ -1575,10 +1588,10 @@ function toggleResolved() {
   persistMark(detail.mark, 'update')
 }
 
-/* ---- 说明关联需求编码：弹窗标题栏下拉选择，选项来自设置页已录入编码 ---- */
+/* ---- 说明关联需求编码：弹窗标题栏下拉选择，选项来自设置页已录入编码，title 悬停显示需求名称 ---- */
 const markReqOptions = computed(() =>
   reqCodes.value.length
-    ? reqCodes.value.map((c) => ({ label: c, value: c }))
+    ? reqCodes.value.map((c) => ({ label: c, value: c, title: reqTip(c) }))
     : [{ label: '请先在设置中录入需求编码', value: '__none__', disabled: true }],
 )
 
@@ -1946,7 +1959,16 @@ onMounted(() => {
   loadMarks()
   loadAllMarks()
   // 多人共享模式：尝试联通评论服务（成功则迁移旧数据 + SSE 实时同步；失败降级 localStorage 单机模式）
-  loadAllFromServer().then(() => { if (apiMode.value) connectCommentSSE(); loadSettings() })
+  loadAllFromServer().then(() => {
+    if (apiMode.value) {
+      connectCommentSSE()
+      loadSettings().then(() => {
+        // 预加载需求目录（编码→名称）：关联下拉/筛选下拉选项的悬停提示用。
+        // 注意须在 loadSettings 完成后判断（reqCodes 是异步拉取，早了恒为空 → 预加载不触发）
+        if (reqCodes.value.length && !reqPanel.list.length && !reqPanel.error) loadRequirementOptions()
+      })
+    }
+  })
   refreshModalState()
   modalObserver = new MutationObserver(() => refreshModalState())
   modalObserver.observe(document.body, { childList: true, subtree: true })
