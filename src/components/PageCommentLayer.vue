@@ -87,6 +87,17 @@
       <div class="pc-detail-head">
         <span class="pc-detail-title">说明#{{ markNo(detail.mark) }}</span>
         <span class="pc-detail-count" v-if="detail.mark.comments.length">{{ detail.mark.comments.length }} 条</span>
+        <a-select
+          class="pc-req-select"
+          size="small"
+          :value="detail.mark.reqCode || undefined"
+          :options="markReqOptions"
+          placeholder="关联需求"
+          allow-clear
+          :dropdown-match-select-width="false"
+          :title="detail.mark.reqCode ? '关联需求：' + detail.mark.reqCode : '选择需求编码关联本说明'"
+          @change="setMarkReqCode"
+        />
         <div class="pc-detail-actions">
           <button
             class="pc-head-btn"
@@ -277,6 +288,17 @@
         <div class="pc-detail-head">
           <span class="pc-detail-title">说明#{{ markNo(detail.mark) }}</span>
           <span class="pc-detail-count" v-if="detail.mark.comments.length">{{ detail.mark.comments.length }} 条</span>
+          <a-select
+            class="pc-req-select"
+            size="small"
+            :value="detail.mark.reqCode || undefined"
+            :options="markReqOptions"
+            placeholder="关联需求"
+            allow-clear
+            :dropdown-match-select-width="false"
+            :title="detail.mark.reqCode ? '关联需求：' + detail.mark.reqCode : '选择需求编码关联本说明'"
+            @change="setMarkReqCode"
+          />
           <div class="pc-detail-actions">
             <button class="pc-head-btn" :class="{ active: detail.mark.resolved }" @click="toggleResolved">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8 12 L11 15 L16.5 9.5" /></svg>
@@ -441,8 +463,22 @@
             </div>
           </div>
         </div>
+        <!-- 需求编码筛选：按说明关联的 REQ-XXXX 过滤列表（选项来自设置页已录入编码） -->
+        <div class="pc-req-filter-row">
+          <span class="pc-req-filter-label">需求</span>
+          <a-select
+            v-model:value="reqFilter"
+            size="small"
+            :options="listReqFilterOptions"
+            placeholder="全部说明"
+            allow-clear
+            :dropdown-match-select-width="false"
+            class="pc-req-filter-select"
+            @mousedown.stop
+          />
+        </div>
         <div class="pc-side-list">
-          <div v-if="!filteredMarks.length" class="pc-side-empty">{{ listFilter === 'none' ? '已隐藏全部说明（切回“显示全部”可恢复）' : '暂无说明' }}</div>
+          <div v-if="!filteredMarks.length" class="pc-side-empty">{{ listFilter === 'none' ? '已隐藏全部说明（切回“显示全部”可恢复）' : reqFilter ? '没有关联 ' + reqFilter + ' 的说明' : '暂无说明' }}</div>
           <div
             v-for="m in filteredMarks"
             :key="m.id"
@@ -454,6 +490,7 @@
             <div class="pc-side-item-main">
               <div class="pc-side-item-meta">
                 <span class="pc-side-item-anchor">说明#{{ markNo(m) }} · {{ m.pageTitle }}{{ m.belongModal ? '-' + m.belongModal : '' }}{{ m.belongTab ? '-' + m.belongTab : '' }}</span>
+                <span v-if="m.reqCode" class="pc-side-item-req" :title="'关联需求：' + m.reqCode">{{ m.reqCode }}</span>
                 <span v-if="m.resolved" class="pc-side-item-check" title="已解决">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7" /></svg>
                 </span>
@@ -556,6 +593,8 @@ interface PcMark {
   belongTab?: string
   // 弹窗级锚点（创建于页签栏/标题等固定区）：不随页签过滤，弹窗所有页签内均显示
   modalLevel?: boolean
+  // 关联需求编码（设置页已录入的 REQ-XXXX，说明弹窗标题栏可改，说明列表可按此筛选）
+  reqCode?: string
 }
 
 const route = useRoute()
@@ -982,7 +1021,8 @@ async function loadRequirementOptions() {
     reqPanel.list = all
       .filter((r) => (r.reqStatus || '') !== '草稿')
       .map((r) => ({ id: r.id, code: codeOf.get(r.id) || 'REQ-0000', title: String(r.title || '') }))
-      .sort((a, b) => a.code.localeCompare(b.code))
+      // 按编码数字降序：新需求（编码大）排最前，方便优先录入最新需求
+      .sort((a, b) => parseInt(b.code.slice(4), 10) - parseInt(a.code.slice(4), 10))
   } catch {
     reqPanel.error = '需求服务连接失败，请确认项目管理系统后端可用'
     reqPanel.list = []
@@ -993,6 +1033,13 @@ async function loadRequirementOptions() {
 
 // 列表内已录入数（面板头部“已录入 N/M”展示用）
 const linkedCount = computed(() => reqPanel.list.filter((r) => reqCodes.value.includes(r.code)).length)
+
+// 说明列表的需求编码筛选（空 = 全部；选项含“全部”+ 已录入编码）
+const reqFilter = ref<string | undefined>(undefined)
+const listReqFilterOptions = computed(() => [
+  { label: '全部', value: '' },
+  ...reqCodes.value.map((c) => ({ label: c, value: c })),
+])
 
 function toggleReqCode(code: string) {
   const i = reqCodes.value.indexOf(code)
@@ -1184,7 +1231,7 @@ function startDrag(e: MouseEvent, target: 'create' | 'detail') {
   const el = e.currentTarget as HTMLElement
   const handle = (target === 'create') ? el.querySelector('.pc-create-bar') : el.querySelector('.pc-detail-head')
   if (!handle || !handle.contains(e.target as Node)) return
-  if ((e.target as HTMLElement).closest('button, .pc-tool, .pc-send')) return
+  if ((e.target as HTMLElement).closest('button, .pc-tool, .pc-send, .ant-select')) return
   drag.active = true
   drag.target = target
   if (target === 'create') {
@@ -1525,6 +1572,20 @@ function toggleResolved() {
   persistMark(detail.mark, 'update')
 }
 
+/* ---- 说明关联需求编码：弹窗标题栏下拉选择，选项来自设置页已录入编码 ---- */
+const markReqOptions = computed(() =>
+  reqCodes.value.length
+    ? reqCodes.value.map((c) => ({ label: c, value: c }))
+    : [{ label: '请先在设置中录入需求编码', value: '__none__', disabled: true }],
+)
+
+function setMarkReqCode(code: unknown) {
+  if (!detail.mark) return
+  detail.mark.reqCode = typeof code === 'string' && code && code !== '__none__' ? code : undefined
+  saveMarks()
+  persistMark(detail.mark, 'update')
+}
+
 const removeConfirm = reactive({ show: false, x: 0, y: 0 })
 
 function confirmRemoveMark() {
@@ -1698,6 +1759,8 @@ const filteredMarks = computed(() => {
   sorted.sort((a, b) => b.createdAt - a.createdAt)
   // “仅显示当前页面”叠加筛选（复选，与状态选项非互斥）
   if (onlyCurrentPage.value) sorted = sorted.filter((m) => m.pagePath === route.path)
+  // 需求编码筛选叠加（选了编码则只看关联该需求的说明）
+  if (reqFilter.value) sorted = sorted.filter((m) => m.reqCode === reqFilter.value)
   if (listFilter.value === 'unresolved') return sorted.filter((m) => !m.resolved)
   if (listFilter.value === 'resolved') return sorted.filter((m) => m.resolved)
   return sorted
@@ -2227,6 +2290,13 @@ watch(() => route.path, () => {
       color: rgba(0, 0, 0, 0.4);
     }
 
+    // 标题栏需求编码关联下拉：紧跟标题，不影响右侧操作按钮
+    .pc-req-select {
+      margin-left: 10px;
+      width: 118px;
+      flex-shrink: 0;
+    }
+
     .pc-detail-actions {
       margin-left: auto;
       display: flex;
@@ -2589,6 +2659,7 @@ watch(() => route.path, () => {
       cursor: pointer;
       padding: 0;
       flex-shrink: 0;
+      margin-right: 8px; // 与右侧筛选按钮保持间隔，不紧贴
 
       svg {
         width: 16px;
@@ -2604,6 +2675,25 @@ watch(() => route.path, () => {
         border-color: rgba(42, 100, 255, 0.5);
         background: rgba(42, 100, 255, 0.08);
         color: #2A64FF;
+      }
+    }
+
+    // 需求编码筛选行：头部下方独立一行（与状态筛选叠加非互斥）
+    .pc-req-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px 10px;
+
+      .pc-req-filter-label {
+        font-size: 12px;
+        color: rgba(0, 0, 0, 0.55);
+        flex-shrink: 0;
+      }
+
+      .pc-req-filter-select {
+        flex: 1;
+        min-width: 0;
       }
     }
 
@@ -2954,6 +3044,22 @@ watch(() => route.path, () => {
           overflow: hidden;
           white-space: nowrap;
           text-overflow: ellipsis;
+        }
+
+        // 关联需求编码徽标（说明弹窗标题栏关联后展示）
+        .pc-side-item-req {
+          flex-shrink: 0;
+          margin-left: 6px;
+          padding: 0 6px;
+          height: 17px;
+          display: inline-flex;
+          align-items: center;
+          border-radius: 9px;
+          background: rgba(42, 100, 255, 0.1);
+          color: #2A64FF;
+          font-size: 11px;
+          font-weight: 600;
+          line-height: 1;
         }
 
         .pc-side-item-check {
