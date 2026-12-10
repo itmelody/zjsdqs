@@ -974,6 +974,10 @@ watch(modalScrollHost, (h) => { hostScrollTop.value = h?.scrollTop || 0 })
 
 // 锚点当前视觉坐标（弹窗相对）：字段锚定锚点按字段元素实时取（跨设备一致），
 // 其余按存储内容坐标换算（内容区减当前滚动量，固定区直取）
+// 锚点当前视觉坐标（视口坐标系）：字段锚定锚点按字段元素实时取（跨设备一致），
+// 其余换算为弹窗相对坐标。modalDetailStyle 内会加弹窗左上角转视口坐标
+// 锚点当前视觉坐标（弹窗相对坐标系，与 modalDetailStyle 的 L/T 基准一致）：
+// 字段锚定锚点按字段元素实时取（跨设备一致），其余换算内容坐标；modalRect 为弹窗矩形（响应式跟踪）
 function markVisualXY(m: PcMark): { x: number; y: number } {
   void scrollHostTick.value
   void hostScrollTop.value
@@ -984,7 +988,8 @@ function markVisualXY(m: PcMark): { x: number; y: number } {
       const fr = anchorEl.getBoundingClientRect()
       const ax = m.ax ?? fr.width - 46
       const ay = m.ay ?? -7
-      return { x: fr.left - (visibleModalEl.value?.querySelector('.ant-modal')?.getBoundingClientRect().left || 0) + ax, y: fr.top - (visibleModalEl.value?.querySelector('.ant-modal')?.getBoundingClientRect().top || 0) + ay }
+      // 弹窗相对坐标：字段视口位置 − modalRect（与气泡的 L/T 同基准，避免双基准漂移）
+      return { x: fr.left - modalRect.left + ax, y: fr.top - modalRect.top + ay }
     }
   }
   const fixedMark = !host || m.modalLevel === true || m.y - scrollHostOffset.value.y < 0
@@ -993,17 +998,28 @@ function markVisualXY(m: PcMark): { x: number; y: number } {
 const modalDetailStyle = computed(() => {
   if (!detail.mark) return {}
   const m = detail.mark
-  const { x: ax, y: ay } = markVisualXY(m)
-  // 统一放图标右下侧（右侧 30px、下方 8px），可溢出弹窗显示（fixed 层级高于弹窗/遮罩）；仅按视口收敛防丢
-  let x = ax + 30 + detailOffset.x
-  let y = ay + 8 + detailOffset.y
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-  if (x + 420 > vw) x = Math.max(8, ax - 450) + detailOffset.x // 视口右侧不足 → 图标左侧
-  if (y + 396 > vh) y = Math.max(8, vh - 408) + detailOffset.y // 视口底部不足 → 屏内上收（仍保持水平右对齐图标）
+  const { x: ax, y: ay } = markVisualXY(m) // 弹窗相对坐标
+  // 统一放图标右下侧（右侧 30px、下方 8px），可溢出弹窗显示（fixed 层级高于弹窗/遮罩）。
+  // 图标靠视口右侧（如第三列字段）：气泡左上角仍钉在图标右下侧，宽度收缩到视口内（min 260），
+  // 不再整体翻转到图标左侧（与图标脱节几百像素、视觉乱飘）；视口太窄放不下时才退图标左侧
   const L = modalRect.ready ? modalRect.left : 0
   const T = modalRect.ready ? modalRect.top : 0
-  return { left: L + x + 'px', top: T + y + 'px' }
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const iconViewX = L + ax + detailOffset.x // 图标视口 x（弹窗左缘 + 弹窗相对 x）
+  const availW = vw - 8 - (iconViewX + 30) // 图标右侧到视口右缘可用宽
+  let x = ax + 30 + detailOffset.x
+  let y = ay + 8 + detailOffset.y
+  let bw = 420
+  if (availW >= 300 && availW < 420) bw = availW // 可容收缩：钉住左上角收缩宽度
+  else if (availW < 300) {
+    // 图标右侧容不下 300：退图标左侧（左上角贴图标左缘），仍不够再限左缘
+    x = Math.max(8 - L, ax - 438) + detailOffset.x
+    const leftAvail = iconViewX - 8
+    if (leftAvail < 300 && leftAvail >= 200) bw = Math.min(420, leftAvail)
+  }
+  if (T + y + 400 > vh) y = Math.max(8, vh - T - 408) + detailOffset.y // 屏底不足：上收到屏内（极端情况，保可见优先）
+  return { left: L + x + 'px', top: T + y + 'px', ...(bw !== 420 ? { width: bw + 'px' } : {}) }
 })
 
 const createInputRef = ref<HTMLTextAreaElement>()
@@ -1608,11 +1624,23 @@ function submitCreate() {
 const detailStyle = computed(() => {
   if (!detail.mark) return {}
   const m = detail.mark
-  let x = m.x - window.scrollX + 30 + detailOffset.x
-  let y = m.y - window.scrollY + 8 + detailOffset.y
-  if (x + 440 > window.innerWidth) x = m.x - window.scrollX - 480 + detailOffset.x
-  if (y + 400 > window.innerHeight) y = Math.max(12, window.innerHeight - 412)
-  return { left: x + 'px', top: y + 'px' }
+  // 与弹窗态同规则：统一放图标右下侧；图标靠视口右侧时收缩宽度而非翻转（与图标脱节乱飘）
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const mx = m.x - window.scrollX // 图标视口 x（页面态锚点即文档坐标）
+  const my = m.y - window.scrollY
+  const availW = vw - 8 - (mx + 30)
+  let x = mx + 30 + detailOffset.x
+  let y = my + 8 + detailOffset.y
+  let bw = 420
+  if (availW >= 300 && availW < 420) bw = availW
+  else if (availW < 300) {
+    x = Math.max(8, mx - 438) + detailOffset.x
+    const leftAvail = mx - 8
+    if (leftAvail < 300 && leftAvail >= 200) bw = Math.min(420, leftAvail)
+  }
+  if (y + 400 > vh) y = Math.max(12, vh - 412) // 屏底不足：上收到屏内（极端情况，保可见优先）
+  return { left: x + 'px', top: y + 'px', ...(bw !== 420 ? { width: bw + 'px' } : {}) }
 })
 
 function openDetail(mark: PcMark) {
