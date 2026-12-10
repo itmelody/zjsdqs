@@ -18,6 +18,13 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/stdqs/, ''),
       },
+      // 项目管理系统（dqs-pm）后端（本地 5179；线上同源 /dqs-pm/api/...）
+      // 说明列表·设置页拉取非草稿需求编码用；rewrite 去掉 /dqs-pm 前缀后转发到后端 /api
+      '/dqs-pm/api': {
+        target: 'http://localhost:5179',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/dqs-pm/, ''),
+      },
       '/api': {
         target: 'http://localhost:5280',
         changeOrigin: true,

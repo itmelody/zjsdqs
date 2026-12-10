@@ -374,6 +374,12 @@
       <div v-if="!sideCollapsed" class="pc-side-body">
         <div class="pc-side-head">
           <span class="pc-side-title">说明列表</span>
+          <button class="pc-icon-btn pc-settings-trigger" :class="{ on: settingsOpen }" title="设置" @click.stop="toggleSettings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+          </button>
           <button class="pc-filter-trigger" :class="{ on: listFilter !== 'all' }" @click.stop="filterMenuOpen = !filterMenuOpen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 5 H21 L14.5 12.5 V19 L9.5 21 V12.5 Z" />
@@ -395,6 +401,44 @@
               <span>仅显示当前页面</span>
               <span class="pc-filter-count">{{ currentPageCount }}</span>
             </button>
+          </div>
+          <!-- 设置面板：从说明列表头部弹出，无遮罩（Esc/✕/点外部关闭），白底卡片风格 -->
+          <div v-if="settingsOpen" class="pc-settings" @click.stop>
+            <div class="pc-settings-head">
+              <span class="pc-settings-title">设置</span>
+              <button class="pc-settings-close" title="关闭" @click="settingsOpen = false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M6 6 L18 18 M18 6 L6 18" />
+                </svg>
+              </button>
+            </div>
+            <div class="pc-settings-sec">
+              <div class="pc-settings-sec-head">
+                <span class="pc-settings-sec-title">需求编码录入</span>
+                <span class="pc-settings-sec-meta">已录入 {{ linkedCount }}/{{ reqPanel.list.length }}</span>
+              </div>
+              <div class="pc-settings-sec-desc">来源：项目管理系统·需求管理页（非草稿需求），点击条目录入 / 取消，全员共享</div>
+              <div v-if="reqPanel.loading" class="pc-settings-loading">正在获取需求列表…</div>
+              <div v-else-if="reqPanel.error" class="pc-settings-error">
+                <span>{{ reqPanel.error }}</span>
+                <button @click="loadRequirementOptions">重试</button>
+              </div>
+              <div v-else class="pc-req-list">
+                <div v-if="!reqPanel.list.length" class="pc-req-empty">需求管理页暂无非草稿需求</div>
+                <button
+                  v-for="r in reqPanel.list"
+                  :key="r.id"
+                  class="pc-req-item"
+                  :class="{ on: reqCodes.includes(r.code) }"
+                  :title="r.title"
+                  @click="toggleReqCode(r.code)"
+                >
+                  <span class="pc-req-code">{{ r.code }}</span>
+                  <span class="pc-req-name">{{ r.title || '（未命名需求）' }}</span>
+                  <span class="pc-req-mark">{{ reqCodes.includes(r.code) ? '✓' : '+' }}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="pc-side-list">
@@ -884,6 +928,109 @@ async function apiFetch(path: string, init?: RequestInit) {
   return res.json() as Promise<PcMark[] | PcMark | { ok: boolean }>
 }
 
+/* ============ 设置面板：需求编码录入（来源 dqs-pm 需求管理页非草稿需求，全员共享） ============ */
+const settingsOpen = ref(false)
+const reqCodes = ref<string[]>([]) // 已录入的需求编码（共享设置）
+const reqPanel = reactive({ loading: false, error: '', list: [] as { id: string; code: string; title: string }[] })
+const SETTINGS_LS_KEY = 'page-comments-settings' // 非 apiMode 降级本地存储
+let lastSettingsWriteAt = 0
+
+interface DqsRequirement {
+  id: string
+  seq?: string | number
+  title?: string
+  reqStatus?: string
+  createdAt?: string
+  insertedAt?: number
+}
+
+function toggleSettings() {
+  settingsOpen.value = !settingsOpen.value
+  if (settingsOpen.value) {
+    filterMenuOpen.value = false
+    if (!reqPanel.list.length && !reqPanel.error) loadRequirementOptions()
+  }
+}
+
+// 添加顺序比较器：与需求管理页 RequirementsView.byAddedDesc 完全一致
+// （createdAt 倒序 → insertedAt 倒序 → seq 数字倒序 → seq 字符串兜底）
+function byAddedDescReq(a: DqsRequirement, b: DqsRequirement): number {
+  const ca = a.createdAt || ''
+  const cb = b.createdAt || ''
+  if (ca !== cb) return ca < cb ? 1 : -1
+  const ia = a.insertedAt ?? 0
+  const ib = b.insertedAt ?? 0
+  if (ia !== ib) return ib - ia
+  const na = parseInt(String(a.seq ?? ''), 10)
+  const nb = parseInt(String(b.seq ?? ''), 10)
+  if (!Number.isNaN(na) && !Number.isNaN(nb) && na !== nb) return nb - na
+  return String(a.seq || '').localeCompare(String(b.seq || ''))
+}
+
+// 拉取非草稿需求并按需求页同款算法计算 REQ-XXXX 编码（codeNoMap：最新添加 = 总数）
+async function loadRequirementOptions() {
+  reqPanel.loading = true
+  reqPanel.error = ''
+  try {
+    // 相对路径：线上与项目管理系统同源（/dqs-pm/api/...）；本地 dev 由 vite 代理转发到 5179
+    const res = await fetch('/dqs-pm/api/requirements')
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const rows = (await res.json()) as DqsRequirement[]
+    const all = rows.slice().sort(byAddedDescReq)
+    const codeOf = new Map<string, string>()
+    all.forEach((r, i) => codeOf.set(r.id, 'REQ-' + String(all.length - i).padStart(4, '0')))
+    reqPanel.list = all
+      .filter((r) => (r.reqStatus || '') !== '草稿')
+      .map((r) => ({ id: r.id, code: codeOf.get(r.id) || 'REQ-0000', title: String(r.title || '') }))
+      .sort((a, b) => a.code.localeCompare(b.code))
+  } catch {
+    reqPanel.error = '需求服务连接失败，请确认项目管理系统后端可用'
+    reqPanel.list = []
+  } finally {
+    reqPanel.loading = false
+  }
+}
+
+// 列表内已录入数（面板头部“已录入 N/M”展示用）
+const linkedCount = computed(() => reqPanel.list.filter((r) => reqCodes.value.includes(r.code)).length)
+
+function toggleReqCode(code: string) {
+  const i = reqCodes.value.indexOf(code)
+  if (i >= 0) reqCodes.value.splice(i, 1)
+  else reqCodes.value.push(code)
+  saveReqCodes()
+}
+
+async function loadSettings() {
+  if (apiMode.value) {
+    try {
+      const s = (await apiFetch('/comment-settings')) as { linkedReqCodes?: string[] }
+      reqCodes.value = Array.isArray(s.linkedReqCodes) ? s.linkedReqCodes : []
+      return
+    } catch { /* 服务不可用 → 降级本地存储 */ }
+  }
+  try {
+    const s = JSON.parse(localStorage.getItem(SETTINGS_LS_KEY) || '{}')
+    reqCodes.value = Array.isArray(s.linkedReqCodes) ? s.linkedReqCodes : []
+  } catch {
+    reqCodes.value = []
+  }
+}
+
+async function saveReqCodes() {
+  const payload = { linkedReqCodes: [...reqCodes.value] }
+  lastSettingsWriteAt = Date.now()
+  if (apiMode.value) {
+    try {
+      await apiFetch('/comment-settings', { method: 'PUT', body: JSON.stringify(payload) })
+      return
+    } catch {
+      message.warning('已录入编码未能同步到共享服务器，已保留在本机')
+    }
+  }
+  try { localStorage.setItem(SETTINGS_LS_KEY, JSON.stringify(payload)) } catch { /* 存储满：静默 */ }
+}
+
 // 旧数据迁移：本机 localStorage → 服务器（仅上传服务器还没有的）
 async function migrateLocalToServer() {
   const localAll: PcMark[] = []
@@ -942,8 +1089,17 @@ function connectCommentSSE() {
   if (commentSSE) return
   try {
     commentSSE = new EventSource(API_BASE + '/comment-events')
-    commentSSE.onmessage = () => {
+    commentSSE.onmessage = (ev) => {
       if (!apiMode.value) return
+      // 设置变更（他人在设置页录入/取消需求编码）→ 实时同步共享设置
+      try {
+        const data = JSON.parse(ev.data || '{}')
+        if (data && data.action === 'settings') {
+          if (Date.now() - lastSettingsWriteAt < 1500) return // 自己刚保存：本地已是最新
+          loadSettings()
+          return
+        }
+      } catch { /* 消息体非 JSON：忽略，按评论数据刷新处理 */ }
       if (Date.now() - lastLocalWriteAt < 1500) return // 自己刚写：本地已是最新
       loadAllFromServer() // 轻量全量刷新（评论数据量小，简单可靠）
     }
@@ -1687,6 +1843,7 @@ function tryOpenModalForMark(m: PcMark, attempt = 0) {
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
+    settingsOpen.value = false
     closeAll()
     previewSrc.value = ''
     closeFilePreview()
@@ -1696,6 +1853,10 @@ function onKeydown(e: KeyboardEvent) {
 function onGlobalMouseDown(e: MouseEvent) {
   if (filterMenuOpen.value && !(e.target as HTMLElement).closest('.pc-filter-trigger, .pc-filter-menu')) {
     filterMenuOpen.value = false
+  }
+  // 点设置面板/设置按钮以外：关闭设置面板（面板自身无遮罩，同筛选菜单交互）
+  if (settingsOpen.value && !(e.target as HTMLElement).closest('.pc-settings, .pc-settings-trigger')) {
+    settingsOpen.value = false
   }
   // 点外面关闭浮层：弹窗态（comment 层内不渲染遮罩）时的新建/详情气泡无遮罩可点，
   // 用全局 mousedown 判定“点在气泡外”即关闭。页面态有 pc-mask，此处同样适用（不重复触发问题：closeAll 幂等）。
@@ -1714,7 +1875,7 @@ onMounted(() => {
   loadMarks()
   loadAllMarks()
   // 多人共享模式：尝试联通评论服务（成功则迁移旧数据 + SSE 实时同步；失败降级 localStorage 单机模式）
-  loadAllFromServer().then(() => { if (apiMode.value) connectCommentSSE() })
+  loadAllFromServer().then(() => { if (apiMode.value) connectCommentSSE(); loadSettings() })
   refreshModalState()
   modalObserver = new MutationObserver(() => refreshModalState())
   modalObserver.observe(document.body, { childList: true, subtree: true })
@@ -2413,6 +2574,235 @@ watch(() => route.path, () => {
 
     display: flex;
     align-items: center;
+
+    // 设置入口：头部小图标按钮（齿轮），与筛选按钮同行
+    .pc-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: #fff;
+      border-radius: 7px;
+      color: rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      &:hover {
+        border-color: rgba(42, 100, 255, 0.5);
+        color: #2A64FF;
+      }
+
+      &.on {
+        border-color: rgba(42, 100, 255, 0.5);
+        background: rgba(42, 100, 255, 0.08);
+        color: #2A64FF;
+      }
+    }
+
+    // 设置面板：白底卡片（与说明列表同风格），无遮罩，Esc/✕/点外部关闭
+    .pc-settings {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 420px;
+      max-width: calc(100vw - 32px);
+      z-index: 40;
+      background: #fff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 12px;
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+
+      .pc-settings-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px 10px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+
+        .pc-settings-title {
+          font-size: 15px;
+          font-weight: 600;
+          color: rgba(0, 0, 0, 0.88);
+        }
+
+        .pc-settings-close {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 24px;
+          height: 24px;
+          border: none;
+          background: transparent;
+          border-radius: 6px;
+          color: rgba(0, 0, 0, 0.45);
+          cursor: pointer;
+          padding: 0;
+
+          svg {
+            width: 14px;
+            height: 14px;
+          }
+
+          &:hover {
+            background: rgba(0, 0, 0, 0.06);
+            color: rgba(0, 0, 0, 0.88);
+          }
+        }
+      }
+
+      .pc-settings-sec {
+        padding: 12px 14px;
+
+        .pc-settings-sec-head {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+
+          .pc-settings-sec-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(0, 0, 0, 0.88);
+            position: relative;
+            padding-left: 8px;
+
+            &::before {
+              content: '';
+              position: absolute;
+              left: 0;
+              top: 3px;
+              bottom: 3px;
+              width: 3px;
+              border-radius: 2px;
+              background: #2A64FF;
+            }
+          }
+
+          .pc-settings-sec-meta {
+            font-size: 12px;
+            color: rgba(0, 0, 0, 0.45);
+          }
+        }
+
+        .pc-settings-sec-desc {
+          margin-top: 4px;
+          font-size: 12px;
+          line-height: 1.5;
+          color: rgba(0, 0, 0, 0.45);
+        }
+
+        .pc-settings-loading,
+        .pc-req-empty {
+          margin-top: 10px;
+          padding: 18px 0;
+          text-align: center;
+          font-size: 12px;
+          color: rgba(0, 0, 0, 0.45);
+        }
+
+        .pc-settings-error {
+          margin-top: 10px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 8px;
+          padding: 14px 0;
+          font-size: 12px;
+          color: #ff4d4f;
+
+          button {
+            border: 1px solid rgba(42, 100, 255, 0.4);
+            background: #fff;
+            color: #2A64FF;
+            font-size: 12px;
+            padding: 3px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+
+            &:hover {
+              background: rgba(42, 100, 255, 0.06);
+            }
+          }
+        }
+
+        .pc-req-list {
+          margin-top: 8px;
+          max-height: 300px;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .pc-req-item {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          width: 100%;
+          border: 1px solid transparent;
+          background: #f7f8fa;
+          border-radius: 8px;
+          padding: 7px 10px;
+          cursor: pointer;
+          text-align: left;
+          font-size: 12px;
+
+          &:hover {
+            background: #f0f4ff;
+            border-color: rgba(42, 100, 255, 0.25);
+          }
+
+          &.on {
+            background: rgba(42, 100, 255, 0.08);
+            border-color: rgba(42, 100, 255, 0.45);
+          }
+
+          .pc-req-code {
+            flex-shrink: 0;
+            color: #2A64FF;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+          }
+
+          .pc-req-name {
+            flex: 1;
+            min-width: 0;
+            color: rgba(0, 0, 0, 0.78);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .pc-req-mark {
+            flex-shrink: 0;
+            width: 18px;
+            height: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            color: rgba(0, 0, 0, 0.35);
+            font-size: 12px;
+            line-height: 1;
+          }
+
+          &.on .pc-req-mark {
+            border-color: transparent;
+            background: #2A64FF;
+            color: #fff;
+          }
+        }
+      }
+    }
 
     .pc-filter-trigger {
       display: inline-flex;

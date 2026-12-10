@@ -8,6 +8,8 @@
  *   POST /api/comment-marks            → 新增锚点 { mark }
  *   PUT  /api/comment-marks/:id        → 整体更新锚点（回复/状态/拖动定位，前端提交完整对象）
  *   DELETE /api/comment-marks/:id      → 删除锚点
+ *   GET  /api/comment-settings         → 共享设置（如已录入的需求编码列表）
+ *   PUT  /api/comment-settings         → 保存设置（浅合并，白名单字段校验，SSE 广播 settings 事件）
  * - SSE：GET /api/comment-events → 任一客户端增删改后推送 { action, id, path } 给所有在线客户端
  * - 附件：评论截图/文件图片以前端 base64 内嵌在 mark.comments 内（无独立附件上传）
  * - 存储：JSON 文件（server-comment/data/marks.json），与项目管理系统同款模式，兼容 Node 16，无原生依赖
@@ -21,6 +23,7 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DATA_DIR = path.join(__dirname, 'data')
 const DB_FILE = path.join(DATA_DIR, 'marks.json')
+const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
 fs.mkdirSync(DATA_DIR, { recursive: true })
 
 const PORT = Number(process.env.PORT || 5280)
@@ -42,6 +45,29 @@ function writeAll(rows) {
   const tmp = DB_FILE + '.tmp'
   fs.writeFileSync(tmp, JSON.stringify(rows, null, 2))
   fs.renameSync(tmp, DB_FILE)
+}
+
+/* ============ 共享设置（说明列表·设置页） ============ */
+function readSettings() {
+  try {
+    const obj = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))
+    return obj && typeof obj === 'object' ? obj : {}
+  } catch {
+    return {}
+  }
+}
+function writeSettings(obj) {
+  const tmp = SETTINGS_FILE + '.tmp'
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2))
+  fs.renameSync(tmp, SETTINGS_FILE)
+}
+// 白名单字段：只接受已知结构，其余丢弃（防止脏数据入文件）
+function sanitizeSettings(body) {
+  const out = {}
+  if (body && Array.isArray(body.linkedReqCodes)) {
+    out.linkedReqCodes = [...new Set(body.linkedReqCodes.filter((c) => typeof c === 'string'))]
+  }
+  return out
 }
 
 /* ============ SSE ============ */
@@ -117,6 +143,19 @@ app.delete('/api/comment-marks/:id', (req, res) => {
   writeAll(rows)
   broadcast({ action: 'delete', id: removed.id, path: removed.pagePath })
   res.json({ ok: true })
+})
+
+/* ============ 共享设置路由 ============ */
+app.get('/api/comment-settings', (_req, res) => {
+  res.json(readSettings())
+})
+
+app.put('/api/comment-settings', (req, res) => {
+  const clean = sanitizeSettings(req.body || {})
+  const next = { ...readSettings(), ...clean, updatedAt: Date.now() }
+  writeSettings(next)
+  broadcast({ action: 'settings' })
+  res.json(next)
 })
 
 app.get('/api/comment-events', (req, res) => {
