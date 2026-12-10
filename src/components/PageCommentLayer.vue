@@ -86,7 +86,6 @@
     >
       <div class="pc-detail-head">
         <span class="pc-detail-title">说明#{{ markNo(detail.mark) }}</span>
-        <span class="pc-detail-count" v-if="detail.mark.comments.length">{{ detail.mark.comments.length }} 条</span>
         <a-select
           class="pc-req-select"
           size="small"
@@ -96,7 +95,6 @@
           allow-clear
           :dropdown-match-select-width="false"
           :get-popup-container="(trig: HTMLElement) => trig.closest('.pc-bubble') || trig.parentElement"
-          :title="detail.mark.reqCode ? reqTip(detail.mark.reqCode) : '选择需求编码关联本说明'"
           @change="setMarkReqCode"
         />
         <div class="pc-detail-actions">
@@ -288,8 +286,7 @@
         <!-- 详情头部 + 列表 + 回复（与页面版一致，嵌入弹窗） -->
         <div class="pc-detail-head">
           <span class="pc-detail-title">说明#{{ markNo(detail.mark) }}</span>
-          <span class="pc-detail-count" v-if="detail.mark.comments.length">{{ detail.mark.comments.length }} 条</span>
-            <a-select
+          <a-select
               class="pc-req-select"
               size="small"
               :value="detail.mark.reqCode || undefined"
@@ -298,7 +295,6 @@
               allow-clear
               :dropdown-match-select-width="false"
               :get-popup-container="(trig: HTMLElement) => trig.closest('.pc-bubble') || trig.parentElement"
-              :title="detail.mark.reqCode ? reqTip(detail.mark.reqCode) : '选择需求编码关联本说明'"
               @change="setMarkReqCode"
             />
           <div class="pc-detail-actions">
@@ -556,7 +552,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick, h } from 'vue'
 import { useRoute } from 'vue-router'
 import router from '@/router'
 import { Modal, message } from 'ant-design-vue'
@@ -904,7 +900,7 @@ const modalDetailStyle = computed(() => {
   const T = modalRect.ready ? modalRect.top : 0
   const w = modalRect.ready ? modalRect.width : 1000
   const h = modalRect.ready ? modalRect.height : 520
-  if (x + 352 > w) x = Math.max(8, ax - 382) + detailOffset.x
+  if (x + 432 > w) x = Math.max(8, ax - 462) + detailOffset.x
   if (y + 400 > h) y = Math.max(8, h - 412) + detailOffset.y
   return { left: L + x + 'px', top: T + y + 'px' }
 })
@@ -1050,11 +1046,21 @@ async function loadRequirementOptions() {
 // 列表内已录入数（面板头部“已录入 N/M”展示用）
 const linkedCount = computed(() => reqPanel.list.filter((r) => reqCodes.value.includes(r.code)).length)
 
-// 说明列表的需求编码筛选（空 = 全部；选项含“全部”+ 已录入编码，title 悬停显示需求名称）
+// 编码下拉选项 label：编码右侧直接显示需求名称（不再用 title 浮窗；无名称时仅编码）
+function reqOptionLabel(code: string): ReturnType<typeof h> {
+  const title = reqTitleMap.value.get(code)
+  if (!title) return h('span', { class: 'pc-req-opt-label' }, [h('span', { class: 'pc-req-opt-code' }, code)])
+  return h('span', { class: 'pc-req-opt-label' }, [
+    h('span', { class: 'pc-req-opt-code' }, code),
+    h('span', { class: 'pc-req-opt-title' }, title),
+  ])
+}
+
+// 说明列表的需求编码筛选（空 = 全部；选项含“全部”+ 已录入编码，label 直接显示编码+名称）
 const reqFilter = ref<string | undefined>(undefined)
 const listReqFilterOptions = computed(() => [
   { label: '全部', value: '' },
-  ...reqCodes.value.map((c) => ({ label: c, value: c, title: reqTip(c) })),
+  ...reqCodes.value.map((c) => ({ label: reqOptionLabel(c), value: c })),
 ])
 
 function toggleReqCode(code: string) {
@@ -1468,7 +1474,7 @@ const detailStyle = computed(() => {
   const m = detail.mark
   let x = m.x - window.scrollX + 30 + detailOffset.x
   let y = m.y - window.scrollY + 8 + detailOffset.y
-  if (x + 360 > window.innerWidth) x = m.x - window.scrollX - 390 + detailOffset.x
+  if (x + 440 > window.innerWidth) x = m.x - window.scrollX - 480 + detailOffset.x
   if (y + 400 > window.innerHeight) y = Math.max(12, window.innerHeight - 412)
   return { left: x + 'px', top: y + 'px' }
 })
@@ -1483,6 +1489,26 @@ function openDetail(mark: PcMark) {
   detail.replyFiles = []
   cancelEdit()
   ensureModalRectTracking() // 详情打开时确保矩形已同步（避免动画期旧值）
+  // 弹窗内锚点：若在滚动容器深处（视口外），自动滚动到锚点附近（点列表项/切页签后都可定位）
+  // 延时等待：页签切换/弹窗刚打开时内容区重建，滚动容器尺寸稳定后再滚
+  if (mark.belongModal) setTimeout(() => maybeScrollModalToMark(mark), 320)
+}
+
+// 弹窗滚动容器滚到锚点可视位置：锚点存为内容坐标（弹窗坐标 + 创建时滚动量），
+// 滚动目标 = 锚点内容 y − 容器顶部偏移 − 容器高 1/3（锚点落在可视区上部，下方留气泡空间）；
+// 锚点已可见（用户直接点锚点图标）或属固定区（页签栏等，不受滚动影响）则不动
+function maybeScrollModalToMark(m: PcMark) {
+  const host = modalScrollHost.value
+  if (!host || !modalOpen.value) return
+  const off = scrollHostOffset.value
+  const contentY = m.y - off.y
+  if (contentY < 0) return // 固定区锚点：不随滚动，永远可见
+  const visY = contentY - host.scrollTop
+  if (visY >= 0 && visY <= host.clientHeight - 40) return // 已在可视区
+  const maxTop = Math.max(0, host.scrollHeight - host.clientHeight)
+  const target = Math.max(0, Math.min(maxTop, contentY - host.clientHeight / 3))
+  if (Math.abs(host.scrollTop - target) < 4) return
+  host.scrollTo({ top: target, behavior: 'smooth' })
 }
 
 function closeAll() {
@@ -1588,10 +1614,10 @@ function toggleResolved() {
   persistMark(detail.mark, 'update')
 }
 
-/* ---- 说明关联需求编码：弹窗标题栏下拉选择，选项来自设置页已录入编码，title 悬停显示需求名称 ---- */
+/* ---- 说明关联需求编码：弹窗标题栏下拉选择，选项来自设置页已录入编码，label 直接显示编码+名称 ---- */
 const markReqOptions = computed(() =>
   reqCodes.value.length
-    ? reqCodes.value.map((c) => ({ label: c, value: c, title: reqTip(c) }))
+    ? reqCodes.value.map((c) => ({ label: reqOptionLabel(c), value: c }))
     : [{ label: '请先在设置中录入需求编码', value: '__none__', disabled: true }],
 )
 
@@ -2026,6 +2052,28 @@ watch(() => route.path, () => {
 <style lang="scss" scoped>
 .page-comment-layer {
   position: absolute;
+
+  // 下拉选项/选中态：编码右侧直接跟需求名称（编码主体蓝、名称次色，超宽截断）
+  .pc-req-opt-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+
+    .pc-req-opt-code {
+      color: #2A64FF;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .pc-req-opt-title {
+      color: rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
   top: 0;
   left: 0;
   width: 100%;
@@ -2083,6 +2131,11 @@ watch(() => route.path, () => {
   pointer-events: auto;
   z-index: 1100; // 高于 ant-modal(1000)：弹窗上右键新建的气泡可见
   user-select: none;
+
+  // 详情气泡：标题栏含编码+需求名称内联展示，比创建气泡略宽（420）
+  &.pc-detail {
+    width: 420px;
+  }
 
   &.dragging {
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.26), 0 2px 8px rgba(0, 0, 0, 0.14);
@@ -2315,16 +2368,15 @@ watch(() => route.path, () => {
     }
 
     .pc-detail-count {
-      margin-left: 8px;
-      font-size: 12px;
-      color: rgba(0, 0, 0, 0.4);
+      display: none; // 标题栏空间让给编码+需求名称内联展示（评论数可在评论区直观感知）
     }
 
-    // 标题栏需求编码关联下拉：紧跟标题，不影响右侧操作按钮
+    // 标题栏需求编码关联下拉：紧跟标题，不影响右侧操作按钮；选中态显示编码+名称（过长截断）
     .pc-req-select {
-      margin-left: 10px;
-      width: 118px;
-      flex-shrink: 0;
+      margin-left: 8px;
+      width: 244px;
+      min-width: 150px;
+      flex: 0 1 244px; // 空间紧张时收缩，名称截断省略
     }
 
     .pc-detail-actions {
@@ -3010,11 +3062,11 @@ watch(() => route.path, () => {
       flex-shrink: 0;
     }
 
-    .pc-req-filter-select {
-      flex: 1 1 0;
-      min-width: 0;
-      max-width: 180px; // 居中时下拉不过度拉宽，与标签形成紧凑组合
-    }
+      .pc-req-filter-select {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 224px; // 选“编码+名称”时容纳更多文字，过长截断
+      }
   }
 
   .pc-side-list {
