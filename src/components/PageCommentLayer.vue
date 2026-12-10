@@ -222,7 +222,7 @@
         :key="mark.id"
         class="pc-mark pc-mark-modal"
         :class="{ resolved: mark.resolved, dragging: markDrag.active && markDrag.id === mark.id }"
-        :style="{ left: mark.x - scrollHostOffset.x + 'px', top: mark.y - scrollHostOffset.y + 'px' }"
+        :style="markHostStyle(mark)"
         :title="mark.resolved ? '文本说明（已解决，可拖动）' : '文本说明（未解决，可拖动）'"
         @mousedown.stop="onMarkMouseDown($event, mark)"
         @click.stop="onMarkClick(mark)"
@@ -594,6 +594,12 @@ interface PcMark {
   modalLevel?: boolean
   // 关联需求编码（设置页已录入的 REQ-XXXX，说明弹窗标题栏可改，说明列表可按此筛选）
   reqCode?: string
+  // 锚定字段标签（弹窗内锚点）：如"支座型式"——渲染时实时按该字段元素定位，
+  // 从根本上解决不同电脑弹窗宽度/行高差异导致的锚点漂移；找不到字段时回退 x/y 坐标
+  anchorLabel?: string
+  // 相对锚定字段左上角的偏移（拖动更新）；缺省 = 字段右上角标准贴附
+  ax?: number
+  ay?: number
 }
 
 const route = useRoute()
@@ -656,6 +662,7 @@ const composer = reactive({
   text: '',
   images: [] as string[],
   files: [] as PcFile[],
+  targetEl: null as HTMLElement | null, // 右键命中的元素（提交时反查锚定字段）
 })
 const emojiOpen = ref(false)
 const emojiList = ['😀', '😅', '👍', '👎', '🙏', '🎉', '❤️', '🔥', '✅', '❌', '⚠️', '💡', '📌', '🤔', '😂', '😮']
@@ -844,6 +851,70 @@ const scrollHostOffset = computed(() => {
   return { x: hr.left - mr.left, y: hr.top - mr.top }
 })
 
+/* ============ 弹窗内锚点的"字段锚定"模式 ============ */
+// 起因：锚点存弹窗像素坐标，不同电脑弹窗宽度/行高不同（三列表单位置随之变化），坐标固定导致锚点漂到别的字段。
+// 方案：锚点记录目标字段标签文本（如"支座型式"），渲染时实时按字段元素定位——任何设备精确贴附同字段。
+
+// 从任意元素向上找"带标签的字段容器"（最多 4 层），返回 { el, label, rect }
+// 覆盖两类结构：antd 表单（.ant-form-item + label）/ 资料卡表格（.ant-table-cell + .card-cell-label，值格无标签时沿行找前格标签）
+function findAnchorField(from: HTMLElement | null): { el: HTMLElement; label: string; rect: DOMRect } | null {
+  let cur: HTMLElement | null = from
+  for (let i = 0; cur && i < 4; i++) {
+    const cell = cur.closest<HTMLElement>('.ant-form-item, .survey-cell, .ant-table-cell')
+    if (cell) {
+      const labelEl = cell.querySelector<HTMLElement>('.ant-form-item-label label, .ant-form-item-label, label, .survey-label, .card-cell-label')
+      if (labelEl) {
+        const text = (labelEl.textContent || '').replace(/[*＊\s：:]/g, '')
+        if (text) return { el: cell, label: text, rect: cell.getBoundingClientRect() }
+      }
+      // 值单元格无标签（如资料卡表格）：同表行内取前一列标签单元格
+      const rowLabel = cell.closest('tr')?.querySelector<HTMLElement>('.card-cell-label, .ant-form-item-label, label')
+      const rowText = (rowLabel?.textContent || '').replace(/[*＊\s：:]/g, '')
+      if (rowText) return { el: cell, label: rowText, rect: cell.getBoundingClientRect() }
+    }
+    cur = cur.parentElement
+  }
+  return null
+}
+
+// 按标签文本在弹窗内找字段元素（按 tick 缓存，一次布局周期内复用）
+let anchorFieldCacheTick = -1
+let anchorFieldCache = new Map<string, HTMLElement | null>()
+function getAnchorFieldEl(label: string): HTMLElement | null {
+  if (anchorFieldCacheTick !== scrollHostTick.value) {
+    anchorFieldCacheTick = scrollHostTick.value
+    anchorFieldCache = new Map()
+  }
+  if (anchorFieldCache.has(label)) return anchorFieldCache.get(label) || null
+  const modal = visibleModalEl.value
+  let el: HTMLElement | null = null
+  if (modal) {
+    const labelSel = ['.card-cell-label', '.survey-label', '.ant-form-item-label', 'label'].join(',')
+    const labelEls = [...modal.querySelectorAll<HTMLElement>(labelSel)]
+    const labelEl = labelEls.find((l) => (l.textContent || '').replace(/[*＊\s：:]/g, '') === label)
+    el = (labelEl?.closest<HTMLElement>('.ant-form-item, .survey-cell, .ant-table-cell')) || null
+  }
+  anchorFieldCache.set(label, el)
+  return el
+}
+
+// 锚定字段锚点渲染 left/top（相对滚动容器的"内容坐标"）：字段 rect − host rect + 当前滚动量 + 相对字段偏移。
+// 注意容器内 absolute 子元素随滚动上移（top 是内容坐标），视觉差值必须补 scrollTop 才贴得住；
+// 水平方向无滚动直取差值。响应式信号：hostScrollTop（滚动即时）+ scrollHostTick（300ms 轮询驱动布局变化）
+function anchorHostXY(m: PcMark): { left: string; top: string } | null {
+  void scrollHostTick.value
+  void hostScrollTop.value
+  if (!m.anchorLabel) return null
+  const field = getAnchorFieldEl(m.anchorLabel)
+  const host = modalScrollHost.value
+  if (!field || !host) return null
+  const fr = field.getBoundingClientRect()
+  const hr = host.getBoundingClientRect()
+  const ax = m.ax ?? fr.width - 46 // 缺省：字段右上角（图标宽40，内收 6）
+  const ay = m.ay ?? -7
+  return { left: Math.round(fr.left - hr.left + ax) + 'px', top: Math.round(fr.top - hr.top + host.scrollTop + ay) + 'px' }
+}
+
 // 弹窗矩形（响应式）：弹窗打开动画期间逐帧刷新，位置稳定后自动停帧。
 // 不能在 computed 里一次性读 rect——打开瞬间取到的是动画起始的瞬时矩形，导致气泡错位且永不重算
 const modalRect = reactive({ left: 0, top: 0, width: 0, height: 0, ready: false })
@@ -900,13 +971,30 @@ function onCaptureScroll() {
 // 页签切换等场景滚动容器会换成另一个元素（新容器 scrollTop 归零且无 scroll 事件），
 // must 同步：否则气泡用旧容器的 scrollTop 计算位置，飘到视口外
 watch(modalScrollHost, (h) => { hostScrollTop.value = h?.scrollTop || 0 })
+
+// 锚点当前视觉坐标（弹窗相对）：字段锚定锚点按字段元素实时取（跨设备一致），
+// 其余按存储内容坐标换算（内容区减当前滚动量，固定区直取）
+function markVisualXY(m: PcMark): { x: number; y: number } {
+  void scrollHostTick.value
+  void hostScrollTop.value
+  const host = modalScrollHost.value
+  if (m.anchorLabel && host) {
+    const anchorEl = getAnchorFieldEl(m.anchorLabel)
+    if (anchorEl) {
+      const fr = anchorEl.getBoundingClientRect()
+      const ax = m.ax ?? fr.width - 46
+      const ay = m.ay ?? -7
+      return { x: fr.left - (visibleModalEl.value?.querySelector('.ant-modal')?.getBoundingClientRect().left || 0) + ax, y: fr.top - (visibleModalEl.value?.querySelector('.ant-modal')?.getBoundingClientRect().top || 0) + ay }
+    }
+  }
+  const fixedMark = !host || m.modalLevel === true || m.y - scrollHostOffset.value.y < 0
+  return { x: fixedMark ? m.x : m.x - (host?.scrollLeft || 0), y: fixedMark ? m.y : m.y - hostScrollTop.value }
+}
 const modalDetailStyle = computed(() => {
   if (!detail.mark) return {}
   const m = detail.mark
-  const host = modalScrollHost.value
-  const fixedMark = !host || m.modalLevel === true || m.y - scrollHostOffset.value.y < 0
-  const ay = fixedMark ? m.y : m.y - hostScrollTop.value
-  const ax = fixedMark ? m.x : m.x - (host?.scrollLeft || 0)
+  const { x: ax, y: ay } = markVisualXY(m)
+  // 统一放图标右下侧（右侧 30px、下方 8px），可溢出弹窗显示（fixed 层级高于弹窗/遮罩）；仅按视口收敛防丢
   let x = ax + 30 + detailOffset.x
   let y = ay + 8 + detailOffset.y
   const vw = window.innerWidth
@@ -1311,6 +1399,8 @@ const markDrag = reactive({
   startY: 0,
   origX: 0,
   origY: 0,
+  origAX: null as number | null, // 锚定字段锚点的拖动起始 ax（null = 非锚定/无偏移）
+  origAY: null as number | null,
   moved: false,
 })
 
@@ -1322,8 +1412,25 @@ function onMarkMouseDown(e: MouseEvent, mark: PcMark) {
   markDrag.startY = e.clientY
   markDrag.origX = mark.x
   markDrag.origY = mark.y
+  // 锚定字段锚点：缺省 ax/ay（右上角贴附）初始化为字段宽派生值，拖动一次性基准
+  const fieldEl = mark.anchorLabel ? getAnchorFieldEl(mark.anchorLabel) : null
+  if (mark.anchorLabel) {
+    markDrag.origAX = mark.ax ?? (fieldEl?.getBoundingClientRect().width || 200) - 46
+    markDrag.origAY = mark.ay ?? -7
+  } else {
+    markDrag.origAX = null
+    markDrag.origAY = null
+  }
   markDrag.moved = false
   e.preventDefault()
+}
+
+// 拖动到弹窗滚动容器内锚点渲染样式：有 anchorLabel 且字段存在 → 按字段元素定位（跨设备一致）；
+// 否则回退内容坐标模式
+function markHostStyle(m: PcMark): Record<string, string> {
+  const anchor = anchorHostXY(m)
+  if (anchor) return anchor
+  return { left: m.x - scrollHostOffset.value.x + 'px', top: m.y - scrollHostOffset.value.y + 'px' }
 }
 
 function onMarkDragMove(e: MouseEvent) {
@@ -1336,6 +1443,11 @@ function onMarkDragMove(e: MouseEvent) {
   if (!mark) return
   mark.x = Math.max(0, markDrag.origX + dx)
   mark.y = Math.max(0, markDrag.origY + dy)
+  // 字段锚定锚点：按拖动起点基准一次性更新相对字段偏移 ax/ay（x/y 仅作回退坐标保留）
+  if (markDrag.origAX != null) {
+    mark.ax = markDrag.origAX + dx
+    mark.ay = (markDrag.origAY ?? -7) + dy
+  }
 }
 
 function onMarkDragEnd() {
@@ -1371,6 +1483,12 @@ function onContextMenu(e: MouseEvent) {
   composer.show = true
   composer.x = Math.min(e.clientX, window.innerWidth - 360)
   composer.y = Math.min(e.clientY, window.innerHeight - 240)
+  composer.targetEl = target // 右键命中元素：提交时反查锚定字段（Figma 风格锚定，跨设备不漂移）
+  // 命中评论层自身元素（既有锚点图标/气泡）时按坐标反查底层页面元素（否则向上找不到字段容器）
+  if (target.closest('.pc-mark, .pc-bubble, .page-comment-layer')) {
+    const below = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el instanceof HTMLElement && !el.closest('.page-comment-layer'))
+    if (below) composer.targetEl = below as HTMLElement
+  }
   composer.text = ''
   composer.images = []
   composer.files = []
@@ -1452,10 +1570,15 @@ function submitCreate() {
   const relY = composer.y + 26 - (mr?.top || 0)
   const inHostX = !!host && relX >= off.x
   const inHostY = !!host && relY >= off.y
+  // 字段锚定：右键命中元素向上找带标签的字段容器（如"支座型式"单元格）→
+  // 记录 anchorLabel + 相对字段偏移，渲染时按字段元素实时定位（跨设备不漂移）；
+  // x/y 仍存内容坐标作回退（字段不存在/标签变更时按坐标渲染）
+  const field = inModal && inHostY ? findAnchorField(composer.targetEl) : null
   const mark: PcMark = {
     id: uid(),
     x: inModal ? Math.max(0, relX + (inHostX ? (host?.scrollLeft || 0) : 0)) : composer.x + 18 + window.scrollX,
     y: inModal ? Math.max(0, relY + (inHostY ? (host?.scrollTop || 0) : 0)) : composer.y + 26 + window.scrollY,
+    anchorLabel: field?.label,
     resolved: false,
     createdAt: Date.now(),
     pagePath: route.path,
@@ -1507,19 +1630,23 @@ function openDetail(mark: PcMark) {
   if (mark.belongModal) setTimeout(() => maybeScrollModalToMark(mark), 320)
 }
 
-// 弹窗滚动容器滚到锚点可视位置：锚点存为内容坐标（弹窗坐标 + 创建时滚动量），
-// 滚动目标 = 锚点内容 y − 容器顶部偏移 − 容器高 1/3（锚点落在可视区上部，下方留气泡空间）；
-// 锚点已可见（用户直接点锚点图标）或属固定区（页签栏等，不受滚动影响）则不动
+// 锚定字段锚点：字段在当前视口外时滚到可视位置（其余坐标锚点沿用内容坐标计算）
 function maybeScrollModalToMark(m: PcMark) {
   const host = modalScrollHost.value
   if (!host || !modalOpen.value) return
-  const off = scrollHostOffset.value
-  const contentY = m.y - off.y
-  if (contentY < 0) return // 固定区锚点：不随滚动，永远可见
-  const visY = contentY - host.scrollTop
+  let visY: number
+  if (m.anchorLabel) {
+    const field = getAnchorFieldEl(m.anchorLabel)
+    if (!field) return // 字段不在当前页签：不滚动
+    visY = field.getBoundingClientRect().top - host.getBoundingClientRect().top
+  } else {
+    const off = scrollHostOffset.value
+    const contentY = m.y - off.y
+    if (contentY < 0) return // 固定区锚点：不随滚动，永远可见
+    visY = contentY - host.scrollTop
+  }
   if (visY >= 0 && visY <= host.clientHeight - 40) return // 已在可视区
-  const maxTop = Math.max(0, host.scrollHeight - host.clientHeight)
-  const target = Math.max(0, Math.min(maxTop, contentY - host.clientHeight / 3))
+  const target = Math.max(0, Math.min(host.scrollHeight - host.clientHeight, host.scrollTop + visY - host.clientHeight / 3))
   if (Math.abs(host.scrollTop - target) < 4) return
   host.scrollTo({ top: target, behavior: 'smooth' })
 }
