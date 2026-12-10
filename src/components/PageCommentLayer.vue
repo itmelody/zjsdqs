@@ -472,7 +472,7 @@
             v-model:value="reqFilter"
             size="small"
             :options="listReqFilterOptions"
-            placeholder="全部说明"
+            placeholder="全部需求"
             allow-clear
             :dropdown-match-select-width="false"
             class="pc-req-filter-select"
@@ -2686,25 +2686,6 @@ watch(() => route.path, () => {
       }
     }
 
-    // 需求编码筛选行：头部下方独立一行（与状态筛选叠加非互斥）
-    .pc-req-filter-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0 14px 10px;
-
-      .pc-req-filter-label {
-        font-size: 12px;
-        color: rgba(0, 0, 0, 0.55);
-        flex-shrink: 0;
-      }
-
-      .pc-req-filter-select {
-        flex: 1;
-        min-width: 0;
-      }
-    }
-
     // 设置面板：白底卡片（与说明列表同风格），无遮罩，Esc/✕/点外部关闭
     .pc-settings {
       position: absolute;
@@ -2989,6 +2970,28 @@ watch(() => route.path, () => {
           background: rgba(255, 255, 255, 0.08);
         }
       }
+    }
+  }
+
+  // 需求编码筛选行：头部下方独立一行（与状态筛选叠加非互斥）
+  // 注意：模板上是 .pc-side-body 的直接子级（与 .pc-side-head 平级），样式不可嵌在 .pc-side-head 内（否则选择器匹配不到）
+  .pc-req-filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: center; // 标签+下拉整体居中
+    column-gap: 12px;
+    padding: 0 14px 10px;
+
+    .pc-req-filter-label {
+      font-size: 12px;
+      color: rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+    }
+
+    .pc-req-filter-select {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 180px; // 居中时下拉不过度拉宽，与标签形成紧凑组合
     }
   }
 
