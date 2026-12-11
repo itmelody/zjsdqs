@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>新增道路·承灾体普查表 开发需求全景图</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 2850px; background: #fff; font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif; }
+  /* ===== 头部横幅 ===== */
+  .banner { width: 2850px; height: 92px; background: linear-gradient(105deg, #0d3b8e 0%, #1677ff 60%, #3b96ff 100%); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 56px; }
+  .banner .t h1 { font-size: 42px; font-weight: 700; letter-spacing: 2px; }
+  .banner .meta { text-align: right; font-size: 16px; line-height: 2.0; opacity: .95; }
+  .banner .meta b { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: 1px 11px; margin-left: 8px; font-weight: 600; }
+
+  /* ===== 主体三栏 ===== */
+  .stage { position: relative; width: 2850px; }
+  .col-L { position: absolute; left: 12px; top: 0; width: 560px; }
+  .col-R { position: absolute; left: 1660px; top: 0; width: 1180px; }
+  .shot-wrap { position: absolute; left: 596px; top: 36px; width: 1044px; }
+  .shot-frame { border: 2px solid #d4e3ff; box-shadow: 0 10px 36px rgba(13,59,142,.18); border-radius: 10px; overflow: hidden; background: #fff; }
+  .shot-wrap img { display: block; width: 1040px; }
+
+  /* ===== 左列黄色便签（含来源/选项/红线细节）===== */
+  .note { position: absolute; left: 0; width: 100%; background: #fff8b8; border: 1.5px solid #e8c93e; border-radius: 8px; padding: 11px 15px; box-shadow: 0 4px 14px rgba(180,140,0,.22); font-size: 15.5px; line-height: 1.62; color: #1c2430; }
+  .note .nk { display: inline-block; background: #1677ff; color: #fff; font-size: 12.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 7px; vertical-align: 1px; }
+  .note b { color: #c0342b; }
+  .note code { background: rgba(22,119,255,.1); border: 1px solid rgba(22,119,255,.28); border-radius: 4px; padding: 0 5px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: #0d5bd8; }
+  .note .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; padding: 6px 8px; background: rgba(255,255,255,.65); border: 1px dashed #d9c96a; border-radius: 6px; font-size: 14px; line-height: 1.5; }
+  .note .opts .lbl { font-size: 12.5px; color: #6b5b10; font-weight: 700; }
+  .note .opts .opt { background: #fff; border: 1px solid #cfd8e8; border-radius: 4px; padding: 0 7px; font-size: 13.5px; color: #1c2430; }
+  .note .opts .opt.def { border-color: #ff6a00; color: #c04a00; font-weight: 700; position: relative; }
+  .note .opts .opt.def::after { content: '默认'; position: absolute; top: -8px; right: -10px; background: #ff6a00; color: #fff; font-size: 9.5px; border-radius: 3px; padding: 0 3px; line-height: 1.4; }
+  .note .src { display: inline-block; background: #eef4ff; border: 1px solid #b8d2f7; color: #0d47a1; border-radius: 4px; padding: 0 7px; font-size: 13px; margin-top: 5px; margin-right: 6px; }
+
+  /* ===== 右列联动横卡（对齐目标行：左规则文字 + 右实拍图并排换行）===== */
+  .lk-card { position: absolute; left: 0; width: 100%; background: #fff8b8; border: 1.5px solid #e8c93e; border-radius: 10px; padding: 12px 14px; box-shadow: 0 4px 14px rgba(180,140,0,.22); display: flex; gap: 14px; align-items: flex-start; }
+  .lk-txt { flex: 0 0 296px; font-size: 15.5px; line-height: 1.6; color: #1c2430; padding-top: 2px; }
+  .lk-txt .lk-no { display: inline-flex; align-items: center; justify-content: center; background: #ff6a00; color: #fff; width: 26px; height: 26px; border-radius: 50%; font-size: 15px; font-weight: 700; margin-right: 8px; vertical-align: -6px; }
+  .lk-txt b { color: #c0342b; }
+  .lk-txt .tit { display: block; font-weight: 700; margin: 4px 0 3px; }
+  .lk-txt .rule { font-size: 14.5px; color: #4a5568; }
+  .lk-txt code { background: rgba(22,119,255,.1); border: 1px solid rgba(22,119,255,.28); border-radius: 4px; padding: 0 4px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: #0d5bd8; }
+  .lk-figs { flex: 1 1 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; min-width: 0; }
+  .lk-figs figure { background: #fffdf0; border: 1.5px solid #e2d27a; border-radius: 8px; padding: 5px 5px 3px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+  .lk-figs img { display: block; }
+  .lk-figs figcaption { flex-basis: 100%; font-size: 12.5px; line-height: 1.45; color: #6b5b10; padding: 3px 3px 1px; }
+  .lk-card.no-figs .lk-txt { flex: 1 1 0; }
+
+  /* ===== SVG 箭头层 & 圈选层 ===== */
+  svg.arrows { position: absolute; overflow: visible; pointer-events: none; z-index: 30; }
+  .halo { position: absolute; border: 3px dashed #ff3b30; border-radius: 12px; z-index: 20; pointer-events: none; }
+  .halo.blue { border: 3.5px solid #1677ff; box-shadow: 0 0 0 4px rgba(22,119,255,.15); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <div class="t">
+    <h1>新增道路 · 「承灾体普查表」开发需求全景图</h1>
+  </div>
+  <div class="meta">优先级 <b>高</b> 交付 <b>2026-12-17</b></div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="col-L" id="colL"></div>
+  <div class="shot-wrap">
+    <div class="shot-frame"><img src="shot-modal.png"></div>
+  </div>
+  <div class="col-R" id="colR"></div>
+  <svg class="arrows" id="arrowLayer"></svg>
+</div>
+
+<script>
+// ====== 坐标数据（原型实测，弹窗坐标系 1100×1555）======
+const NODES = {
+  tab:        { l: 238, t: 55,  w: 84,  h: 46 },
+  xzqh:       { l: 65,  t: 148, w: 323, h: 54 },
+  fdsl:       { l: 389, t: 148, w: 323, h: 54 },
+  dlzc:       { l: 712, t: 148, w: 323, h: 54 },
+  gj:         { l: 65,  t: 203, w: 323, h: 52 },
+  lj:         { l: 389, t: 203, w: 323, h: 52 },
+  qlsd:       { l: 65,  t: 319, w: 970, h: 52 },
+  ld1:        { l: 65,  t: 425, w: 970, h: 54 },
+  mc:         { l: 65,  t: 535, w: 970, h: 54 },
+  sffd:       { l: 65,  t: 590, w: 970, h: 84 },
+  gctz:       { l: 65,  t: 675, w: 970, h: 54 },
+  dj:         { l: 65,  t: 730, w: 970, h: 54 },
+  lf:         { l: 65,  t: 785, w: 970, h: 54 },
+  zc:         { l: 65,  t: 840, w: 970, h: 62 },
+  cds:        { l: 65,  t: 903, w: 970, h: 54 },
+  cds2:       { l: 65,  t: 960, w: 970, h: 54 },
+  sjdw:       { l: 65,  t: 1068, w: 970, h: 54 },
+  sjjd:       { l: 65,  t: 1123, w: 970, h: 54 },
+  dz:         { l: 65,  t: 1178, w: 970, h: 148 },
+  dzx:        { l: 65,  t: 1327, w: 970, h: 52 },
+  dcr:        { l: 64,  t: 1400, w: 500, h: 44 },
+};
+
+// ====== 左列便签（每条含：规则 + 选项集/来源/红线，按栏目归属就近合并）======
+const NOTES = [
+  { side:'L', target:'tab', html:'<span class="nk">新增</span>入口页签：承灾体普查表（新增）｜顺序：基础信息 › 道路资料卡 › <b>承灾体普查表</b> › 检测整改记录' },
+  { side:'L', target:'xzqh', html:'<span class="nk">置灰</span>位置行政区划：同源只读、实时同步<br><span class="src">来源：基础信息 > 归属地区</span><span class="src">只读提示：基础信息内填写</span>' },
+  { side:'L', target:'fdsl', html:'<span class="nk">只读</span>分段数量：系统按分段列表<b>自动生成</b>，不可手输<br><span class="src">来源：分段列表自动计算（未分段＝0）</span>' },
+  { side:'L', target:'dlzc', html:'<span class="nk">置灰</span>道路总长：同源只读<br><span class="src">来源：基础信息（米/公里换算）</span>' },
+  { side:'L', target:'gj', html:'<span class="nk">易错</span>高架数量＝仅"无/有"单选，选"有"<b>不展开输入框</b>（与桥梁/隧道/立交不同！）' },
+  { side:'L', target:'mc', html:'<span class="nk">置灰</span>道路名称 / 编号：普查表只读展示<br><span class="src">道路名称←基础信息</span><span class="src">编号←道路资料卡</span><span class="src">只读提示：资料卡内填写</span>' },
+  { side:'L', target:'gctz', html:'<span class="nk">可填</span>工程投资（万元内嵌）｜是否为城市救灾生命线：<div class="opts"><span class="opt def">否（左）</span><span class="opt">是（右）</span><span class="lbl">↑ 全部"是否类"统一：否左是右、默认否</span></div>' },
+  { side:'L', target:'dj', html:'<b>道路等级</b>（置灰）<span class="src">来源：基础信息</span><br><b>通车日期</b>（本表填写）<div class="opts"><span class="lbl">道路等级选项：</span><span class="opt">快速路</span><span class="opt">主干路</span><span class="opt">次干路</span><span class="opt">支路</span><span class="opt">无</span></div>' },
+  { side:'L', target:'cds', html:'<span class="nk">可填</span>机动车道数：单向行驶（默认）/双向行驶 ＋ 车道数下拉<div class="opts"><span class="lbl">车道数：</span><span class="opt">1</span><span class="opt">2</span><span class="opt">3</span><span class="opt">4</span><span class="opt">5</span><span class="opt">6</span><span class="opt">7</span><span class="opt">8</span></div>' },
+  { side:'L', target:'cds2', html:'<span class="nk">可填</span><b>最窄非机动车道宽度</b>　数字输入（m 内嵌）<br><b>最窄人行道宽度</b>　数字输入（m 内嵌）<br><b>红线宽度</b>　双数字＋“至”' },
+  { side:'L', target:'sjdw', html:'<span class="nk">置灰</span>设计 / 管理 / 养护单位：一行三栏只读<br><span class="src">来源：道路资料卡</span><span class="src">建设单位＝可填</span>' },
+  { side:'L', target:'sjjd', html:'<span class="nk">可填</span>设计阶段 / 现阶段项目场地抗震设防烈度：数字输入，"度"内嵌（现阶段 0~12）' },
+  { side:'L', target:'dcr', html:'<span class="nk">表尾</span>调查日期 / 调查人：固定于表单<b>最底部</b>，不随区块滚动' },
+];
+
+// ====== 右列联动横卡 ======
+const LINKCARDS = [
+  { no:'①', target:'lj', tit:'沿线立交/交叉口/>8m高填方/>10m高挖方/>6m高挡墙（联动×5）',
+    rule:'选"有"→展开数量输入框（处）；选"无"收起',
+    imgs:[
+      { items:[{src:'sub01b.png'}], cap:'立交＝有 → 展开"处"数量框' },
+    ] },
+  { no:'②', target:'qlsd', tit:'沿线桥梁长度/数量 ／ 沿线隧道长度/数量',
+    rule:'选"有"→展开<b>数量（处）＋合计长度（米）</b>两个输入框，中间带"合计"连接词',
+    imgs:[
+      { items:[{src:'sub02a.png'},{src:'sub02b.png'}], cap:'选"有" → 展开"数量（处）＋合计长度（米）"双输入框' },
+    ] },
+  { no:'③', target:'sffd', tit:'是否分段',
+    rule:'否（左·默认）→只读展示道路起点/终点；选"是"→<b>分段列表</b>逐段"起点＋至＋终点"可增删；勾"以下无分段"→"添加分段"置灰且<b>后端同步守卫</b>；红线：是否分段＝否 → 分段数量自动置 0',
+    imgs:[
+      { items:[{src:'sub03-new.png'}], cap:'选"是" → 展开分段列表（第1/2段 起点至终点，可增删可继续添加）' },
+      { items:[{src:'sub04b.png'}], cap:'勾"以下无分段" → "添加分段"置灰' },
+    ] },
+  { no:'④', target:'lf', tit:'路幅形式 → 路面宽度联动切换',
+    rule:'一幅/三幅→<b>总宽单输入</b>；两幅/四幅→<b>左/右双输入</b>（m）；未选→禁用提示"请先选择路幅形式"；选"其他"→显示<b>"其他类型"输入框</b>，路面宽度栏置灰',
+    imgs:[
+      { items:[{src:'sub05a.png'},{src:'sub05b.png'}], cap:'选"两幅路/四幅路"→ 左/右双输入' },
+      { items:[{src:'sub06a.png'},{src:'sub06b.png'}], cap:'选"一幅路/三幅路"→ 总宽单输入' },
+      { items:[{src:'sub09-other.png'}], cap:'选"其他"→显示"其他类型"输入框，路面宽度栏置灰' },
+    ] },
+  { no:'⑤', target:'zc', tit:'最窄机动车道宽度（默认值）',
+    rule:'两组独立单选，<b>默认 3.75m＋机非混行</b>（补充输入框随默认展开）；选"其他"时也要显示输入框',
+    opts: ['标准组：3.75m｜3.5m｜3.25m', '特殊组：机非混行｜其他'],
+    imgs: null },
+  { no:'⑥', target:'dz', tit:'区域地质构造及不良地质简述（多选 19 项）',
+    rule:'',
+    imgs:[
+      { items:[{src:'sub08a.png'},{src:'sub08b.png'}], cap:'4 列网格全览（左：前 2 列含勾选示例 · 右：后 2 列）' },
+    ] },
+  { no:'⑦', target:'dzx', tit:'最近一次大中修或改扩建时间',
+    rule:'选"大修/中修/改扩建"→展开<b>年份选择器</b>（"年"内嵌）',
+    opts: ['无（默认）', '大修', '中修', '改扩建'],
+    imgs:[
+      { items:[{src:'sub07a.png'},{src:'sub07b.png'}], cap:'选"大修" → 展开年份选择器' },
+    ] },
+];
+
+// 红圈定义
+const HALOS = [
+  { key:'gj',  label:'' },
+  { key:'lf',  label:'' },
+  { key:'dz',  label:'' },
+  { key:'tab', label:'', blue:true },
+];
+
+// ====== 渲染 ======
+const stage = document.getElementById('stage');
+const LEFT = 598, IMG_W = 1040, TOP = 38;
+const SCALE = IMG_W / 1100;
+const SHOT_H = Math.round(1555 * SCALE);
+stage.style.height = (TOP + SHOT_H + 36) + 'px';
+
+// 左列便签（按目标行排序流式排布）
+{
+  const col = document.getElementById('colL');
+  const list = NOTES.slice().sort((a,b) => NODES[a.target].t - NODES[b.target].t);
+  let cursorY = 20;
+  for (const n of list) {
+    const node = NODES[n.target];
+    const el = document.createElement('div');
+    el.className = 'note';
+    el.innerHTML = n.html;
+    col.appendChild(el);
+    const h = el.offsetHeight;
+    let y = Math.max(cursorY, TOP + node.t*SCALE + node.h*SCALE/2 - h/2);
+    el.style.top = y + 'px';
+    n._el = el; n._y = y + h/2;
+    cursorY = y + h + 12;
+  }
+}
+
+// 右列联动横卡（横向排布：左文字右图；y 对齐目标行，顺延防重叠）
+const IMG_SIZE_MAP = { 'sub01a.png':[339,70],'sub01b.png':[339,70],'sub02a.png':[340,70],'sub02b.png':[662,70],'sub03a.png':[456,61],'sub03b.png':[536,69],'sub03-new.png':[1948,370,0.43],'sub04b.png':[536,69],'sub05a.png':[470,48],'sub05b.png':[486,48],'sub06a.png':[470,48],'sub06b.png':[486,48],'sub07a.png':[504,70],'sub07b.png':[498,70],'sub08a.png':[501,164],'sub08b.png':[501,164],'sub09-other.png':[1992,134,0.42] };
+{
+  const col = document.getElementById('colR');
+  const list = LINKCARDS.slice().sort((a,b) => NODES[a.target].t - NODES[b.target].t);
+  let cursorY = 20;
+  for (const c of list) {
+    const node = NODES[c.target];
+    const el = document.createElement('div');
+    el.className = 'lk-card' + (c.imgs ? '' : ' no-figs');
+    let figs = '';
+    const optHtml = c.opts ? `<div style="margin-top:7px">${c.opts.map(o => `<span class="src">${o}</span>`).join(' ')}</div>` : '';
+    if (c.imgs) {
+      figs = `<div class="lk-figs">${c.imgs.map(grp => { const imgs = grp.items.map(im => { const [ow, oh, osc] = IMG_SIZE_MAP[im.src] || [400, 70]; const sc = osc || 0.68; const w = Math.round(ow * sc), ih = Math.round(oh * sc); return `<img src="${im.src}" style="width:${w}px;height:${ih}px">`; }).join(''); return `<figure>${imgs}<figcaption>${grp.cap}</figcaption></figure>`; }).join('')}</div>`;
+    }
+    el.innerHTML = `<div class="lk-txt"><span class="lk-no">${c.no}</span><span class="tit">${c.tit}</span><span class="rule">${c.rule}</span>${optHtml}</div>${figs}`;
+    col.appendChild(el);
+    const h = el.offsetHeight;
+    const tyCenter = TOP + (node.t + node.h/2) * SCALE;
+    let y = Math.max(cursorY, tyCenter - h/2);
+    el.style.top = y + 'px';
+    c._y = y + h/2;
+    cursorY = y + h + 14;
+  }
+}
+
+// 红圈
+{
+  const eL = Math.max(0, ...[...document.getElementById('colL').children].map(e => e.offsetTop + e.offsetHeight));
+  const eR = Math.max(0, ...[...document.getElementById('colR').children].map(e => e.offsetTop + e.offsetHeight));
+  stage.style.height = Math.max(TOP + SHOT_H + 36, eL + 16, eR + 16) + 'px';
+}
+{
+  const eL = Math.max(0, ...[...document.getElementById('colL').children].map(e => e.offsetTop + e.offsetHeight));
+  const eR = Math.max(0, ...[...document.getElementById('colR').children].map(e => e.offsetTop + e.offsetHeight));
+  stage.style.height = Math.max(TOP + SHOT_H + 36, eL + 16, eR + 16) + 'px';
+}
+for (const h of HALOS) {
+  const n = NODES[h.key];
+  const el = document.createElement('div');
+  el.className = 'halo' + (h.blue ? ' blue' : '');
+  el.style.left = (LEFT + n.l*SCALE - 8) + 'px';
+  el.style.top = (TOP + n.t*SCALE - 6) + 'px';
+  el.style.width = (n.w*SCALE + 16) + 'px';
+  el.style.height = (n.h*SCALE + 12) + 'px';
+  stage.appendChild(el);
+}
+
+// 箭头层
+const svg = document.getElementById('arrowLayer');
+svg.setAttribute('width', 2850); svg.setAttribute('height', stage.offsetHeight);
+svg.style.left = 0; svg.style.top = 0;
+svg.innerHTML = '<defs><marker id="ah" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#ff7a00"/></marker></defs>';
+const SHOT_L = 598, SHOT_R = 598 + 1040;
+function drawArrow(sx, sy, ty, edgeRaw, shotEdge, curve) {
+  const far = Math.abs(edgeRaw - shotEdge) > 240;
+  const tx = far ? shotEdge : edgeRaw;
+  const busX = (sx + shotEdge) / 2;
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  /* curve=true：左列便签箭头用平滑 S 曲线（两端水平相切，中间贝塞尔弯），消除窄走廊里 Z 折线叠成"总线"的碎乱感 */
+  p.setAttribute('d', curve
+    ? `M ${sx} ${sy} C ${busX} ${sy}, ${busX} ${ty}, ${tx} ${ty}`
+    : `M ${sx} ${sy} L ${busX} ${sy} L ${busX} ${ty} L ${tx} ${ty}`);
+  p.setAttribute('stroke', '#ff7a00'); p.setAttribute('stroke-width', '2.4'); p.setAttribute('fill', 'none');
+  p.setAttribute('marker-end', 'url(#ah)'); p.setAttribute('stroke-linejoin','round'); p.setAttribute('stroke-linecap','round');
+  svg.appendChild(p);
+  if (far) {
+    const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+    const ax = shotEdge + (sx < shotEdge ? 3 : -3);
+    ln.setAttribute('x1', ax); ln.setAttribute('y1', ty - 7);
+    ln.setAttribute('x2', ax); ln.setAttribute('y2', ty + 7);
+    ln.setAttribute('stroke', '#ff7a00'); ln.setAttribute('stroke-width', '2.8'); ln.setAttribute('stroke-linecap','round');
+    svg.appendChild(ln);
+  }
+}
+/* 左列便签箭头：同一目标行的便签共用一支箭头（总线式）——
+   组内各便签右缘短引线 → 汇入一根竖线 → 中部只发一支 S 曲线指向该行最左控件，
+   消除同走廊多条曲线并行的杂乱感 */
+{
+  const groups = [];
+  const gmap = new Map();
+  for (const n of NOTES) {
+    const key = NODES[n.target].t;
+    if (!gmap.has(key)) { gmap.set(key, []); groups.push(gmap.get(key)); }
+    gmap.get(key).push(n);
+  }
+  const strokeAttrs = (el) => {
+    el.setAttribute('stroke', '#ff7a00'); el.setAttribute('stroke-width', '2.4'); el.setAttribute('stroke-linecap', 'round');
+    return el;
+  };
+  for (const g of groups) {
+    const node = NODES[g[0].target];
+    const minL = Math.min(...g.map((n) => NODES[n.target].l));
+    const tx = LEFT + minL * SCALE - 8;
+    const ty = TOP + (node.t + node.h * 0.75) * SCALE;
+    const ys = g.map((n) => n._y);
+    if (g.length === 1) { drawArrow(572, ys[0], ty, tx, SHOT_L, true); continue; }
+    for (const y of ys) {
+      const seg = strokeAttrs(document.createElementNS('http://www.w3.org/2000/svg', 'line'));
+      seg.setAttribute('x1', 572); seg.setAttribute('y1', y);
+      seg.setAttribute('x2', 585); seg.setAttribute('y2', y);
+      svg.appendChild(seg);
+    }
+    const spine = strokeAttrs(document.createElementNS('http://www.w3.org/2000/svg', 'line'));
+    spine.setAttribute('x1', 585); spine.setAttribute('y1', Math.min(...ys));
+    spine.setAttribute('x2', 585); spine.setAttribute('y2', Math.max(...ys));
+    svg.appendChild(spine);
+    const yMid = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const far = Math.abs(tx - SHOT_L) > 240;
+    const finalTx = far ? SHOT_L : tx;
+    const busX = (585 + finalTx) / 2;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    strokeAttrs(p);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('marker-end', 'url(#ah)'); p.setAttribute('stroke-linejoin', 'round');
+    p.setAttribute('d', `M 585 ${yMid} C ${busX} ${yMid}, ${busX} ${ty}, ${finalTx} ${ty}`);
+    svg.appendChild(p);
+    if (far) {
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      ln.setAttribute('x1', SHOT_L + 3); ln.setAttribute('y1', ty - 7);
+      ln.setAttribute('x2', SHOT_L + 3); ln.setAttribute('y2', ty + 7);
+      ln.setAttribute('stroke', '#ff7a00'); ln.setAttribute('stroke-width', '2.8'); ln.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(ln);
+    }
+  }
+}
+for (const c of LINKCARDS) {
+  const node = NODES[c.target];
+  drawArrow(1660, c._y, TOP + (node.t + node.h * 0.75) * SCALE, LEFT + (node.l + node.w) * SCALE + 8, SHOT_R);
+}
+</script>
+</body>
+</html>

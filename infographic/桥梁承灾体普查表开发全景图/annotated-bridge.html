@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>新增桥梁·承灾体普查表 开发需求全景图</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 2850px; background: #fff; font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif; }
+  /* ===== 头部横幅 ===== */
+  .banner { width: 2850px; height: 92px; background: linear-gradient(105deg, #0d3b8e 0%, #1677ff 60%, #3b96ff 100%); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 56px; }
+  .banner .t h1 { font-size: 42px; font-weight: 700; letter-spacing: 2px; }
+  .banner .meta { text-align: right; font-size: 16px; line-height: 2.0; opacity: .95; }
+  .banner .meta b { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: 1px 11px; margin-left: 8px; font-weight: 600; }
+
+  /* ===== 主体三栏 ===== */
+  .stage { position: relative; width: 2850px; }
+  .col-L { position: absolute; left: 12px; top: 0; width: 560px; }
+  .col-R { position: absolute; left: 1660px; top: 0; width: 1180px; }
+  .shot-wrap { position: absolute; left: 596px; top: 36px; width: 1044px; }
+  .shot-frame { border: 2px solid #d4e3ff; box-shadow: 0 10px 36px rgba(13,59,142,.18); border-radius: 10px; overflow: hidden; background: #fff; }
+  .shot-wrap img { display: block; width: 1040px; }
+
+  /* ===== 左列黄色便签（含来源/选项/红线细节）===== */
+  .note { position: absolute; left: 0; width: 100%; background: #fff8b8; border: 1.5px solid #e8c93e; border-radius: 8px; padding: 11px 15px; box-shadow: 0 4px 14px rgba(180,140,0,.22); font-size: 15.5px; line-height: 1.62; color: #1c2430; }
+  .note .nk { display: inline-block; background: #1677ff; color: #fff; font-size: 12.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 7px; vertical-align: 1px; }
+  .note .nk.warn { background: #d4380d; }
+  .note b { color: #c0342b; }
+  .note code { background: rgba(22,119,255,.1); border: 1px solid rgba(22,119,255,.28); border-radius: 4px; padding: 0 5px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: #0d5bd8; }
+  .note .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; padding: 6px 8px; background: rgba(255,255,255,.65); border: 1px dashed #d9c96a; border-radius: 6px; font-size: 14px; line-height: 1.5; }
+  .note .opts .lbl { font-size: 12.5px; color: #6b5b10; font-weight: 700; }
+  .note .opts .opt { background: #fff; border: 1px solid #cfd8e8; border-radius: 4px; padding: 0 7px; font-size: 13.5px; color: #1c2430; }
+  .note .opts .opt.def { border-color: #ff6a00; color: #c04a00; font-weight: 700; position: relative; }
+  .note .opts .opt.def::after { content: '默认'; position: absolute; top: -8px; right: -10px; background: #ff6a00; color: #fff; font-size: 9.5px; border-radius: 3px; padding: 0 3px; line-height: 1.4; }
+  .note .src { display: inline-block; background: #eef4ff; border: 1px solid #b8d2f7; color: #0d47a1; border-radius: 4px; padding: 0 7px; font-size: 13px; margin-top: 5px; margin-right: 6px; }
+
+  /* ===== 右列联动横卡（对齐目标行：左规则文字 + 右实拍图并排换行）===== */
+  .lk-card { position: absolute; left: 0; width: 100%; background: #fff8b8; border: 1.5px solid #e8c93e; border-radius: 10px; padding: 12px 14px; box-shadow: 0 4px 14px rgba(180,140,0,.22); display: flex; gap: 14px; align-items: flex-start; }
+  .lk-txt { flex: 0 0 296px; font-size: 15.5px; line-height: 1.6; color: #1c2430; padding-top: 2px; }
+  .lk-txt .lk-no { display: inline-flex; align-items: center; justify-content: center; background: #ff6a00; color: #fff; width: 26px; height: 26px; border-radius: 50%; font-size: 15px; font-weight: 700; margin-right: 8px; vertical-align: -6px; }
+  .lk-txt b { color: #c0342b; }
+  .lk-txt .tit { display: block; font-weight: 700; margin: 4px 0 3px; }
+  .lk-txt .rule { font-size: 14.5px; color: #4a5568; }
+  .lk-txt code { background: rgba(22,119,255,.1); border: 1px solid rgba(22,119,255,.28); border-radius: 4px; padding: 0 4px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: #0d5bd8; }
+  .lk-figs { flex: 1 1 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; min-width: 0; }
+  .lk-figs figure { background: #fffdf0; border: 1.5px solid #e2d27a; border-radius: 8px; padding: 5px 5px 3px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+  .lk-figs img { display: block; }
+  .lk-figs figcaption { flex-basis: 100%; font-size: 12.5px; line-height: 1.45; color: #6b5b10; padding: 3px 3px 1px; }
+  .lk-card.no-figs .lk-txt { flex: 1 1 0; }
+
+  /* ===== SVG 箭头层 & 圈选层 ===== */
+  svg.arrows { position: absolute; overflow: visible; pointer-events: none; z-index: 30; }
+  .halo { position: absolute; border: 3px dashed #ff3b30; border-radius: 12px; z-index: 20; pointer-events: none; }
+  .halo.blue { border: 3.5px solid #1677ff; box-shadow: 0 0 0 4px rgba(22,119,255,.15); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <div class="t">
+    <h1>新增桥梁 · 「承灾体普查表」开发需求全景图</h1>
+  </div>
+  <div class="meta">优先级 <b>高</b> 交付 <b>2026-12-17</b></div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="col-L" id="colL"></div>
+  <div class="shot-wrap">
+    <div class="shot-frame"><img src="bridge-shot.png"></div>
+  </div>
+  <div class="col-R" id="colR"></div>
+  <svg class="arrows" id="arrowLayer"></svg>
+</div>
+
+<script>
+// ====== 坐标数据（原型实测：编辑-测试-复兴大桥弹窗，1100×2309 坐标系）======
+const NODES = {
+  tab:        { l: 559, t: 60,   w: 84,  h: 46 },
+  infA:       { l: 65,  t: 153,  w: 970, h: 54 },  // 行政区域/管理单位/设计单位
+  infB:       { l: 65,  t: 208,  w: 970, h: 54 },  // 桥梁名称/曾用名/桥梁类别
+  infC:       { l: 65,  t: 263,  w: 970, h: 62 },  // 起终点道路/道路等级
+  infD:       { l: 65,  t: 326,  w: 970, h: 54 },  // 斜度/建成/改建
+  infE:       { l: 65,  t: 381,  w: 970, h: 54 },  // 加固维修/跨越/设计使用年限
+  infF:       { l: 65,  t: 436,  w: 970, h: 54 },  // 功能类型/抗震/洪水频率
+  infG:       { l: 65,  t: 491,  w: 970, h: 109 }, // 工程投资/总长/总宽/净宽/面积
+  auxA:       { l: 65,  t: 656,  w: 970, h: 54 },  // 防护类型/防护等级
+  auxB:       { l: 65,  t: 711,  w: 970, h: 54 },  // 伸缩缝/支座（同源改造）
+  auxC:       { l: 65,  t: 766,  w: 970, h: 70 },  // 抗震设施
+  auxD:       { l: 65,  t: 837,  w: 970, h: 96 },  // 挡土墙
+  auxE:       { l: 65,  t: 934,  w: 970, h: 70 },  // 其他设施
+  auxF:       { l: 65,  t: 1005, w: 970, h: 174 }, // 穿越21项
+  auxG:       { l: 65,  t: 1180, w: 970, h: 96 },  // 档案资料
+  detA:       { l: 65,  t: 1332, w: 970, h: 54 },  // 检测类别/养护类别/检测日期
+  detB:       { l: 65,  t: 1387, w: 970, h: 110 }, // 检测单位/涉及部位/其他
+  detC:       { l: 65,  t: 1498, w: 970, h: 66 },  // 技术状况等级
+  detD:       { l: 65,  t: 1565, w: 970, h: 66 },  // 养护对策
+  detE:       { l: 65,  t: 1632, w: 970, h: 54 },  // 单项控制指标
+  detF:       { l: 65,  t: 1687, w: 970, h: 52 },  // 检测报告
+  detzone:    { l: 58,  t: 1322, w: 984, h: 430 }, // 检测信息区整体（红圈）
+  hazA:       { l: 65,  t: 1795, w: 970, h: 52 },  // 桥区不良地质
+  hazB:       { l: 65,  t: 1848, w: 970, h: 62 },  // 是否类×3
+  hazC:       { l: 65,  t: 1911, w: 970, h: 62 },  // 超限/抗倾覆/撞击
+  hazD:       { l: 65,  t: 1974, w: 970, h: 52 },  // 耐久性环境
+  hazE:       { l: 65,  t: 2027, w: 970, h: 132 }, // 典型照片
+  tail:       { l: 64,  t: 2192, w: 500, h: 65 },  // 底部按钮行（调查人应在此区上方）
+};
+
+// ====== 左列便签 ======
+const NOTES = [
+  { side:'L', target:'tab', html:'<span class="nk">新增</span>入口页签：承灾体普查表｜顺序：基础信息 › 通航资料卡 › 子桥资料卡 › <b>承灾体普查表</b> › 检测整改记录' },
+  { side:'R', target:'infA', html:'<span class="nk">置灰</span>行政区域 / 管理单位 / 设计单位：同源只读<br><span class="src">行政区域←基础信息·归属地区</span><span class="src">管理单位←基础信息</span><span class="src">设计单位←桥梁资料卡</span>' },
+  { side:'R', target:'infB', html:'<span class="nk">置灰</span>桥梁名称←基础信息｜桥梁类别←基础信息·城市桥梁分类（<b>新增"涵洞"类型</b>）<br><span class="nk" style="background:#52c41a">可填</span>设计名称（曾用名）：普查填报' },
+  { side:'L', target:'infC', html:'<span class="nk" style="background:#52c41a">可填</span>起点 / 终点所在道路（线路）名称　<span class="nk">置灰</span>所在道路（线路）等级（资料卡内填写）<div class="opts"><span class="lbl">道路等级选项：</span><span class="opt">快速路</span><span class="opt">主干路</span><span class="opt">次干路</span><span class="opt">支路</span><span class="opt">无</span></div>' },
+  { side:'R', target:'infD', html:'<span class="nk">置灰</span>斜度（0~180，"度"内嵌）←资料卡·正斜交角｜建成日期←基础信息<br><span class="nk" style="background:#52c41a">可填</span>改建日期：日期选择器' },
+  { side:'L', target:'infE', html:'<span class="nk" style="background:#52c41a">可填</span>加固、维修部位（多选）＋ 设计使用年限（单选）<br><span class="nk">置灰</span>跨越类别（与资料卡"跨越"同源）<div class="opts"><span class="lbl">加固维修：</span><span class="opt">桥面系及附属设施</span><span class="opt">上部结构</span><span class="opt">下部结构</span><span class="opt">无</span><span class="lbl">　使用年限：</span><span class="opt">无</span><span class="opt">30年</span><span class="opt">50年</span><span class="opt">100年</span></div>' },
+  { side:'L', target:'infF', html:'<span class="nk" style="background:#52c41a">可填</span>功能类型 ＋ 设计洪水频率　<span class="nk">置灰</span>抗震设防烈度（资料卡内填写）<div class="opts"><span class="lbl">功能类型：</span><span class="opt">主线桥</span><span class="opt">匝道桥</span><span class="opt">跨河桥</span><span class="opt">高架桥</span><span class="lbl">　洪水频率：</span><span class="opt">无</span><span class="opt">1/300</span><span class="opt">1/100</span><span class="opt">1/50</span><span class="opt">1/25</span><span class="opt">其他</span></div>' },
+  { side:'R', target:'infG', html:'<span class="nk" style="background:#52c41a">可填</span>工程投资（"万元"内嵌）<br><span class="nk">置灰</span>桥梁总长 / 桥梁总宽 / 桥面净宽（m）／ 桥梁面积（m²）← 桥梁资料卡' },
+  { side:'R', target:'auxA', html:'<span class="nk" style="background:#52c41a">可填</span>防护类型 ＋ 防护等级（均单选下拉）<div class="opts"><span class="lbl">防护类型：</span><span class="opt">梁柱式护栏</span><span class="opt">钢筋混凝土护栏</span><span class="opt">组合式护栏</span><span class="opt">无</span><span class="lbl">　防护等级：</span><span class="opt">二级~八级</span><span class="opt">无法查明</span></div>' },
+  { side:'L', target:'auxB', html:'<span class="nk">置灰</span>伸缩缝类型 / 支座类型：同源只读<br><span class="src">来源：桥梁资料卡（原手写输入）</span><span class="src">改造：资料卡改单选下拉，选项一致</span>' },
+  { side:'L', target:'auxC', html:'<span class="nk" style="background:#52c41a">可填</span>抗震设施（多选）<div class="opts"><span class="opt">抗震锚栓</span><span class="opt">抗震连杆</span><span class="opt">抗震挡块</span><span class="opt">阻尼器</span><span class="opt">抗震销座</span><span class="opt">抗震台</span><span class="opt">其他</span><span class="opt">无</span></div>' },
+  { side:'L', target:'auxD', html:'<span class="nk" style="background:#52c41a">可填</span>挡土墙类型（多选）<div class="opts"><span class="opt">重力式</span><span class="opt">半重力式</span><span class="opt">石笼式</span><span class="opt">悬臂式</span><span class="opt">扶壁式</span><span class="opt">锚杆</span><span class="opt">锚定板</span><span class="opt">加筋土</span><span class="opt">桩板式</span><span class="opt">其他</span><span class="opt">无</span></div>' },
+  { side:'L', target:'auxE', html:'<span class="nk" style="background:#52c41a">可填</span>其他设施（多选）<div class="opts"><span class="opt">隔音屏障</span><span class="opt">排水系统</span><span class="opt">人行道</span><span class="opt">照明装置</span><span class="opt">监测装置</span><span class="opt">护坡锥坡</span><span class="opt">无</span></div>' },
+  { side:'L', target:'auxF', html:'<span class="nk" style="background:#52c41a">可填</span>穿越情况及附挂管线（多选 <b>21 项＋无</b>）<div class="opts"><span class="opt">铁路隧道</span><span class="opt">公路隧道</span><span class="opt">水底隧道</span><span class="opt">地下铁道</span><span class="opt">人行地道</span><span class="opt">引水隧道</span><span class="opt">尾水隧道</span><span class="opt">导流隧道</span><span class="opt">排沙隧道</span><span class="opt">给水隧道</span><span class="opt">污水隧道</span><span class="opt">管路隧道</span><span class="opt">线路隧道</span><span class="opt">给水管</span><span class="opt">排水管</span><span class="opt">燃气管</span><span class="opt">热力管</span><span class="opt">电力缆</span><span class="opt">通信电缆</span><span class="opt">其他</span><span class="opt">无</span></div>' },
+  { side:'L', target:'auxG', html:'<span class="nk" style="background:#52c41a">可填</span>档案资料（多选）<div class="opts"><span class="opt">竣工图资料</span><span class="opt">维修加固设计资料</span><span class="opt">日常巡检报表</span><span class="opt">城市桥梁资料卡</span><span class="opt">设施量年报表</span><span class="opt">定期检测报告</span><span class="opt">特殊检测报告</span><span class="opt">桥梁咨询报告</span><span class="opt">无</span></div>' },
+  { side:'L', target:'detE', html:'<span class="nk" style="background:#52c41a">可填</span>桥梁单项控制指标（检测区 2 项可编辑之一，另 1 项＝"其他"文本）<div class="opts"><span class="lbl">选项：</span><span class="opt def">未进行</span><span class="opt">不涉及</span><span class="opt">数字 1~29（合计 31 项）</span></div>' },
+  { side:'L', target:'hazA', html:'<span class="nk" style="background:#52c41a">可填</span>桥区不良地质（多选，<b>默认勾选"无"</b>）<div class="opts"><span class="opt def">无</span><span class="opt">大型节理</span><span class="opt">卸荷缝隙</span><span class="opt">岩溶</span><span class="opt">危岩体</span><span class="opt">崩塌堆积体</span><span class="opt">塌落体</span></div>' },
+  { side:'L', target:'hazB', html:'<span class="nk" style="background:#52c41a">可填</span>是否类 ×5：滑坡泥石流灾害 / 强风后损伤 / 冲刷或冰凌 / 抗倾覆评价 / 车船物撞击风险<div class="opts"><span class="opt def">否（左）</span><span class="opt">是（右）</span><span class="lbl">↑ 统一：否左是右、默认否</span></div>' },
+  { side:'L', target:'hazD', html:'<span class="nk" style="background:#52c41a">可填</span>最严重的耐久性环境作用（单选）<div class="opts"><span class="opt">碳化锈蚀</span><span class="opt">风沙磨蚀</span><span class="opt">严寒冻融</span><span class="opt">氯盐</span><span class="opt">化学侵蚀</span><span class="opt">盐类结晶环境</span></div>' },
+  { side:'L', target:'hazE', html:'<span class="nk" style="background:#52c41a">可填</span>典型照片：图片上传' },
+  { side:'L', target:'tail', html:'<span class="nk warn">待补</span>规格定义表尾含<b>"调查人"（文本输入）</b>——当前原型未实现（对照：道路版已有表尾），需补齐' },
+];
+
+// ====== 右列联动横卡 ======
+const LINKCARDS = [
+  { no:'①', target:'auxB', tit:'资料卡同源改造 ×4（跨越类别 / 抗震设防烈度 / 伸缩缝型式 / 支座型式）',
+    rule:'资料卡控件由<b>手写输入→单选下拉</b>，选项值与普查表字段保持一致；录入点变更后所有只读位<b>实时同步</b>，提交时以录入点为准覆盖写入',
+    imgs:[
+      { items:[{src:'bsub06.png'}], cap:'普查表端：伸缩缝类型 / 支座类型 同源置灰（资料卡内填写）' },
+    ] },
+  { no:'②', target:'detA', tit:'检测相关信息 · 检测管理自动带出并置灰',
+    rule:'打开桥梁详情（查看/编辑）按<b>归属地区＋桥梁名称</b>匹配检测评价、检测日期倒序取最新；8 项带出置灰（提示"检测管理内填写/上传"）；无匹配→清空恢复默认；检测类型映射：常规检测→<b>定期检测</b>、特殊检测→<b>特殊检测</b>（经常性检查/结构检测暂不映射）',
+    imgs:[
+      { items:[{src:'bsub01.png'}], cap:'打开详情自动带出：检测类别/养护类别/检测日期 → 置灰' },
+      { items:[{src:'bsub02.png'}], cap:'检测单位带出；涉及部位按 BCI/BSI 有值自动勾选（整体/上部/下部/桥面系）' },
+    ] },
+  { no:'③', target:'detC', tit:'技术状况等级 → 养护对策 自动映射',
+    rule:'Ⅰ类：合格→保养小修、不合格→立即修复；Ⅱ~Ⅴ类：A~E＋"级"后缀，映射 B→<b>小修</b>、C→针对性小修或局部中修、D→中修大修加固、E→大修加固改扩建；无映射档位→<b>清空</b>；随等值变化自动更新，普查表只读',
+    imgs:[
+      { items:[{src:'bsub03.png'}], cap:'技术状况等级 B级（带出）→ 养护对策自动生成"小修"并置灰' },
+    ] },
+  { no:'④', target:'detE', tit:'桥梁单项控制指标（检测区可编辑）',
+    rule:'检测信息区仅 <b>2 项可编辑</b>——"其他"（文本输入）＋ 本指标（单选下拉），其余 8 项置灰',
+    opts: ['未进行（默认）', '不涉及', '数字 1~29（共 31 项）'],
+    imgs: null },
+  { no:'⑤', target:'detF', tit:'检测报告：文件名即链接',
+    rule:'带出检测评价记录的报告文件名，点击<b>新页签在线预览 PDF</b>（本地渲染，不经第三方）',
+    imgs:[
+      { items:[{src:'bsub04.png'}], cap:'bridge-report-1.pdf · 点击新页签预览' },
+    ] },
+  { no:'⑥', target:'hazA', tit:'承灾体隐患区 · 默认值',
+    rule:'桥区不良地质<b>默认勾选"无"</b>；是否类五项统一<b>否左·默认否</b>',
+    imgs:[
+      { items:[{src:'bsub07.png'}], cap:'桥区不良地质：默认"无"选中' },
+      { items:[{src:'bsub08.png'}], cap:'是否类：否（左）默认 —— 滑坡泥石流/强风损伤/冲刷冰凌' },
+    ] },
+  { no:'⑦', target:'hazC', tit:'超限车辆通行：物联监管联动',
+    rule:'与"物联监管 · 桥梁称重监测报警"模块联动，自动查询该桥是否存在超限车辆通行记录，普查表内<b>置灰只读</b>',
+    imgs:[
+      { items:[{src:'bsub05.png'}], cap:'联动查询结果自动带出（置灰）' },
+    ] },
+];
+
+// 红圈定义
+const HALOS = [
+  { key:'detzone', label:'' },
+  { key:'auxB', label:'' },
+  { key:'hazC', label:'' },
+  { key:'tab', label:'', blue:true },
+];
+
+// ====== 渲染 ======
+const stage = document.getElementById('stage');
+const LEFT = 598, IMG_W = 1040, TOP = 38;
+const SCALE = IMG_W / 1100;
+const SHOT_IMG_H = 2309;
+const SHOT_H = Math.round(SHOT_IMG_H * SCALE);
+stage.style.height = (TOP + SHOT_H + 36) + 'px';
+
+// 左列便签（仅 side!=='R'，按目标行排序流式排布）
+{
+  const col = document.getElementById('colL');
+  const list = NOTES.filter(n => n.side !== 'R').slice().sort((a,b) => NODES[a.target].t - NODES[b.target].t);
+  let cursorY = 20;
+  for (const n of list) {
+    const node = NODES[n.target];
+    const el = document.createElement('div');
+    el.className = 'note';
+    el.innerHTML = n.html;
+    col.appendChild(el);
+    const h = el.offsetHeight;
+    let y = Math.max(cursorY, TOP + node.t*SCALE + node.h*SCALE/2 - h/2);
+    el.style.top = y + 'px';
+    n._el = el; n._y = y + h/2;
+    cursorY = y + h + 12;
+  }
+}
+
+// 右列：R 侧便签 + 联动横卡合并流（按目标行排序，顺延防重叠）
+const IMG_SIZE_MAP = { 'bsub01.png':[990,90,0.8],'bsub02.png':[990,125,0.8],'bsub03.png':[990,145,0.8],'bsub04.png':[990,65,0.8],'bsub05.png':[460,75,0.9],'bsub06.png':[990,70,0.8],'bsub07.png':[990,60,0.8],'bsub08.png':[990,65,0.8] };
+{
+  const col = document.getElementById('colR');
+  const rnotes = NOTES.filter(n => n.side === 'R').map(n => ({ kind: 'note', t: NODES[n.target].t, ref: n }));
+  const rcards = LINKCARDS.map(c => ({ kind: 'card', t: NODES[c.target].t, ref: c }));
+  const list = [...rnotes, ...rcards].sort((a,b) => a.t - b.t);
+  let cursorY = 20;
+  for (const item of list) {
+    const node = NODES[item.ref.target];
+    const el = document.createElement('div');
+    if (item.kind === 'note') {
+      el.className = 'note';
+      el.innerHTML = item.ref.html;
+    } else {
+      const c = item.ref;
+      el.className = 'lk-card' + (c.imgs ? '' : ' no-figs');
+      let figs = '';
+      const optHtml = c.opts ? `<div style="margin-top:7px">${c.opts.map(o => `<span class="src">${o}</span>`).join(' ')}</div>` : '';
+      if (c.imgs) {
+        figs = `<div class="lk-figs">${c.imgs.map(grp => { const imgs = grp.items.map(im => { const [ow, oh, osc] = IMG_SIZE_MAP[im.src] || [400, 70]; const sc = osc || 0.68; const w = Math.round(ow * sc), ih = Math.round(oh * sc); return `<img src="${im.src}" style="width:${w}px;height:${ih}px">`; }).join(''); return `<figure>${imgs}<figcaption>${grp.cap}</figcaption></figure>`; }).join('')}</div>`;
+      }
+      el.innerHTML = `<div class="lk-txt"><span class="lk-no">${c.no}</span><span class="tit">${c.tit}</span><span class="rule">${c.rule}</span>${optHtml}</div>${figs}`;
+    }
+    col.appendChild(el);
+    const h = el.offsetHeight;
+    const tyCenter = TOP + (node.t + node.h/2) * SCALE;
+    let y = Math.max(cursorY, tyCenter - h/2);
+    el.style.top = y + 'px';
+    item.ref._y = y + h/2;
+    cursorY = y + h + 14;
+  }
+}
+
+// 红圈 + 画布高度
+{
+  const eL = Math.max(0, ...[...document.getElementById('colL').children].map(e => e.offsetTop + e.offsetHeight));
+  const eR = Math.max(0, ...[...document.getElementById('colR').children].map(e => e.offsetTop + e.offsetHeight));
+  stage.style.height = Math.max(TOP + SHOT_H + 36, eL + 16, eR + 16) + 'px';
+}
+for (const h of HALOS) {
+  const n = NODES[h.key];
+  const el = document.createElement('div');
+  el.className = 'halo' + (h.blue ? ' blue' : '');
+  el.style.left = (LEFT + n.l*SCALE - 8) + 'px';
+  el.style.top = (TOP + n.t*SCALE - 6) + 'px';
+  el.style.width = (n.w*SCALE + 16) + 'px';
+  el.style.height = (n.h*SCALE + 12) + 'px';
+  stage.appendChild(el);
+}
+
+// 箭头层
+const svg = document.getElementById('arrowLayer');
+svg.setAttribute('width', 2850); svg.setAttribute('height', stage.offsetHeight);
+svg.style.left = 0; svg.style.top = 0;
+svg.innerHTML = '<defs><marker id="ah" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#ff7a00"/></marker></defs>';
+const SHOT_L = 598, SHOT_R = 598 + 1040;
+function drawArrow(sx, sy, ty, edgeRaw, shotEdge, curve) {
+  const far = Math.abs(edgeRaw - shotEdge) > 240;
+  const tx = far ? shotEdge : edgeRaw;
+  const busX = (sx + shotEdge) / 2;
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d', curve
+    ? `M ${sx} ${sy} C ${busX} ${sy}, ${busX} ${ty}, ${tx} ${ty}`
+    : `M ${sx} ${sy} L ${busX} ${sy} L ${busX} ${ty} L ${tx} ${ty}`);
+  p.setAttribute('stroke', '#ff7a00'); p.setAttribute('stroke-width', '2.4'); p.setAttribute('fill', 'none');
+  p.setAttribute('marker-end', 'url(#ah)'); p.setAttribute('stroke-linejoin','round'); p.setAttribute('stroke-linecap','round');
+  svg.appendChild(p);
+  if (far) {
+    const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+    const ax = shotEdge + (sx < shotEdge ? 3 : -3);
+    ln.setAttribute('x1', ax); ln.setAttribute('y1', ty - 7);
+    ln.setAttribute('x2', ax); ln.setAttribute('y2', ty + 7);
+    ln.setAttribute('stroke', '#ff7a00'); ln.setAttribute('stroke-width', '2.8'); ln.setAttribute('stroke-linecap','round');
+    svg.appendChild(ln);
+  }
+}
+/* 左列便签箭头：同一目标行的便签共用一支箭头（总线式，仅左列侧） */
+{
+  const groups = [];
+  const gmap = new Map();
+  for (const n of NOTES.filter(x => x.side !== 'R')) {
+    const key = NODES[n.target].t;
+    if (!gmap.has(key)) { gmap.set(key, []); groups.push(gmap.get(key)); }
+    gmap.get(key).push(n);
+  }
+  const strokeAttrs = (el) => {
+    el.setAttribute('stroke', '#ff7a00'); el.setAttribute('stroke-width', '2.4'); el.setAttribute('stroke-linecap', 'round');
+    return el;
+  };
+  for (const g of groups) {
+    const node = NODES[g[0].target];
+    const minL = Math.min(...g.map((n) => NODES[n.target].l));
+    const tx = LEFT + minL * SCALE - 8;
+    const ty = TOP + (node.t + node.h * 0.75) * SCALE;
+    const ys = g.map((n) => n._y);
+    if (g.length === 1) { drawArrow(572, ys[0], ty, tx, SHOT_L, true); continue; }
+    for (const y of ys) {
+      const seg = strokeAttrs(document.createElementNS('http://www.w3.org/2000/svg', 'line'));
+      seg.setAttribute('x1', 572); seg.setAttribute('y1', y);
+      seg.setAttribute('x2', 585); seg.setAttribute('y2', y);
+      svg.appendChild(seg);
+    }
+    const spine = strokeAttrs(document.createElementNS('http://www.w3.org/2000/svg', 'line'));
+    spine.setAttribute('x1', 585); spine.setAttribute('y1', Math.min(...ys));
+    spine.setAttribute('x2', 585); spine.setAttribute('y2', Math.max(...ys));
+    svg.appendChild(spine);
+    const yMid = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const far = Math.abs(tx - SHOT_L) > 240;
+    const finalTx = far ? SHOT_L : tx;
+    const busX = (585 + finalTx) / 2;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    strokeAttrs(p);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('marker-end', 'url(#ah)'); p.setAttribute('stroke-linejoin', 'round');
+    p.setAttribute('d', `M 585 ${yMid} C ${busX} ${yMid}, ${busX} ${ty}, ${finalTx} ${ty}`);
+    svg.appendChild(p);
+    if (far) {
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      ln.setAttribute('x1', SHOT_L + 3); ln.setAttribute('y1', ty - 7);
+      ln.setAttribute('x2', SHOT_L + 3); ln.setAttribute('y2', ty + 7);
+      ln.setAttribute('stroke', '#ff7a00'); ln.setAttribute('stroke-width', '2.8'); ln.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(ln);
+    }
+  }
+}
+for (const c of LINKCARDS) {
+  const node = NODES[c.target];
+  drawArrow(1660, c._y, TOP + (node.t + node.h * 0.75) * SCALE, LEFT + (node.l + node.w) * SCALE + 8, SHOT_R);
+}
+/* 右列便签（R 侧）：从便签左缘折线指向目标行（与橙号卡同向同风格） */
+for (const n of NOTES.filter(x => x.side === 'R')) {
+  const node = NODES[n.target];
+  drawArrow(1660, n._y, TOP + (node.t + node.h * 0.75) * SCALE, LEFT + (node.l + node.w) * SCALE + 8, SHOT_R);
+}
+</script>
+</body>
+</html>
