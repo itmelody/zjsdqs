@@ -252,6 +252,12 @@ watch(
     } else if (path.includes('hazard-statistics')) {
       siderSelectedKeys.value = ['hazard-statistics']
       openKeys.value = ['hazard-result']
+    } else if (path.includes('hazard-video-pc')) {
+      siderSelectedKeys.value = ['hazard-video-pc']
+      openKeys.value = ['hazard-video']
+    } else if (path.includes('hazard-video-dingtalk')) {
+      siderSelectedKeys.value = ['hazard-video-dingtalk']
+      openKeys.value = ['hazard-video']
     } else if (path.includes('bridge-info')) {
       siderSelectedKeys.value = ['bridge-info']
     } else if (path.includes('tunnel-info')) {
@@ -358,7 +364,7 @@ watch(
 // 顶部菜单
 const menuItems = ref<MenuProps['items']>([
   { key: '1', label: '档案管理' },
-  { key: '5', label: '隐患排查' },
+  { key: '5', label: '日常巡查' },
   { key: '2', label: '检测管理' },
   { key: '3', label: '物联监管' },
   { key: 'online-projects', label: '项目管理' },
@@ -429,7 +435,7 @@ const iotMenuItems = ref<MenuProps['items']>([
   },
 ])
 
-// 隐患排查侧边栏菜单
+// 日常巡查（原隐患排查）侧边栏菜单
 const hazardMenuItems = ref<MenuProps['items']>([
   {
     key: 'hazard-basic',
@@ -447,6 +453,14 @@ const hazardMenuItems = ref<MenuProps['items']>([
       { key: 'hazard-check-records', label: '检查记录' },
       { key: 'hazard-problem-list', label: '问题清单管理' },
       { key: 'hazard-statistics', label: '统计分析' },
+    ],
+  },
+  {
+    key: 'hazard-video',
+    label: '操作视频',
+    children: [
+      { key: 'hazard-video-pc', label: 'PC端' },
+      { key: 'hazard-video-dingtalk', label: '浙政钉' },
     ],
   },
 ])
@@ -631,6 +645,10 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/hazard-problem-list')
   } else if (info.key === 'hazard-statistics') {
     router.push('/hazard-statistics')
+  } else if (info.key === 'hazard-video-pc') {
+    router.push('/hazard-video-pc')
+  } else if (info.key === 'hazard-video-dingtalk') {
+    router.push('/hazard-video-dingtalk')
   } else if (info.key === 'road-inspection-eval') {
     router.push('/road-inspection-eval')
   } else if (info.key === 'bridge-inspection-eval') {

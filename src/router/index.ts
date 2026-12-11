@@ -325,6 +325,19 @@ const routes = [
         component: () => import('@/views/HazardStatistics.vue'),
         meta: { title: '统计分析' },
       },
+      // 日常巡查-操作视频（政府端 PC / 浙政钉）
+      {
+        path: 'hazard-video-pc',
+        name: 'HazardVideoPc',
+        component: () => import('@/views/OperationVideo.vue'),
+        meta: { title: 'PC端' },
+      },
+      {
+        path: 'hazard-video-dingtalk',
+        name: 'HazardVideoDingtalk',
+        component: () => import('@/views/OperationVideo.vue'),
+        meta: { title: '浙政钉' },
+      },
       // 检测管理路由
       {
         path: 'road-inspection-eval',

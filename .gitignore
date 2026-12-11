@@ -4,3 +4,10 @@ dist-ssr
 *.local
 
 .temp/
+
+# 操作视频体积大（99MB），不入 git 仓库；本地开发放置于 public/videos/，部署时随 dist 上传
+public/videos/
+
+dist.tar.gz
+dist.zip
+release/
