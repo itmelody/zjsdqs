@@ -164,7 +164,7 @@ const currentSiderMenuItems = computed(() => {
   if (path.includes('hazard-')) {
     return hazardMenuItems.value
   }
-  if (path.includes('inspection-eval') || path.includes('risk-rectify')) {
+  if (path.includes('inspection-eval') || path.includes('risk-rectify') || path.includes('detection-video')) {
     return detectionMenuItems.value
   }
   if (path.includes('org-personnel') || path.includes('org-enterprise') || path.includes('tp-') || path.includes('cert-') || path.includes('police-liaison')) {
@@ -191,7 +191,7 @@ watch(
       selectedKeys.value = ['1']
     } else if (path.includes('hazard-')) {
       selectedKeys.value = ['5']
-    } else if (path.includes('inspection-eval') || path.includes('risk-rectify')) {
+    } else if (path.includes('inspection-eval') || path.includes('risk-rectify') || path.includes('detection-video')) {
       selectedKeys.value = ['2']
     } else if (path.includes('monitor-') || path.includes('weigh-monitor') || path.includes('collision-monitor') || path.includes('flood-') || path.includes('camera-')) {
       selectedKeys.value = ['3']
@@ -356,6 +356,8 @@ watch(
     } else if (path.includes('tunnel-risk-rectify')) {
       siderSelectedKeys.value = ['tunnel-risk-rectify']
       openKeys.value = ['detection-risk']
+    } else if (path.includes('detection-video')) {
+      siderSelectedKeys.value = ['detection-video']
     }
   },
   { immediate: true }
@@ -485,6 +487,7 @@ const detectionMenuItems = ref<MenuProps['items']>([
       { key: 'tunnel-risk-rectify', label: '隧道隐患整改' },
     ],
   },
+  { key: 'detection-video', label: '操作视频' },
 ])
 
 // 机构人员管理侧边栏菜单
@@ -661,6 +664,8 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/bridge-risk-rectify')
   } else if (info.key === 'tunnel-risk-rectify') {
     router.push('/tunnel-risk-rectify')
+  } else if (info.key === 'detection-video') {
+    router.push('/detection-video')
   }
 }
 </script>

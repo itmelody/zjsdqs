@@ -375,6 +375,13 @@ const routes = [
         component: () => import('@/views/TunnelRiskRectify.vue'),
         meta: { title: '隧道风险整改' },
       },
+      // 检测管理-操作视频
+      {
+        path: 'detection-video',
+        name: 'DetectionVideo',
+        component: () => import('@/views/DetectionVideo.vue'),
+        meta: { title: '操作视频' },
+      },
     ],
   },
   // 驾驶舱独立路由（不使用 BaseLayout）
