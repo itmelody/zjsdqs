@@ -4262,7 +4262,6 @@ const bridgeInspectCols: any[] = [
   { title: '检测名称', dataIndex: 'name', key: 'name', width: 150 },
   { title: '检测时间', dataIndex: 'checkTime', key: 'checkTime', width: 120 },
   { title: '检测类型', dataIndex: 'detectType', key: 'detectType', width: 120 },
-  { title: '整改类型', dataIndex: 'rectType', key: 'rectType', width: 120 },
   { title: '评价等级', dataIndex: 'evalLevel', key: 'evalLevel', width: 110 },
   { title: '检测报告', dataIndex: 'report', key: 'report', width: 170 },
   { title: '整改销号结果', dataIndex: 'rectifyResult', key: 'rectifyResult', width: 150 },

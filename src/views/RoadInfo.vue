@@ -2240,12 +2240,11 @@ async function handleSubmit() {
   }
 }
 
-// 检测整改记录表格列定义（对齐桥梁版：新增整改类型、检测报告列）
+// 检测整改记录表格列定义（对齐桥梁版：新增检测报告列）
 const roadInspectColumns: any[] = [
   { title: '检测名称', dataIndex: 'name', key: 'name', width: 150 },
   { title: '检测时间', dataIndex: 'checkTime', key: 'checkTime', width: 110 },
   { title: '检测类型', dataIndex: 'type', key: 'type', width: 100 },
-  { title: '整改类型', dataIndex: 'rectType', key: 'rectType', width: 100 },
   { title: '评价等级', dataIndex: 'evalGrade', key: 'evalGrade', width: 90 },
   { title: '检测报告', dataIndex: 'report', key: 'report', width: 160 },
   { title: '整改销号结果', dataIndex: 'result', key: 'result', width: 120 },
