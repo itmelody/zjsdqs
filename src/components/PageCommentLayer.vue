@@ -160,8 +160,8 @@
               </div>
             </div>
             <div v-else class="pc-comment-text">{{ c.text }}</div>
-            <div v-if="editing.id !== c.id && c.images?.length" class="pc-comment-imgs">
-              <img v-for="(img, i) in c.images" :key="i" :src="img" @click="previewImage(img)" />
+              <div v-if="editing.id !== c.id && c.images?.length" class="pc-comment-imgs">
+              <img v-for="(img, i) in c.images" :key="i" :src="img" @click="previewImages(c.images, i)" />
             </div>
             <div v-if="editing.id !== c.id && c.files?.length" class="pc-comment-files">
               <span v-for="(f, fi) in c.files" :key="f.name + fi" class="pc-file-link" title="点击预览" @click="previewFile(f, detail.mark!, c, fi)">📄 {{ f.name }}（{{ Math.max(1, Math.round(f.size / 1024)) }}KB）</span>
@@ -348,9 +348,9 @@
                 </div>
               </div>
               <div v-else class="pc-comment-text">{{ c.text }}</div>
-              <div v-if="editing.id !== c.id && c.images?.length" class="pc-comment-imgs">
-                <img v-for="(img, i) in c.images" :key="i" :src="img" @click="previewImage(img)" />
-              </div>
+                <div v-if="editing.id !== c.id && c.images?.length" class="pc-comment-imgs">
+                  <img v-for="(img, i) in c.images" :key="i" :src="img" @click="previewImages(c.images, i)" />
+                </div>
               <div v-if="editing.id !== c.id && c.files?.length" class="pc-comment-files">
                 <span v-for="(f, fi) in c.files" :key="f.name + fi" class="pc-file-link" title="点击预览" @click="previewFile(f, detail.mark!, c, fi)">📄 {{ f.name }}（{{ Math.max(1, Math.round(f.size / 1024)) }}KB）</span>
               </div>
@@ -548,7 +548,15 @@
         @mousedown="onPreviewDragStart"
         @dragstart.prevent
       />
+      <!-- 多图切换：左右箭头（循环）+ 计数 -->
+      <button v-if="previewList.length > 1" class="pc-pv-nav prev" title="上一张（←）" @click.stop="switchPreview(-1)">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19" /></svg>
+      </button>
+      <button v-if="previewList.length > 1" class="pc-pv-nav next" title="下一张（→）" @click.stop="switchPreview(1)">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 L16 12 L9 19" /></svg>
+      </button>
       <div class="pc-pv-toolbar" @click.stop @mousedown.stop>
+        <span v-if="previewList.length > 1" class="pc-pv-count">{{ previewIdx + 1 }} / {{ previewList.length }}</span>
         <button class="pc-pv-btn" title="缩小" @click="zoomPreviewBy(1 / 1.25)">−</button>
         <span class="pc-pv-scale" title="当前显示比例（点击回到适应窗口）" @click="fitPreview">{{ previewScaleText }}</span>
         <button class="pc-pv-btn" title="放大" @click="zoomPreviewBy(1.25)">＋</button>
@@ -2034,21 +2042,43 @@ function formatTime(t: number) {
 }
 
 function previewImage(src: string) {
-  previewSrc.value = src
-  /* 每次打开重置视图：适应窗口（k=1 即基准显示尺寸），拖拽/缩放状态清零 */
-  Object.assign(pv, { k: 1, x: 0, y: 0, imgW: 0, imgH: 0, fitW: 0, fitH: 0, dragging: false })
+  previewImages([src], 0) /* 单图（如图片类附件）：列表仅 1 项，不显示切换按钮 */
+}
+
+/* 多图灯箱：记录图片列表与当前索引；从点击的那张开始，切换循环 */
+const previewList = ref<string[]>([])
+const previewIdx = ref(0)
+function previewImages(list: string[], idx: number) {
+  if (!list.length) return
+  previewList.value = list
+  previewIdx.value = Math.min(Math.max(0, idx), list.length - 1)
+  previewSrc.value = list[previewIdx.value]
+  resetPv()
+}
+function switchPreview(d: number) {
+  const n = previewList.value.length
+  if (n < 2) return
+  previewIdx.value = (previewIdx.value + d + n) % n /* 循环切换 */
+  previewSrc.value = previewList.value[previewIdx.value]
+  resetPv() /* 切图后缩放/平移重置，避免上一张的视图残留 */
 }
 
 /* ---------- 图片灯箱：缩放 / 平移 / 下载 ----------
  * k = 相对基准（适应窗口尺寸）的缩放倍率；fitW/imgW = 基准显示宽 / 原始像素宽 → 实际显示比例 = k × fitW/imgW。
  * transform 同时做平移+缩放；缩放以鼠标点为锚（该点对应的图内位置不动），拖拽直接改 x/y。 */
 const pv = reactive({ k: 1, x: 0, y: 0, imgW: 0, imgH: 0, fitW: 0, fitH: 0, dragging: false, sx: 0, sy: 0, ox: 0, oy: 0 })
+function resetPv() {
+  /* 每次打开/切换图片重置视图：适应窗口（k=1 即基准显示尺寸），拖拽/缩放状态清零 */
+  Object.assign(pv, { k: 1, x: 0, y: 0, imgW: 0, imgH: 0, fitW: 0, fitH: 0, dragging: false })
+}
 const pvFitRatio = computed(() => (pv.imgW && pv.fitW ? pv.fitW / pv.imgW : 1))
 const previewScaleText = computed(() => (pv.imgW ? Math.round(pv.k * pvFitRatio.value * 100) + '%' : '…'))
 const previewIsActual = computed(() => pv.imgW > 0 && Math.abs(pv.k * pvFitRatio.value - 1) < 0.02)
 const previewIsFit = computed(() => pv.k === 1 && pv.x === 0 && pv.y === 0) /* 基准未缩放未平移 = 适应窗口态 */
 function closePreview() {
   previewSrc.value = ''
+  previewList.value = []
+  previewIdx.value = 0
 }
 function onPreviewImgLoad(e: Event) {
   const el = e.target as HTMLImageElement
@@ -2295,6 +2325,11 @@ function onKeydown(e: KeyboardEvent) {
     closeAll()
     closePreview()
     closeFilePreview()
+  }
+  /* 灯箱多图：←/→ 切换 */
+  if (previewSrc.value && previewList.value.length > 1) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); switchPreview(-1) }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); switchPreview(1) }
   }
 }
 
@@ -3732,6 +3767,40 @@ watch(() => route.path, () => {
     font-variant-numeric: tabular-nums;
     cursor: pointer;
     padding: 6px 2px;
+  }
+
+  .pc-pv-count {
+    min-width: 42px;
+    text-align: center;
+    color: #c6d2df;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    padding: 6px 2px 6px 4px;
+  }
+
+  .pc-pv-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(28, 33, 41, 0.66);
+    color: #eef3f9;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+
+    &:hover {
+      background: rgba(28, 33, 41, 0.92);
+    }
+
+    &.prev { left: 22px; }
+    &.next { right: 22px; }
   }
 
   .pc-pv-sep {
