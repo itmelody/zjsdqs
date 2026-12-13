@@ -528,9 +528,37 @@
       </button>
     </div>
 
-    <!-- 图片预览 -->
-    <div v-if="previewSrc" class="pc-preview" @click="previewSrc = ''">
-      <img :src="previewSrc" />
+    <!-- 图片预览：灯箱（滚轮/按钮缩放、拖拽平移、适应窗口/原始大小切换、下载原图，点遮罩或 Esc 关闭） -->
+    <div
+      v-if="previewSrc"
+      class="pc-preview"
+      @click.self="closePreview"
+      @wheel.prevent="onPreviewWheel"
+      @mousemove="onPreviewDragMove"
+      @mouseup="onPreviewDragEnd"
+      @mouseleave="onPreviewDragEnd"
+    >
+      <img
+        :src="previewSrc"
+        :style="{ transform: `translate(${pv.x}px, ${pv.y}px) scale(${pv.k})` }"
+        :class="{ grabbing: pv.dragging }"
+        title="滚轮缩放 · 拖动平移 · 双击看原图"
+        @load="onPreviewImgLoad"
+        @dblclick.stop="togglePreviewActual"
+        @mousedown="onPreviewDragStart"
+        @dragstart.prevent
+      />
+      <div class="pc-pv-toolbar" @click.stop @mousedown.stop>
+        <button class="pc-pv-btn" title="缩小" @click="zoomPreviewBy(1 / 1.25)">−</button>
+        <span class="pc-pv-scale" title="当前显示比例（点击回到适应窗口）" @click="fitPreview">{{ previewScaleText }}</span>
+        <button class="pc-pv-btn" title="放大" @click="zoomPreviewBy(1.25)">＋</button>
+        <span class="pc-pv-sep"></span>
+        <button class="pc-pv-btn" :class="{ on: previewIsFit }" title="适应窗口大小" @click="fitPreview">适应</button>
+        <button class="pc-pv-btn" :class="{ on: previewIsActual }" title="按图片原始像素大小显示" @click="togglePreviewActual">1 : 1</button>
+        <span class="pc-pv-sep"></span>
+        <button class="pc-pv-btn dl" title="下载原图到本地" @click="downloadPreview">下载</button>
+        <button class="pc-pv-btn" title="关闭（Esc）" @click="closePreview">✕</button>
+      </div>
     </div>
 
     <!-- 文件预览：PDF 浏览器原生 / Word·Excel 在线预览 + 下载兼底 -->
@@ -2007,6 +2035,87 @@ function formatTime(t: number) {
 
 function previewImage(src: string) {
   previewSrc.value = src
+  /* 每次打开重置视图：适应窗口（k=1 即基准显示尺寸），拖拽/缩放状态清零 */
+  Object.assign(pv, { k: 1, x: 0, y: 0, imgW: 0, imgH: 0, fitW: 0, fitH: 0, dragging: false })
+}
+
+/* ---------- 图片灯箱：缩放 / 平移 / 下载 ----------
+ * k = 相对基准（适应窗口尺寸）的缩放倍率；fitW/imgW = 基准显示宽 / 原始像素宽 → 实际显示比例 = k × fitW/imgW。
+ * transform 同时做平移+缩放；缩放以鼠标点为锚（该点对应的图内位置不动），拖拽直接改 x/y。 */
+const pv = reactive({ k: 1, x: 0, y: 0, imgW: 0, imgH: 0, fitW: 0, fitH: 0, dragging: false, sx: 0, sy: 0, ox: 0, oy: 0 })
+const pvFitRatio = computed(() => (pv.imgW && pv.fitW ? pv.fitW / pv.imgW : 1))
+const previewScaleText = computed(() => (pv.imgW ? Math.round(pv.k * pvFitRatio.value * 100) + '%' : '…'))
+const previewIsActual = computed(() => pv.imgW > 0 && Math.abs(pv.k * pvFitRatio.value - 1) < 0.02)
+const previewIsFit = computed(() => pv.k === 1 && pv.x === 0 && pv.y === 0) /* 基准未缩放未平移 = 适应窗口态 */
+function closePreview() {
+  previewSrc.value = ''
+}
+function onPreviewImgLoad(e: Event) {
+  const el = e.target as HTMLImageElement
+  pv.imgW = el.naturalWidth
+  pv.imgH = el.naturalHeight
+  pv.fitW = el.width /* max-width/max-height 生效后的实际显示尺寸 */
+  pv.fitH = el.height
+}
+function zoomPreviewBy(f: number, cx?: number, cy?: number) {
+  const nk = Math.min(10, Math.max(0.15, pv.k * f))
+  const real = nk / pv.k
+  if (real === 1) return
+  const W = window.innerWidth
+  const H = window.innerHeight
+  const mx = cx ?? W / 2
+  const my = cy ?? H / 2
+  /* 以 (mx,my) 为锚点缩放：保持鼠标点对应的图内位置不动 */
+  pv.x = mx - W / 2 - (mx - W / 2 - pv.x) / real
+  pv.y = my - H / 2 - (my - H / 2 - pv.y) / real
+  pv.k = nk
+}
+function onPreviewWheel(e: WheelEvent) {
+  zoomPreviewBy(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY)
+}
+function fitPreview() {
+  pv.k = 1
+  pv.x = 0
+  pv.y = 0
+}
+function togglePreviewActual() {
+  if (previewIsActual.value) {
+    fitPreview()
+  } else {
+    pv.k = 1 / pvFitRatio.value /* 使 k×fitRatio=1 → 原始像素大小，水平居中 
+     */
+    pv.x = 0
+    pv.y = 0
+  }
+}
+function onPreviewDragStart(e: MouseEvent) {
+  if (e.button !== 0) return
+  pv.dragging = true
+  pv.sx = e.clientX
+  pv.sy = e.clientY
+  pv.ox = pv.x
+  pv.oy = pv.y
+}
+function onPreviewDragMove(e: MouseEvent) {
+  if (!pv.dragging) return
+  pv.x = pv.ox + (e.clientX - pv.sx)
+  pv.y = pv.oy + (e.clientY - pv.sy)
+}
+function onPreviewDragEnd() {
+  pv.dragging = false
+}
+/* 下载原图：评论图片/附件均为 base64 dataURL，直接 <a download>；名称按当前时间生成（持久化时未存文件名） */
+function downloadPreview() {
+  const src = previewSrc.value
+  if (!src) return
+  const ext = (src.match(/^data:image\/(png|jpe?g|webp|gif|bmp);/i) || [])[1] || 'png'
+  const t = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  const stamp = `${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}_${p(t.getHours())}${p(t.getMinutes())}${p(t.getSeconds())}`
+  const a = document.createElement('a')
+  a.download = `说明图片_${stamp}.${ext.toLowerCase().replace('jpeg', 'jpg')}`
+  a.href = src
+  a.click()
 }
 
 // ---------- 右侧列表 ----------
@@ -2184,7 +2293,7 @@ function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     settingsOpen.value = false
     closeAll()
-    previewSrc.value = ''
+    closePreview()
     closeFilePreview()
   }
 }
@@ -3543,7 +3652,7 @@ watch(() => route.path, () => {
   }
 }
 
-// ---------- 图片预览 ----------
+// ---------- 图片预览（灯箱）：缩放/平移/下载 ----------
 .pc-preview {
   position: fixed;
   inset: 0;
@@ -3555,16 +3664,94 @@ watch(() => route.path, () => {
   cursor: zoom-out;
   pointer-events: auto;
 
-  img {
+  /* 仅主图（直接子代，> 界定）：文件预览盒内的 docx 插图不受影响 */
+  > img {
     max-width: 88vw;
-    max-height: 88vh;
-    border-radius: 8px;
+    max-height: 84vh;
+    border-radius: 6px;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-drag: none;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+
+    &.grabbing {
+      cursor: grabbing;
+    }
+  }
+
+  .pc-pv-toolbar {
+    position: absolute;
+    bottom: 26px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: rgba(28, 33, 41, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 5px 8px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .pc-pv-btn {
+    min-width: 32px;
+    height: 30px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #dfe7f1;
+    font-size: 13px;
+    font-family: inherit;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    &.on {
+      background: #1677ff;
+      color: #fff;
+    }
+
+    &.dl {
+      color: #ffd666;
+    }
+  }
+
+  .pc-pv-scale {
+    min-width: 44px;
+    text-align: center;
+    color: #c6d2df;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    padding: 6px 2px;
+  }
+
+  .pc-pv-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.16);
+    margin: 0 5px;
   }
 }
 
 // ---------- 文件预览（PDF 原生 / Office 在线） ----------
 .pc-file-preview {
   cursor: default;
+
+  /* 灯箱改版后主图只约束直接子 img；此处保留旧版对预览盒内图片（如 docx 插图）的约束，行为不变 */
+  img {
+    max-width: 88vw;
+    max-height: 88vh;
+    border-radius: 8px;
+  }
 
   .pc-file-box {
     width: min(960px, 92vw);
