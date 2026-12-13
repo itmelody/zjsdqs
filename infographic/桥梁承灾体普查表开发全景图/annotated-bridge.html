@@ -103,7 +103,6 @@ const NODES = {
   hazC:       { l: 65,  t: 1911, w: 970, h: 62 },  // 超限/抗倾覆/撞击
   hazD:       { l: 65,  t: 1974, w: 970, h: 52 },  // 耐久性环境
   hazE:       { l: 65,  t: 2027, w: 970, h: 132 }, // 典型照片
-  tail:       { l: 64,  t: 2192, w: 500, h: 65 },  // 底部按钮行（调查人应在此区上方）
 };
 
 // ====== 左列便签 ======
@@ -118,7 +117,7 @@ const NOTES = [
   { side:'L', target:'infF', html:'<span class="nk" style="background:#52c41a">可填</span>功能类型 ＋ 设计洪水频率<div class="opts"><span class="lbl">功能类型：</span><span class="opt">主线桥</span><span class="opt">匝道桥</span><span class="opt">跨河桥</span><span class="opt">高架桥</span><span class="lbl">　洪水频率：</span><span class="opt">无</span><span class="opt">1/300</span><span class="opt">1/100</span><span class="opt">1/50</span><span class="opt">1/25</span><span class="opt">其他</span></div>' },
   { side:'L', target:'infF2', html:'<span class="nk">置灰</span>抗震设防烈度（资料卡内填写；同源改造：手写输入→单选下拉，选项两处一致）<div class="opts"><span class="lbl">选项（6 项，资料卡与普查表一致）：</span><span class="opt">＜0.05或6度以下</span><span class="opt">0.05或6度</span><span class="opt">0.10、0.15或7度</span><span class="opt">0.20、0.30或8度</span><span class="opt">≥0.40或9度及以上</span><span class="opt">无法查明</span></div>' },
   { side:'R', target:'infG', html:'<span class="nk" style="background:#52c41a">可填</span>工程投资（"万元"内嵌）<br><span class="nk">置灰</span>桥梁总长 / 桥梁总宽 / 桥面净宽（m）／ 桥梁面积（m²）← 桥梁资料卡' },
-  { side:'R', target:'auxA', html:'<span class="nk" style="background:#52c41a">可填</span>防护类型 ＋ 防护等级（均单选下拉）<div class="opts"><span class="lbl">防护类型：</span><span class="opt">梁柱式护栏</span><span class="opt">钢筋混凝土护栏</span><span class="opt">组合式护栏</span><span class="opt">无</span><span class="lbl">　防护等级：</span><span class="opt">二级~八级</span><span class="opt">无法查明</span></div>' },
+  { side:'R', target:'auxA', html:'<span class="nk" style="background:#52c41a">可填</span>防护类型 ＋ 防护等级（均单选下拉）<div class="opts"><span class="lbl">防护类型：</span><span class="opt">梁柱式护栏</span><span class="opt">钢筋混凝土护栏</span><span class="opt">组合式护栏</span><span class="opt">无</span><span class="lbl">　防护等级：</span><span class="opt">二级</span><span class="opt">三级</span><span class="opt">四级</span><span class="opt">五级</span><span class="opt">六级</span><span class="opt">七级</span><span class="opt">八级</span><span class="opt">无法查明</span></div>' },
   { side:'L', target:'auxB', html:'<span class="nk">置灰</span>伸缩缝类型 ＋ 支座类型（资料卡内填写；同源改造：手写输入→单选下拉）<div class="opts"><span class="lbl">伸缩缝（5 项）：</span><span class="opt">模数式伸缩缝</span><span class="opt">梳齿板式伸缩缝</span><span class="opt">无缝式伸缩缝</span><span class="opt">其他</span><span class="opt">无</span><span class="lbl">　支座（5 项）：</span><span class="opt">板式橡胶支座</span><span class="opt">盆式支座</span><span class="opt">球型支座</span><span class="opt">其他</span><span class="opt">无</span></div>' },
   { side:'L', target:'auxC', html:'<span class="nk" style="background:#52c41a">可填</span>抗震设施（多选）<div class="opts"><span class="opt">抗震锚栓</span><span class="opt">抗震连杆</span><span class="opt">抗震挡块</span><span class="opt">阻尼器</span><span class="opt">抗震销座</span><span class="opt">抗震台</span><span class="opt">其他</span><span class="opt">无</span></div>' },
   { side:'L', target:'auxD', html:'<span class="nk" style="background:#52c41a">可填</span>挡土墙类型（多选）<div class="opts"><span class="opt">重力式</span><span class="opt">半重力式</span><span class="opt">石笼式</span><span class="opt">悬臂式</span><span class="opt">扶壁式</span><span class="opt">锚杆</span><span class="opt">锚定板</span><span class="opt">加筋土</span><span class="opt">桩板式</span><span class="opt">其他</span><span class="opt">无</span></div>' },
@@ -130,7 +129,6 @@ const NOTES = [
   { side:'L', target:'hazB', html:'<span class="nk" style="background:#52c41a">可填</span>是否类 ×5：滑坡泥石流灾害 / 强风后损伤 / 冲刷或冰凌 / 抗倾覆评价 / 车船物撞击风险<div class="opts"><span class="opt def">否（左）</span><span class="opt">是（右）</span><span class="lbl">↑ 统一：否左是右、默认否</span></div>' },
   { side:'L', target:'hazD', html:'<span class="nk" style="background:#52c41a">可填</span>最严重的耐久性环境作用（单选）<div class="opts"><span class="opt">碳化锈蚀</span><span class="opt">风沙磨蚀</span><span class="opt">严寒冻融</span><span class="opt">氯盐</span><span class="opt">化学侵蚀</span><span class="opt">盐类结晶环境</span></div>' },
   { side:'L', target:'hazE', html:'<span class="nk" style="background:#52c41a">可填</span>典型照片：图片上传' },
-  { side:'L', target:'tail', html:'<span class="nk warn">待补</span>规格定义表尾含<b>"调查人"（文本输入）</b>——当前原型未实现（对照：道路版已有表尾），需补齐' },
 ];
 
 // ====== 右列联动横卡 ======
@@ -141,7 +139,7 @@ const LINKCARDS = [
       { items:[{src:'bsub06.png'}], cap:'普查表端：伸缩缝类型 / 支座类型 同源置灰（资料卡内填写）' },
     ] },
   { no:'②', target:'detA', tit:'检测相关信息 · 检测管理自动带出并置灰',
-    rule:'打开桥梁详情（查看/编辑）按<b>归属地区＋桥梁名称</b>匹配检测评价、检测日期倒序取最新；8 项带出置灰（提示"检测管理内填写/上传"）；无匹配→清空恢复默认；检测类型映射：常规检测→<b>定期检测</b>、特殊检测→<b>特殊检测</b>（经常性检查/结构检测暂不映射）',
+    rule:'打开桥梁详情（查看/编辑）按<b>归属地区＋桥梁名称</b>匹配检测评价、检测日期倒序取最新；8 项带出置灰（提示"检测管理内填写/上传"）；无匹配→清空恢复默认；桥梁检测类别：默认<b>未检测</b>。这里的下拉选项有四个（经常性检查/定期检测/特殊检测/未检测）。检测类型映射：常规检测（检测管理模块）→<b>定期检测</b>；特殊检测（检测管理模块）→<b>特殊检测</b>；经常性检查和结构检测暂不做映射。',
     imgs:[
       { items:[{src:'bsub01.png'}], cap:'打开详情自动带出：检测类别/养护类别/检测日期 → 置灰' },
       { items:[{src:'bsub02.png'}], cap:'检测单位带出；涉及部位按 BCI/BSI 有值自动勾选（整体/上部/下部/桥面系）' },
@@ -151,33 +149,20 @@ const LINKCARDS = [
     imgs:[
       { items:[{src:'bsub03.png'}], cap:'技术状况等级 B级（带出）→ 养护对策自动生成"小修"并置灰' },
     ] },
-  { no:'④', target:'detE', tit:'桥梁单项控制指标（检测区可编辑）',
-    rule:'检测信息区仅 <b>2 项可编辑</b>——"其他"（文本输入）＋ 本指标（单选下拉），其余 8 项置灰',
-    opts: ['未进行（默认）', '不涉及', '数字 1~29（共 31 项）'],
-    imgs: null },
-  { no:'⑤', target:'detF', tit:'检测报告：文件名即链接',
+  { no:'④', target:'detF', tit:'检测报告：文件名即链接',
     rule:'带出检测评价记录的报告文件名，点击<b>新页签在线预览 PDF</b>（本地渲染，不经第三方）',
     imgs:[
       { items:[{src:'bsub04.png'}], cap:'bridge-report-1.pdf · 点击新页签预览' },
     ] },
-  { no:'⑥', target:'hazA', tit:'承灾体隐患区 · 默认值',
-    rule:'桥区不良地质<b>默认勾选"无"</b>；是否类五项统一<b>否左·默认否</b>',
-    imgs:[
-      { items:[{src:'bsub07.png'}], cap:'桥区不良地质：默认"无"选中' },
-      { items:[{src:'bsub08.png'}], cap:'是否类：否（左）默认 —— 滑坡泥石流/强风损伤/冲刷冰凌' },
-    ] },
-  { no:'⑦', target:'hazC', tit:'超限车辆通行：物联监管联动',
+  { no:'⑤', target:'hazC', tit:'超限车辆通行：物联监管联动',
     rule:'与"物联监管 · 桥梁称重监测报警"模块联动，自动查询该桥是否存在超限车辆通行记录，普查表内<b>置灰只读</b>',
     imgs:[
       { items:[{src:'bsub05.png'}], cap:'联动查询结果自动带出（置灰）' },
     ] },
 ];
 
-// 红圈定义
+// 红圈定义（应用户要求已移除 3 处红色虚线框：检测信息区整体/伸缩缝支座/超限单选行，仅保留页签蓝色框）
 const HALOS = [
-  { key:'detzone', label:'' },
-  { key:'auxB', label:'' },
-  { key:'hazC', label:'' },
   { key:'tab', label:'', blue:true },
 ];
 
