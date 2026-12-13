@@ -2200,8 +2200,9 @@ function lastComment(m: PcMark): PcComment {
   return m.comments[m.comments.length - 1] || { id: '', author: AUTHOR, time: m.createdAt, text: '', images: [], files: [] }
 }
 
+// 说明列表预览：显示首条内容（创建时的说明正文，含编辑结果），不随回复刷新
 function previewOf(m: PcMark) {
-  const c = lastComment(m)
+  const c = m.comments[0] || { id: '', author: AUTHOR, time: m.createdAt, text: '', images: [], files: [] as PcFile[] }
   const t = c.text || (c.files?.length ? `[文件] ${c.files.map((f) => f.name).join('、')}` : c.images?.length ? '[图片]' : '')
   return t.length > 34 ? t.slice(0, 34) + '…' : t
 }
