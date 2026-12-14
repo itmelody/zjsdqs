@@ -59,10 +59,6 @@
   <div class="col-L" id="colL"></div>
   <div class="shot-col">
     <div class="shot-frame"><img src="road-rectify-tab.png"></div>
-    <div class="flow-tip">
-      <span>点击行内【查 看】</span>
-      <svg width="26" height="26" viewBox="0 0 26 26"><line x1="13" y1="3" x2="13" y2="19" stroke="#ff6a00" stroke-width="2.6" stroke-linecap="round"/><polyline points="6,16 13,23 20,16" fill="none" stroke="#ff6a00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </div>
     <div class="shot-frame"><img src="road-eval-detail.png"></div>
   </div>
   <div class="col-R" id="colR"></div>
@@ -73,8 +69,8 @@
 // ====== 坐标（原型实测：查看道路弹窗 1100×356 坐标系 / 检测评价详情弹窗 1000×1688 坐标系）======
 // 图1：road-rectify-tab.png 1108×364（截图四边各+4）
 const S1 = 1024 / 1108, T1 = 38;
-// 图2：road-eval-detail.png 1008×1692
-const S2 = 1024 / 1008, T2 = 38 + Math.round(364 * S1) + 56;
+// 图2：road-eval-detail.png 1008×1692（两图紧邻堆叠，原中间 56px 流程提示条已移除）
+const S2 = 1024 / 1008, T2 = 38 + Math.round(364 * S1) + 8;
 
 const NODES = {
   // ---- 图1（检测整改记录页签表格）----
@@ -86,32 +82,22 @@ const NODES = {
   evalzone: { img: 2, l: 44, t: 380, w: 920, h: 56 },  // 评价指标段
 };
 
+// 左列便签：仅保留第3、4张（红框删除的是第1「新增」第2「匹配」两张）
 const NOTES = [
-  { side:'L', target:'tab1', html:'<span class="nk">新增</span>详情弹窗第 4 个页签「<b>检测整改记录</b>」｜道路 / 桥梁 / 隧道三端均有（查看与编辑弹窗同款）<br><span class="src">入口：列表行 操作栏 → 查看</span>' },
   { side:'L', target:'thead', html:'<span class="nk">改造</span>七列结构（新增 <b>1</b> 列：检测报告）<div class="opts"><span class="opt">检测名称</span><span class="opt">检测时间</span><span class="opt">检测类型</span><span class="opt">评价等级</span><span class="opt new">检测报告</span><span class="opt">整改销号结果</span><span class="opt">操作</span></div><span class="src">检测报告列：文件名即链接</span>' },
   { side:'L', target:'viewBtn', html:'<span class="nk orange">操作</span>操作栏改为<b>仅「查看」</b>（原编辑/删除移除）<br><span class="src">只读查看，不提供内联编辑</span>' },
-  { side:'L', target:'tab1', html:'<span class="nk">匹配</span>按<b>归属地区＋设施名称</b>匹配检测管理评价记录（检测日期倒序取最新）；匹配成功→弹出全量检测评价详情；无匹配→降级本地基本信息弹窗' },
 ];
 
 const LINKCARDS = [
   { no:'①', target:'baseinfo', tit:'查看弹窗升级：与检测管理同款',
-    rule:'点「查看」原地弹出<b>全量检测评价详情弹窗</b>（共享组件，与检测管理模块完全同源同款）：基础信息（含报告 PDF 链接）＋ 评价指标总览',
+    rule:'点「查看」原地弹出<b>全量检测评价详情弹窗</b>（共享组件，与检测管理模块完全同源同款）',
     imgs:[
       { items:[{src:'road-eval-detail.png'}], cap:'查看道路检测评价 · 弹窗实拍（上：基础信息 / 下：评价指标）' },
-    ] },
-  { no:'②', target:'evalzone', tit:'评价指标四子区（道路详情弹窗）',
-    rule:'评价详情含<b>路面状况 / 行驶质量 / 结构强度 / 抗滑能力</b>四个子区（各含指标字段＋评价结论），与检测管理评价阶 2 弹窗结构一致',
-    imgs:null },
-  { no:'③', target:'thead', tit:'三端统一（道路 / 桥梁 / 隧道）',
-    rule:'三端「检测整改记录」页签均为<b>同款七列</b>＋「查看」操作，详情弹窗与各端检测管理评价弹窗共享组件',
-    imgs:[
-      { items:[{src:'bridge-rectify-tab.png'}], cap:'桥梁：查看桥梁 · 检测整改记录（同款七列）' },
-      { items:[{src:'tunnel-rectify-tab.png'}], cap:'隧道：查看隧道 · 检测整改记录（同款七列）' },
     ] },
 ];
 
 const HALOS = [
-  { key:'tab1' }, { key:'thead' }, { key:'viewBtn' }, { key:'baseinfo' }, { key:'evalzone' },
+  { key:'tab1' }, { key:'thead' }, { key:'viewBtn' },
 ];
 
 // ====== 渲染 ======

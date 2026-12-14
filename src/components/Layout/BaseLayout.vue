@@ -1,4 +1,4 @@
-z<template>
+<template>
   <a-layout class="app-layout">
     <!-- 顶部导航栏 -->
     <a-layout-header class="header">
@@ -152,6 +152,9 @@ const onlineProjectsMenuItems = ref<MenuProps['items']>([
 // 当前使用的侧边栏菜单
 const currentSiderMenuItems = computed(() => {
   const path = route.path
+  if (path.includes('sa-')) {
+    return saMenuItems.value
+  }
   if (path === '/dashboard' || path === '/todo') {
     return workspaceMenuItems.value
   }
@@ -191,16 +194,26 @@ watch(
       selectedKeys.value = ['1']
     } else if (path.includes('hazard-')) {
       selectedKeys.value = ['5']
+    } else if (path.includes('sa-')) {
+      selectedKeys.value = ['6']
     } else if (path.includes('inspection-eval') || path.includes('risk-rectify') || path.includes('detection-video')) {
       selectedKeys.value = ['2']
     } else if (path.includes('monitor-') || path.includes('weigh-monitor') || path.includes('collision-monitor') || path.includes('flood-') || path.includes('camera-')) {
       selectedKeys.value = ['3']
     } else if (path.includes('org-personnel') || path.includes('org-enterprise') || path.includes('tp-') || path.includes('cert-') || path.includes('police-liaison')) {
       selectedKeys.value = ['4']
+    } else if (path.includes('online-projects') || path.includes('op-')) {
+      selectedKeys.value = ['online-projects']
     }
 
     // 侧边栏菜单
-    if (path === '/dashboard') {
+    if (path.includes('sa-auth-task')) {
+      siderSelectedKeys.value = ['sa-auth-task']
+      openKeys.value = ['sa-task-group']
+    } else if (path.includes('sa-config')) {
+      siderSelectedKeys.value = ['sa-config']
+      openKeys.value = ['sa-config-group']
+    } else if (path === '/dashboard') {
       siderSelectedKeys.value = ['dashboard']
     } else if (path === '/todo') {
       siderSelectedKeys.value = ['todo']
@@ -368,6 +381,7 @@ const menuItems = ref<MenuProps['items']>([
   { key: '1', label: '档案管理' },
   { key: '5', label: '日常巡查' },
   { key: '2', label: '检测管理' },
+  { key: '6', label: '安全评估' },
   { key: '3', label: '物联监管' },
   { key: 'online-projects', label: '项目管理' },
   { key: '4', label: '机构人员管理' },
@@ -490,6 +504,20 @@ const detectionMenuItems = ref<MenuProps['items']>([
   { key: 'detection-video', label: '操作视频' },
 ])
 
+// 安全评估侧边栏菜单（安全评估项配置）
+const saMenuItems = ref<MenuProps['items']>([
+  {
+    key: 'sa-task-group',
+    label: '安全评估任务管理',
+    children: [{ key: 'sa-auth-task', label: '安全评估任务' }],
+  },
+  {
+    key: 'sa-config-group',
+    label: '安全评估项配置',
+    children: [{ key: 'sa-config', label: '安全评估配置管理' }],
+  },
+])
+
 // 机构人员管理侧边栏菜单
 const orgPersonnelMenuItems = ref<MenuProps['items']>([
   {
@@ -507,7 +535,7 @@ const orgPersonnelMenuItems = ref<MenuProps['items']>([
     children: [
       { key: 'org-tp-maintenance', label: '日常养护单位' },
       { key: 'org-tp-inspection', label: '检测单位' },
-      { key: 'org-tp-assessment', label: '安全评估单位' },
+      { key: 'org-tp-assessment', label: '安评机构信息管理' },
     ],
   },
   {
@@ -516,7 +544,7 @@ const orgPersonnelMenuItems = ref<MenuProps['items']>([
     children: [
       { key: 'org-cert-maintenance', label: '日常养护单位从业人员' },
       { key: 'org-cert-inspection', label: '检测单位从业人员' },
-      { key: 'org-cert-assessment', label: '安全评估单位从业人员' },
+      { key: 'org-cert-assessment', label: '安评机构从业人员' },
     ],
   },
 ])
@@ -532,6 +560,9 @@ const handleMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/hazard-checklist-config')
   } else if (info.key === '2') {
     router.push('/bridge-inspection-eval')
+  } else if (info.key === '6') {
+    // 安全评估：安全评估项配置
+    router.push('/sa-config')
   } else if (info.key === '3') {
     // 物联监管：跳转到道路监测设备页面
     router.push('/road-monitor-device')
@@ -666,6 +697,10 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/tunnel-risk-rectify')
   } else if (info.key === 'detection-video') {
     router.push('/detection-video')
+  } else if (info.key === 'sa-auth-task') {
+    router.push('/sa-auth-task')
+  } else if (info.key === 'sa-config') {
+    router.push('/sa-config')
   }
 }
 </script>

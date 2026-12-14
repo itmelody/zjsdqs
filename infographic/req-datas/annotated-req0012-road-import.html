@@ -72,20 +72,16 @@ const NODES = {
 const NOTES = [
   { side:'L', target:'importBtn', html:'<span class="nk green">新增</span>工具栏新按钮：<b>灾普数据导入</b>（位于「模版下载」右侧）<br><span class="src">点击→选择 .xlsx 文件→前端解析导入</span><span class="src">仅 .xlsx，格式不符提示使用模板</span>' },
   { side:'L', target:'tplBtn', html:'<span class="nk green">新增</span>工具栏新按钮：<b>灾普数据模板下载</b><br><span class="src">模板：道路承灾体普查表导入模板.xlsx</span><span class="src">与道路信息批量导入模版样式一致</span>' },
-  { side:'L', target:'tplBtn', html:'<span class="nk">模板</span>共 <b>47 列</b>｜多级表头（序号/基础信息/承灾体普查表分组）｜<b>必填红字星号</b>（*道路名称、*归属地区）｜首页含<b>示例行</b>（导入时自动跳过）｜<b>14 组下拉验证</b>（选值须与在线填报选项一致）' },
+  { side:'L', target:'tplBtn', html:'<span class="nk">模板</span>共 <b>47 列</b>｜多级表头（序号/基础信息/承灾体普查表分组）｜<b>必填红字星号</b>（*道路名称、*归属地区）｜<b>14 组下拉验证</b>（选值须与在线填报选项一致）' },
   { side:'L', target:'importBtn', html:'<span class="nk">匹配</span>按<b>道路名称＋归属地区</b>匹配道路档案后写入普查数据<br><span class="src">地区格式：浙江省/杭州市/余杭区/街道 → 自动归一</span><span class="src">未匹配→计入失败明细</span>' },
 ];
 
 const LINKCARDS = [
-  { no:'①', target:'importBtn', tit:'导入流程（纯前端解析）',
-    rule:'点击→文件选择→<b>xlsx 前端解析</b>（分批校验必填/格式/选项值）→按名称＋地区匹配档案→<b>写入普查数据</b>（与在线填报同一数据源同口径）→结果弹窗' },
-  { no:'②', target:'tplBtn', tit:'结果弹窗：成功 / 覆盖 / 失败 三态计数',
-    rule:'成功导入 <b>N</b> 条（其中覆盖已有普查数据 <b>M</b> 条）；失败明细表：<b>行号 / 道路名称 / 归属地区 / 失败原因</b>，可按原因修正后重新导入',
+  { no:'②', target:'tplBtn', tit:'结果弹窗：成功 / 失败计数',
+    rule:'成功导入 <b>N</b> 条；失败明细表：<b>失败原因</b>，可按原因修正后重新导入',
     imgs:[
-      { items:[{src:'road-import-result.png'}], cap:'实测：成功 1 条（覆盖 1 条）＋ 失败 1 条（未找到匹配的道路档案）' },
+      { items:[{src:'road-import-result.png'}], cap:'实测：成功导入 1 条 ＋ 失败 1 条（未找到匹配的道路档案）' },
     ] },
-  { no:'③', target:'toolbar', tit:'降本增效：批量为 1600+ 条道路归集普查数据',
-    rule:'替代逐条在线填报，与在线填报<b>同口径</b>批量归集；既有普查数据被覆盖时显式计数提示，不静默改动' },
 ];
 
 const HALOS = [ { key:'importBtn' }, { key:'tplBtn' } ];

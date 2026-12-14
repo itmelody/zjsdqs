@@ -726,8 +726,8 @@ const detail = reactive({
 const replyFocused = ref(false)
 const previewSrc = ref('')
 
-// 右侧列表（位置可拖动）
-const sideCollapsed = ref(false)
+// 右侧列表（位置可拖动）；默认收起，仅显示圆形按钮
+const sideCollapsed = ref(true)
 const listFilter = ref<'all' | 'unresolved' | 'resolved' | 'none'>('unresolved') // 默认只看未完成（待办优先）；none=全部隐藏（演示场景）
 const onlyCurrentPage = ref(false) // 仅显示当前页面（与四个状态选项叠加，非互斥）
 const filterMenuOpen = ref(false)

@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import BaseLayout from '@/components/Layout/BaseLayout.vue'
+import EnterpriseLayout from '@/components/Layout/EnterpriseLayout.vue'
 
 const routes = [
   // 统一入口页（政府端 / 驾驶舱 / 企业端 / 手机端）
@@ -381,6 +382,51 @@ const routes = [
         name: 'DetectionVideo',
         component: () => import('@/views/DetectionVideo.vue'),
         meta: { title: '操作视频' },
+      },
+      // 安全评估路由（G端）：受评单位发起授权、机构凭码作业，无评估计划口径
+      {
+        path: 'sa-auth-task',
+        name: 'SaAuthTask',
+        component: () => import('@/views/sa/SaAuthTaskPage.vue'),
+        meta: { title: '安全评估任务' },
+      },
+      {
+        path: 'sa-config',
+        name: 'SaConfig',
+        component: () => import('@/views/sa/SaConfigPage.vue'),
+        meta: { title: '安全评估配置管理' },
+      },
+    ],
+  },
+  // 企业端（安全评估单位）
+  {
+    path: '/enterprise/assessment',
+    component: EnterpriseLayout,
+    redirect: '/enterprise/assessment/tasks',
+    children: [
+      {
+        path: 'tasks',
+        name: 'EntSaTasks',
+        component: () => import('@/views/enterprise/EntSaTasks.vue'),
+        meta: { title: '任务接收', entMenu: 'ent-sa-tasks' },
+      },
+      {
+        path: 'work',
+        name: 'EntSaWork',
+        component: () => import('@/views/enterprise/EntSaWork.vue'),
+        meta: { title: '评估作业', entMenu: 'ent-sa-work' },
+      },
+      {
+        path: 'report',
+        name: 'EntSaReport',
+        component: () => import('@/views/enterprise/EntSaReport.vue'),
+        meta: { title: '成果提交', entMenu: 'ent-sa-report' },
+      },
+      {
+        path: 'hazards',
+        name: 'EntSaHazards',
+        component: () => import('@/views/enterprise/EntSaHazards.vue'),
+        meta: { title: '隐患整改审核', entMenu: 'ent-sa-hazards' },
       },
     ],
   },

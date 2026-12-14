@@ -160,10 +160,11 @@ import { message } from 'ant-design-vue'
 const ENTRY_URLS = {
   government: '/road-info',                 // 政府端（当前PC端，进入道路信息首页）
   cockpit: '/cockpit',                      // 驾驶舱
-  // 企业端三个子系统均为独立新系统，建设中；地址确定后直接填到这里即可
-  enterpriseMaintenance: '',                // 企业端-日常养护单位（待接入）
+  // 企业端子系统
+  // 「安全评估单位」为站内路由（当前应用内企业端）；其余两个独立子系统建设中
+  enterpriseMaintenance: '',                // 企业端-日常养护单位（待接入；受评单位相关功能在政府端-安全评估模块）
   enterpriseInspection: '',                 // 企业端-检测单位（待接入）
-  enterpriseAssessment: '',                 // 企业端-安全评估单位（待接入）
+  enterpriseAssessment: '/enterprise/assessment/tasks', // 企业端-安全评估单位（站内路由）
   zheliban: '',                             // 浙里办（待接入）
   zhengzhengding: '',                       // 浙政钉（待接入）
 }
