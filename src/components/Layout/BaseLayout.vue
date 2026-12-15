@@ -561,8 +561,9 @@ const handleMenuClick: MenuProps['onClick'] = (info) => {
   } else if (info.key === '2') {
     router.push('/bridge-inspection-eval')
   } else if (info.key === '6') {
-    // 安全评估：安全评估项配置
-    router.push('/sa-config')
+    // 安全评估：默认选中安全评估任务
+    syncSiderOnTopMenu('6')
+    router.push('/sa-auth-task')
   } else if (info.key === '3') {
     // 物联监管：跳转到道路监测设备页面
     router.push('/road-monitor-device')
@@ -572,6 +573,10 @@ const handleMenuClick: MenuProps['onClick'] = (info) => {
   console.log('menu click', info)
 }
 
+// 顶部菜单切换时同步展开侧边栏对应分组，保持默认选中项高亮
+function syncSiderOnTopMenu(topKey: string) {
+  if (topKey === '6') { openKeys.value = ['sa-task-group']; if (!route.path.includes('sa-auth-task') && !route.path.includes('sa-config')) siderSelectedKeys.value = ['sa-auth-task'] }
+}
 // 系统切换下拉菜单点击处理
 const handleSystemSwitch = (info: any) => {
   if (info.key === 'portal') {
