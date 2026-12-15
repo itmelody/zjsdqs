@@ -535,16 +535,16 @@ const orgPersonnelMenuItems = ref<MenuProps['items']>([
     children: [
       { key: 'org-tp-maintenance', label: '日常养护单位' },
       { key: 'org-tp-inspection', label: '检测单位' },
-      { key: 'org-tp-assessment', label: '安评机构信息管理' },
+      { key: 'org-tp-assessment', label: '安全评估单位' },
     ],
   },
   {
     key: 'org-certification',
-    label: '从业人员认证',
+    label: '从业人员管理',
     children: [
       { key: 'org-cert-maintenance', label: '日常养护单位从业人员' },
       { key: 'org-cert-inspection', label: '检测单位从业人员' },
-      { key: 'org-cert-assessment', label: '安评机构从业人员' },
+      { key: 'org-cert-assessment', label: '安全评估单位从业人员' },
     ],
   },
 ])

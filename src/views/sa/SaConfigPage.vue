@@ -135,7 +135,7 @@
           <a-radio-group v-model:value="itemForm.deadlineType">
             <a-radio value="立即整改">立即整改</a-radio>
             <a-radio value="自定义天数">自定义天数</a-radio>
-            <a-radio value="无">无</a-radio>
+            <a-radio value="按计划实施">按计划实施</a-radio>
           </a-radio-group>
           <a-input v-if="itemForm.deadlineType === '自定义天数'" v-model:value="itemForm.deadlineDays" placeholder="请输入天数" :maxlength="3" style="width: 140px; margin-top: 6px">
             <template #suffix>天</template>
@@ -171,6 +171,7 @@ import { ref } from 'vue'
 import { PlusOutlined, ArrowLeftOutlined } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 import { SAFETY_MGMT_CHECKLIST, FACILITY_CHECKLISTS, HAZARD_LEVELS, FACILITY_TYPES } from '@/utils/saChecklistData'
+import type { ChecklistItem } from '@/utils/saChecklistData'
 
 // ===== 道桥隧导则口径：评估类型两级 =====
 const EVAL_TYPES = ['安全管理评估', '设施安全评估'] as const
@@ -180,7 +181,7 @@ const METHODS = ['查阅资料', '人员访谈', '现场检查', '查阅检测�
 interface SheetItem {
   itemId: number; group: string; item: string; level: string
   mustCheck: '是' | '否'; desc: string; advice: string
-  deadlineType: '立即整改' | '自定义天数' | '无'; deadlineDays: string
+  deadlineType: '立即整改' | '按计划实施' | '自定义天数'; deadlineDays: string
   method: string
 }
 interface CheckRow { checkId: number; evalType: string; unitName: string; sheetName: string; items: SheetItem[] }
@@ -190,35 +191,20 @@ let sheetSeq = 100
 let itemSeq = 1000
 let matSeq = 100
 
-// 检查模板 → 检查项（导则附录 C + D/E/F/G/H）
-// 整改期限依据《浙江省城市道路/桥梁/隧道运行安全隐患排查导则（试行）》：
-// 排查导则按逐条检查项单独规定期限，主导规律——重大隐患：立即整改；
-// 较大隐患：设施类病害多为10日（道路）/立即整改（桥隧结构类）；一般隐患：30日
-// 管理类（附录C 安全管理，对应排查导则组织管理表）：未持证/未培训等即查即改项按立即整改，制度建设类30日
-function toItems(list: { group: string; item: string; level: string; desc: string; method: string }[]): SheetItem[] {
+// 检查模板 → 检查项（导则附录 C + D/E/F/G/H 逐条；期限按排查导则逐条核定，数据自带 dl 字段）
+function toItems(list: ChecklistItem[]): SheetItem[] {
   return list.map(o => ({
     itemId: ++itemSeq, group: o.group, item: o.item, level: o.level,
     mustCheck: (o.level === '重大隐患' || o.level === '较大隐患') ? '是' as const : '否' as const,
     desc: o.desc, advice: '',
-    ...deadlineOf(o),
+    deadlineType: o.dl.type, deadlineDays: o.dl.type === '自定义天数' && o.dl.days ? String(o.dl.days) : '',
     method: o.method,
   }))
-}
-// 按排查导则口径推定期限
-function deadlineOf(o: { level: string; desc: string; item: string }): { deadlineType: '立即整改' | '自定义天数' | '无'; deadlineDays: string } {
-  const d = o.desc
-  if (o.level === '重大隐患') return { deadlineType: '立即整改', deadlineDays: '' }
-  if (o.level === '一般隐患') return { deadlineType: '自定义天数', deadlineDays: '30' }
-  // 较大隐患：
-  // 管理类：证书过期/未持证、未培训、消防失效、未及时记录上报等 → 立即整改（排查导则附录B）；制度体系类 → 30日
-  if (/证|培训|消防|记录|上报|临时措施|应急预案/.test(d)) return { deadlineType: '立即整改', deadlineDays: '' }
-  // 设施类病害 → 10日（排查导则《城镇道路养护技术规范》口径）
-  return { deadlineType: '自定义天数', deadlineDays: '10' }
 }
 // 展示用：整改期限文本
 function deadlineText(i: Pick<SheetItem, 'deadlineType' | 'deadlineDays'>): string {
   if (i.deadlineType === '立即整改') return '立即整改'
-  if (i.deadlineType === '无') return '无'
+  if (i.deadlineType === '按计划实施') return '按计划实施'
   return i.deadlineDays ? `${i.deadlineDays}天` : '自定义天数'
 }
 
@@ -386,6 +372,21 @@ function openSheetEdit(mode: 'add' | 'edit', record?: CheckRow) {
 }
 function onFormTypeChange() { sheetForm.value.unitName = undefined }
 function backToList() { viewMode.value = 'list' }
+// 聚合重排：相同评估类型的行相邻，同类型内相同评估单元的行相邻（组内保持当前相对顺序）。
+// 保证新增/编辑/移动后合并单元格（rowSpan 依赖物理相邻）始终成立。
+function regroupCheckList() {
+  const list = checkList.value
+  const typeOrder: string[] = []
+  const unitsOf: Record<string, string[]> = {}
+  list.forEach(r => {
+    if (!typeOrder.includes(r.evalType)) typeOrder.push(r.evalType)
+    if (!unitsOf[r.evalType]) unitsOf[r.evalType] = []
+    if (!unitsOf[r.evalType].includes(r.unitName)) unitsOf[r.evalType].push(r.unitName)
+  })
+  const sorted: CheckRow[] = []
+  typeOrder.forEach(t => (unitsOf[t] || []).forEach(u => list.forEach(r => { if (r.evalType === t && r.unitName === u) sorted.push(r) })))
+  checkList.value = sorted
+}
 function saveSheet(back: boolean) {
   const f = sheetForm.value
   if (!f.evalType) { Modal.warning({ title: '提示', content: '请选择评估类型。' }); return }
@@ -394,10 +395,12 @@ function saveSheet(back: boolean) {
   if (f.items.length === 0) { Modal.warning({ title: '提示', content: '请至少配置一条检查内容。' }); return }
   if (sheetEditMode.value === 'add') {
     checkList.value.push({ checkId: ++sheetSeq, evalType: f.evalType, unitName: f.unitName, sheetName: f.sheetName.trim(), items: f.items.map(i => ({ ...i })) })
+    regroupCheckList()
     Modal.success({ title: '保存成功', content: `子单元表格「${f.sheetName}」已新增。` })
   } else if (sheetEditId.value) {
     const target = checkList.value.find(r => r.checkId === sheetEditId.value)
     if (target) { target.evalType = f.evalType; target.unitName = f.unitName; target.sheetName = f.sheetName.trim(); target.items = f.items.map(i => ({ ...i })) }
+    regroupCheckList()
     Modal.success({ title: '保存成功', content: `子单元表格「${f.sheetName}」已更新。` })
   }
   if (back) viewMode.value = 'list'
@@ -410,16 +413,16 @@ const itemEditIndex = ref(-1)
 interface ItemFormState {
   group: string; item: string; level: string
   mustCheck: '是' | '否'; desc: string; advice: string
-  deadlineType: '立即整改' | '自定义天数' | '无'; deadlineDays: string
+  deadlineType: '立即整改' | '按计划实施' | '自定义天数' | undefined; deadlineDays: string
   method: string
 }
-const itemForm = ref<ItemFormState>({ group: '', item: '', level: undefined as unknown as string, mustCheck: '是', desc: '', advice: '', deadlineType: '自定义天数', deadlineDays: '', method: '' })
+const itemForm = ref<ItemFormState>({ group: '', item: '', level: undefined as unknown as string, mustCheck: '是', desc: '', advice: '', deadlineType: undefined, deadlineDays: '', method: '' })
 function openItemModal(mode: 'add' | 'edit', record?: SheetItem, index?: number) {
   itemEditMode.value = mode
   if (mode === 'add') {
     itemEditIndex.value = -1
     const last = sheetForm.value.items[sheetForm.value.items.length - 1]
-    itemForm.value = { group: last ? last.group : '', item: '', level: undefined as unknown as string, mustCheck: '是', desc: '', advice: '', deadlineType: '自定义天数', deadlineDays: '', method: '' }
+    itemForm.value = { group: last ? last.group : '', item: '', level: undefined as unknown as string, mustCheck: '是', desc: '', advice: '', deadlineType: undefined, deadlineDays: '', method: '' }
   } else if (record && index !== undefined) {
     itemEditIndex.value = index
     itemForm.value = {
@@ -494,6 +497,8 @@ function moveRow(kind: 'check' | 'material', index: number, dir: -1 | 1) {
   if (target < 0 || target >= list.length) return
   if (list[index].evalType !== list[target].evalType) { Modal.warning({ title: '提示', content: '不支持跨评估类型调整顺序。' }); return }
   ;[list[index], list[target]] = [list[target], list[index]]
+  // 上移/下移后保持同单元行相邻，合并单元格不受影响
+  if (kind === 'check') regroupCheckList()
 }
 function removeRow(kind: 'check' | 'material', record: CheckRow | MaterialRow) {
   const name = 'sheetName' in record ? record.sheetName : record.matName

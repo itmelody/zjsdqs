@@ -103,16 +103,18 @@
 
           <!-- 操作区 -->
           <div class="card-actions" @click.stop>
-            <button
-              v-for="sub in card.subEntries"
-              :key="sub.label"
-              class="sub-btn"
-              @click="go(sub.url, sub.label)"
-            >
-              <span class="mini-badge" :style="{ background: sub.badge }">{{ sub.badgeText }}</span>
-              <span class="sub-label">{{ sub.label }}</span>
-              <span class="sub-arrow">›</span>
-            </button>
+            <template v-for="sub in card.subEntries" :key="sub.label">
+              <!-- 一级入口：有 children 的点击弹出浮窗，否则直接跳转 -->
+              <button
+                class="sub-btn"
+                :class="{ active: sub.children && openPopover === sub.label }"
+                @click="sub.children ? togglePopover(sub.label, $event) : go(sub.url, sub.label)"
+              >
+                <span class="mini-badge" :style="{ background: sub.badge }">{{ sub.badgeText }}</span>
+                <span class="sub-label">{{ sub.label }}</span>
+                <span class="sub-arrow" :class="{ up: sub.children && openPopover === sub.label }">›</span>
+              </button>
+            </template>
             <button
               v-if="!card.subEntries.length && card.url"
               class="enter-btn"
@@ -125,6 +127,24 @@
         </div>
       </div>
     </main>
+
+    <!-- 安全评估单位-角色浮窗（视口定位，弹至按钮上方） -->
+    <div v-if="popoverSub" class="sub-popover" :style="popoverStyle" role="dialog">
+      <div class="popover-head">
+        <span class="popover-title">{{ popoverSub.label }}角色入口</span>
+        <span class="popover-close" @click="openPopover = null">×</span>
+      </div>
+      <div class="popover-body">
+        <button v-for="child in popoverSub!.children" :key="child.label" class="role-item" @click="go(child.url, child.label)">
+          <span class="role-badge" :style="{ background: child.badge }">{{ child.badgeText }}</span>
+          <div class="role-meta">
+            <span class="role-name">{{ child.label }}</span>
+            <span class="role-desc">{{ ROLE_DESC[child.label] || '' }}</span>
+          </div>
+          <span class="role-arrow">→</span>
+        </button>
+      </div>
+    </div>
 
     <!-- 底部：城市剪影 + 版权 -->
     <footer class="portal-footer">
@@ -161,10 +181,15 @@ const ENTRY_URLS = {
   government: '/road-info',                 // 政府端（当前PC端，进入道路信息首页）
   cockpit: '/cockpit',                      // 驾驶舱
   // 企业端子系统
-  // 「安全评估单位」为站内路由（当前应用内企业端）；其余两个独立子系统建设中
+  // 「日常养护/检测单位」独立子系统建设中；「安全评估单位」为分组项，进入其下角色入口
   enterpriseMaintenance: '',                // 企业端-日常养护单位（待接入；受评单位相关功能在政府端-安全评估模块）
   enterpriseInspection: '',                 // 企业端-检测单位（待接入）
-  enterpriseAssessment: '/enterprise/assessment/tasks', // 企业端-安全评估单位（站内路由）
+  // 安全评估角色入口（安全评估单位二级菜单；按角色区分工作内容，后续逐角色开发）
+  saOrg: '/sa-org/personnel',                // 安评机构（机构端：人员管理 + 查看安评记录/隐患）
+  saLeader: '',                             // 项目负责人（建设中）
+  saEditor: '/sa-editor/result',             // 报告编制人（任务认领、报告编制、隐患整改审核）
+  saChecker: '/sa-checker/result',           // 报告校对人（报告校对）
+  saAuditor: '/sa-auditor/result',           // 报告审核人（报告审核）
   zheliban: '',                             // 浙里办（待接入）
   zhengzhengding: '',                       // 浙政钉（待接入）
 }
@@ -174,6 +199,7 @@ interface SubEntry {
   url: string
   badge: string
   badgeText: string
+  children?: SubEntry[]  // 二级菜单（如安全评估单位下的 5 个角色）
 }
 
 interface PortalCard {
@@ -222,7 +248,19 @@ const cards: PortalCard[] = [
     subEntries: [
       { label: '日常养护单位', url: ENTRY_URLS.enterpriseMaintenance, badge: 'linear-gradient(135deg,#43b063,#2f9e5f)', badgeText: '养' },
       { label: '检测单位', url: ENTRY_URLS.enterpriseInspection, badge: 'linear-gradient(135deg,#e3b04b,#cf8b1e)', badgeText: '检' },
-      { label: '安全评估单位', url: ENTRY_URLS.enterpriseAssessment, badge: 'linear-gradient(135deg,#8f7bff,#5a3fe0)', badgeText: '评' },
+      {
+        label: '安全评估单位',
+        url: '',  // 分组项：点击展开角色二级菜单，不直接跳转
+        badge: 'linear-gradient(135deg,#8f7bff,#5a3fe0)',
+        badgeText: '评',
+        children: [
+          { label: '安评机构', url: ENTRY_URLS.saOrg, badge: 'linear-gradient(135deg,#8f7bff,#5a3fe0)', badgeText: '机' },
+          { label: '项目负责人', url: ENTRY_URLS.saLeader, badge: 'linear-gradient(135deg,#43b063,#2f9e5f)', badgeText: '项' },
+          { label: '报告编制人', url: ENTRY_URLS.saEditor, badge: 'linear-gradient(135deg,#e3b04b,#cf8b1e)', badgeText: '编' },
+          { label: '报告校对人', url: ENTRY_URLS.saChecker, badge: 'linear-gradient(135deg,#12b8b0,#0a8f8a)', badgeText: '校' },
+          { label: '报告审核人', url: ENTRY_URLS.saAuditor, badge: 'linear-gradient(135deg,#e0705a,#c94a30)', badgeText: '审' },
+        ],
+      },
     ],
   },
   {
@@ -240,6 +278,49 @@ const cards: PortalCard[] = [
   },
 ]
 
+// 企业端「安全评估单位」二级角色菜单：点击弹出浮窗
+const openPopover = ref<string | null>(null)
+const popoverStyle = ref<Record<string, string>>({})
+function togglePopover(label?: string, ev?: MouseEvent) {
+  if (!label || openPopover.value === label) { openPopover.value = null; return }
+  // 定位：基于被点击按钮的视口位置，浮窗弹至其右侧（首次点击时 .active 还未渲染，故优先取事件源）
+  const btn = (ev?.currentTarget as HTMLElement) || document.querySelector('.sub-btn.active')
+  if (btn) {
+    const r = btn.getBoundingClientRect()
+    const pw = 340   // 浮窗宽
+    const ph = 356   // 浮窗预估高（头部+5条目）
+    // 默认弹在按钮右侧；右侧空间不足时翻到左侧
+    const spaceRight = window.innerWidth - r.right
+    const left = spaceRight >= pw + 12 ? r.right + 12 : Math.max(12, r.left - pw - 12)
+    // 与按钮垂直居中对齐，并夹在视口内
+    const top = Math.max(12, Math.min(r.top + r.height / 2 - ph / 2, window.innerHeight - ph - 12))
+    popoverStyle.value = { left: `${left}px`, top: `${top}px`, bottom: 'auto' }
+  }
+  openPopover.value = label
+}
+const popoverSub = computed(() => {
+  const ent = cards.find(c => c.key === 'enterprise')
+  return ent ? ent.subEntries.find(s => s.label === openPopover.value) : undefined
+})
+
+// 角色职责简述（浮窗内展示）
+const ROLE_DESC: Record<string, string> = {
+  '安评机构': '机构人员管理 · 查看安评记录与隐患',
+  '项目负责人': '项目负责 · 人员管理与记录查看',
+  '报告编制人': '任务认领 · 报告编制 · 隐患整改审核',
+  '报告校对人': '评估报告校对',
+  '报告审核人': '评估报告审核',
+}
+
+// 点击浮窗外任意处关闭；滚动/尺寸变化时重新定位或关闭
+function onDocClick(e: MouseEvent) {
+  const t = e.target as HTMLElement
+  if (!t.closest('.sub-popover') && !t.closest('.sub-btn')) openPopover.value = null
+}
+function onWinScroll() { openPopover.value = null }
+onMounted(() => { document.addEventListener('click', onDocClick); window.addEventListener('scroll', onWinScroll, true); window.addEventListener('resize', onWinScroll) })
+onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); window.removeEventListener('scroll', onWinScroll, true); window.removeEventListener('resize', onWinScroll) })
+
 const router = useRouter()
 
 function go(url: string, name: string) {
@@ -247,6 +328,7 @@ function go(url: string, name: string) {
     message.warning(`「${name}」系统建设中，访问地址待配置`)
     return
   }
+  openPopover.value = null  // 跳转时关闭浮窗
   if (/^https?:\/\//i.test(url)) {
     window.open(url, '_blank')
   } else {
@@ -697,6 +779,16 @@ const timeText = computed(() => {
 
   .sub-btn:hover .sub-arrow { transform: translateX(3px); }
 
+  // 分组按钮激活态（浮窗打开时）
+  .sub-btn.active {
+    color: #16325c;
+    border-color: color-mix(in srgb, var(--c) 50%, #fff);
+    background: color-mix(in srgb, var(--c) 8%, #fff);
+  }
+
+  // 箭头上翻（提示已弹出）
+  .sub-arrow.up { transform: rotate(-90deg); }
+
   .enter-btn {
     justify-content: center;
     font-weight: 600;
@@ -724,6 +816,122 @@ const timeText = computed(() => {
 @keyframes fadeDown {
   from { opacity: 0; transform: translateY(-18px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 安全评估单位-角色浮窗 ---------- */
+.sub-popover {
+  position: fixed;
+  z-index: 100;
+  width: 340px;
+  background: #ffffff;
+  border: 1px solid #e2ecfa;
+  border-radius: 14px;
+  box-shadow: 0 18px 46px rgba(30, 80, 160, 0.22), 0 6px 16px rgba(30, 80, 160, 0.12);
+  overflow: hidden;
+  animation: popIn 0.24s ease both;
+
+  .popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    background: linear-gradient(135deg, #8f7bff, #5a3fe0);
+
+    .popover-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      color: #fff;
+    }
+
+    .popover-close {
+      font-size: 18px;
+      line-height: 1;
+      color: rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      transition: color 0.2s ease, transform 0.2s ease;
+
+      &:hover { color: #fff; transform: rotate(90deg); }
+    }
+  }
+
+  .popover-body {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px;
+  }
+
+  .role-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    text-align: left;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: #f7faff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: #ffffff;
+      border-color: #d9e6fb;
+      box-shadow: 0 4px 14px rgba(90, 63, 224, 0.14);
+      transform: translateY(-1px);
+
+      .role-arrow { transform: translateX(3px); color: #5a3fe0; }
+    }
+  }
+
+  .role-badge {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(30, 60, 140, 0.25);
+  }
+
+  .role-meta {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    .role-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #24365e;
+    }
+
+    .role-desc {
+      font-size: 11px;
+      letter-spacing: 0.3px;
+      color: #7c92b3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .role-arrow {
+    font-size: 15px;
+    color: #a9b9d6;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 /* ---------- 底部 ---------- */

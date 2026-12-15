@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import BaseLayout from '@/components/Layout/BaseLayout.vue'
 import EnterpriseLayout from '@/components/Layout/EnterpriseLayout.vue'
+import SaRoleLayout from '@/components/Layout/SaRoleLayout.vue'
 
 const routes = [
   // 统一入口页（政府端 / 驾驶舱 / 企业端 / 手机端）
@@ -391,6 +392,12 @@ const routes = [
         meta: { title: '安全评估任务' },
       },
       {
+        path: 'sa-auth-task-detail',
+        name: 'SaAuthTaskDetail',
+        component: () => import('@/views/sa/SaAuthTaskDetail.vue'),
+        meta: { title: '安全评估任务详情' },
+      },
+      {
         path: 'sa-config',
         name: 'SaConfig',
         component: () => import('@/views/sa/SaConfigPage.vue'),
@@ -427,6 +434,87 @@ const routes = [
         name: 'EntSaHazards',
         component: () => import('@/views/enterprise/EntSaHazards.vue'),
         meta: { title: '隐患整改审核', entMenu: 'ent-sa-hazards' },
+      },
+    ],
+  },
+  // 安评角色端（SaRoleLayout 配置驱动；meta.saRole 指定角色，saSiderMenu/saTopMenu 驱动选中态）
+  // 安评机构：人员管理 + 查看安评记录/隐患
+  {
+    path: '/sa-org',
+    component: SaRoleLayout,
+    redirect: '/sa-org/personnel',
+    children: [
+      {
+        path: 'personnel',
+        name: 'SaOrgPersonnel',
+        component: () => import('@/views/AssessmentPersonnel.vue'),
+        meta: { title: '安全评估单位从业人员', saRole: 'org', saSiderMenu: 'sa-org-personnel', saTopMenu: 'org-personnel' },
+      },
+    ],
+  },
+  // 报告编制人：安全评估管理（认领/编制/详情/附件）+ 隐患管理（审核整改结果/详情）
+  {
+    path: '/sa-editor',
+    component: SaRoleLayout,
+    redirect: '/sa-editor/result',
+    children: [
+      {
+        path: 'result',
+        name: 'EditorResultManage',
+        component: () => import('@/views/sa-roles/EditorResultManage.vue'),
+        meta: { title: '安全评估管理', saRole: 'editor', saSiderMenu: 'editor-result', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'result/edit',
+        name: 'EditorResultEdit',
+        component: () => import('@/views/sa-roles/EditorResultEdit.vue'),
+        meta: { title: '安全评估管理（编制）', saRole: 'editor', saSiderMenu: 'editor-result', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'hazards',
+        name: 'EditorHazardManage',
+        component: () => import('@/views/sa-roles/EditorHazardManage.vue'),
+        meta: { title: '安全评估隐患管理', saRole: 'editor', saSiderMenu: 'editor-hazards', saTopMenu: 'sa-result' },
+      },
+    ],
+  },
+  // 报告校对人：安全评估管理（校对/详情/附件）+ 隐患管理（详情）
+  {
+    path: '/sa-checker',
+    component: SaRoleLayout,
+    redirect: '/sa-checker/result',
+    children: [
+      {
+        path: 'result',
+        name: 'CheckerResultManage',
+        component: () => import('@/views/sa-roles/CheckerResultManage.vue'),
+        meta: { title: '安全评估管理', saRole: 'checker', saSiderMenu: 'checker-result', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'hazards',
+        name: 'CheckerHazardManage',
+        component: () => import('@/views/sa-roles/CheckerHazardManage.vue'),
+        meta: { title: '安全评估隐患管理', saRole: 'checker', saSiderMenu: 'checker-hazards', saTopMenu: 'sa-result' },
+      },
+    ],
+  },
+  // 报告审核人：安全评估管理（审核/详情/附件）+ 隐患管理（详情）
+  {
+    path: '/sa-auditor',
+    component: SaRoleLayout,
+    redirect: '/sa-auditor/result',
+    children: [
+      {
+        path: 'result',
+        name: 'AuditorResultManage',
+        component: () => import('@/views/sa-roles/AuditorResultManage.vue'),
+        meta: { title: '安全评估管理', saRole: 'auditor', saSiderMenu: 'auditor-result', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'hazards',
+        name: 'AuditorHazardManage',
+        component: () => import('@/views/sa-roles/AuditorHazardManage.vue'),
+        meta: { title: '安全评估隐患管理', saRole: 'auditor', saSiderMenu: 'auditor-hazards', saTopMenu: 'sa-result' },
       },
     ],
   },

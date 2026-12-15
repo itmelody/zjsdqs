@@ -38,7 +38,7 @@
       <a-form :label-col="{ span: 8 }" :wrapper-col="{ span: 16 }">
         <div class="section-title">基本信息</div>
         <a-row :gutter="16">
-          <a-col :span="12"><a-form-item label="安评机构名称" required><a-select v-model:value="formData.unitName" placeholder="请选择安评机构" :disabled="formMode === 'view'" show-search style="width: 100%" @change="onUnitChange"><a-select-option v-for="o in ORG_OPTIONS" :key="o.name" :value="o.name">{{ o.name }}</a-select-option></a-select></a-form-item></a-col>
+          <a-col :span="12"><a-form-item label="安评机构名称" required><a-select v-model:value="formData.unitName" placeholder="请选择安评机构" :disabled="formMode === 'view' || isSaOrgSide" show-search style="width: 100%" @change="onUnitChange"><a-select-option v-for="o in ORG_OPTIONS" :key="o.name" :value="o.name">{{ o.name }}</a-select-option></a-select></a-form-item></a-col>
           <a-col :span="12"><a-form-item label="统一社会信用代码"><a-input :value="formData.creditCode" placeholder="选择机构后自动带出" disabled /></a-form-item></a-col>
           <a-col :span="12"><a-form-item label="姓名" required><a-input v-model:value="formData.name" placeholder="请输入姓名" :disabled="formMode === 'view'" /></a-form-item></a-col>
           <a-col :span="12"><a-form-item label="身份证号码" required><a-input v-model:value="formData.idCard" placeholder="请输入身份证号码" :disabled="formMode === 'view'" :maxlength="18" @blur="idCardFilled" /></a-form-item></a-col>
@@ -111,6 +111,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 
@@ -129,12 +130,18 @@ const ATTR_OPTIONS = [...ROLE_OPTIONS, ...QUAL_OPTIONS]
 // 所属区域（机构注册地）
 const REGION_OPTIONS = ['杭州市余杭区', '宁波市海曙区', '温州市鹿城区']
 
-// 机构选项（与「第三方机构管理-安评机构信息管理」口径一致）
+// 机构选项（与「第三方机构管理-安全评估单位」口径一致）
 const ORG_OPTIONS = [
   { name: '浙江省安全评估有限公司', creditCode: '91330110MA2K4567XF', region: '杭州市余杭区' },
   { name: '宁波市桥梁安全评估中心', creditCode: '91330203MA2T8899KB', region: '宁波市海曙区' },
   { name: '温州诚达工程评估咨询有限公司', creditCode: '91330302MA2U1234WP', region: '温州市鹿城区' },
 ]
+
+// ===== 安评机构端（/sa-org）：当前登录账号 = 浙江省安全评估有限公司 =====
+// 仅本单位视角：列表只显示本单位人员，新增/编辑默认填充本单位基本信息且不可改
+const route = useRoute()
+const isSaOrgSide = computed(() => route.path.startsWith('/sa-org'))
+const CURRENT_ORG = { name: '浙江省安全评估有限公司', creditCode: '91330110MA2K4567XF', region: '杭州市余杭区' }
 
 interface PersonnelRow {
   id: number; unitName: string; creditCode: string; region: string
@@ -180,7 +187,10 @@ const tableData = ref<PersonnelRow[]>([
 function isDqtCategory(p: string): boolean { return (DQT_CATEGORIES as readonly string[]).includes(p) }
 function titleRank(lv: string): number { return TITLE_LEVELS.indexOf(lv as (typeof TITLE_LEVELS)[number]) } // 0正高 1高 2中 3初 4无
 
-const filteredData = computed(() => tableData.value.filter(row => {
+// 安评机构端仅本单位人员（权限口径：仅本单位从业人员 CRUD）；政府端全量
+const scopedData = computed(() => isSaOrgSide.value ? tableData.value.filter(r => r.unitName === CURRENT_ORG.name) : tableData.value)
+
+const filteredData = computed(() => scopedData.value.filter(row => {
   if (searchForm.value.unitName && !row.unitName.includes(searchForm.value.unitName)) return false
   if (searchForm.value.region && row.region !== searchForm.value.region) return false
   if (searchForm.value.creditCode && !row.creditCode.includes(searchForm.value.creditCode)) return false
@@ -229,9 +239,9 @@ function emptyForm() {
 const formData = ref(emptyForm())
 
 const modalTitle = computed(() => {
-  if (formMode.value === 'add') return '新增安评机构从业人员'
-  if (formMode.value === 'view') return '查看安评机构从业人员'
-  return '编辑安评机构从业人员'
+  if (formMode.value === 'add') return '新增安全评估单位从业人员'
+  if (formMode.value === 'view') return '查看安全评估单位从业人员'
+  return '编辑安全评估单位从业人员'
 })
 
 function openModal(mode: 'add' | 'view' | 'edit', record?: PersonnelRow) {
@@ -239,6 +249,11 @@ function openModal(mode: 'add' | 'view' | 'edit', record?: PersonnelRow) {
   if (mode === 'add') {
     editingId.value = null
     formData.value = emptyForm()
+    // 安评机构端：默认填充本单位基本信息（名称 + 统一社会信用代码）
+    if (isSaOrgSide.value) {
+      formData.value.unitName = CURRENT_ORG.name
+      formData.value.creditCode = CURRENT_ORG.creditCode
+    }
   } else if (record) {
     editingId.value = record.id
     formData.value = {

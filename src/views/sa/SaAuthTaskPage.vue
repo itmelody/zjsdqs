@@ -21,7 +21,7 @@
       </a-row>
     </div>
 
-    <div class="action-bar"><a-button type="primary" @click="openModal('add')"><PlusOutlined />新增安评授权任务</a-button></div>
+    <div class="action-bar"><a-button type="primary" @click="openModal()"><PlusOutlined />新增安评授权任务</a-button></div>
 
     <a-table :data-source="filteredData" :columns="columns" :pagination="{ pageSize: 10, showTotal: (t: number) => `共${t}条`, showSizeChanger: true }" size="middle" bordered row-key="id" :scroll="{ x: 'max-content' }">
       <template #bodyCell="{ column, record, index }">
@@ -36,9 +36,9 @@
           <a @click="openTargetsModal(record as TaskRow)">{{ targetsSummary(record as TaskRow) }}</a>
         </template>
         <template v-if="column.key === 'action'">
-          <a style="margin-right: 8px" @click="openModal('view', record as TaskRow)">查看</a>
-          <a style="margin-right: 8px" v-if="(record as TaskRow).reportUploaded === '是'" @click="viewReport">查看安评报告附件</a>
-          <a style="color: #ff4d4f" @click="handleDelete(record as TaskRow)">删除</a>
+          <a style="margin-right: 8px" v-if="(record as TaskRow).status === '审核通过' || (record as TaskRow).status === '驳回'" @click="goDetail(record as TaskRow)">详情</a>
+          <a style="margin-right: 8px" v-if="(record as TaskRow).reportUploaded === '是' && (record as TaskRow).status === '审核通过'" @click="viewReport">查看安评报告附件</a>
+          <a style="color: #ff4d4f" v-if="(record as TaskRow).status === '待认领'" @click="handleVoid(record as TaskRow)">作废</a>
         </template>
       </template>
     </a-table>
@@ -63,7 +63,7 @@
               <div class="tt-body">
                 <a-tree v-if="leftTreeData.length" v-model:checkedKeys="leftCheckedKeys" v-model:expandedKeys="leftExpandedKeys"
                   :tree-data="leftTreeData" checkable block-node :selectable="false">
-                  <template #title="{ title, dataRef }"><span v-if="dataRef.isLeaf" class="leaf-name" :title="title">{{ title }}</span><span v-else class="group-name">{{ title }}</span></template>
+                  <template #title="{ title, dataRef }"><span v-if="dataRef.isLeaf" class="leaf-name" :title="title">{{ title }}</span><template v-else><span class="group-name">{{ title }}</span><span class="group-count">（{{ dataRef.count }}）</span></template></template>
                 </a-tree>
                 <div v-else class="tt-empty">{{ formData.unitName ? '无匹配设施' : '请先选择委托单位' }}</div>
               </div>
@@ -83,7 +83,7 @@
               <div class="tt-body">
                 <a-tree v-if="rightTreeData.length" v-model:checkedKeys="rightCheckedKeys" v-model:expandedKeys="rightExpandedKeys"
                   :tree-data="rightTreeData" checkable block-node :selectable="false">
-                  <template #title="{ title, dataRef }"><span v-if="dataRef.isLeaf" class="leaf-name" :title="title">{{ title }}</span><span v-else class="group-name">{{ title }}</span></template>
+                  <template #title="{ title, dataRef }"><span v-if="dataRef.isLeaf" class="leaf-name" :title="title">{{ title }}</span><template v-else><span class="group-name">{{ title }}</span><span class="group-count">（{{ dataRef.count }}）</span></template></template>
                 </a-tree>
                 <div v-else class="tt-empty">{{ formData.targets.length ? '无匹配设施' : '暂无已选设施' }}</div>
               </div>
@@ -93,9 +93,9 @@
         <a-row :gutter="16">
           <a-col :span="12">
             <a-form-item label="安评机构" required>
-              <a-select v-model:value="formData.orgName" placeholder="请选择" show-search allowClear>
-                <a-select-option v-for="o in ORG_OPTIONS" :key="o" :value="o">{{ o }}</a-select-option>
-              </a-select>
+              <a-input :value="formData.orgName" placeholder="请选择安评机构" readonly style="cursor: pointer; background: #fff" @click="openOrgPicker">
+                <template #suffix><SearchOutlined style="color: rgba(0,0,0,0.45)" /></template>
+              </a-input>
             </a-form-item>
           </a-col>
           <a-col :span="12">
@@ -110,26 +110,57 @@
       </a-form>
     </a-modal>
 
-    <!-- 评估对象明细弹窗（支持按设施类型筛选） -->
-    <a-modal v-model:open="targetsVisible" :title="targetsModalTitle" width="560px" :footer="null">
-      <div class="targets-filter">
-        <span class="filter-label">设施类型：</span>
-        <a-select v-model:value="targetsTypeFilter" placeholder="全部" style="width: 160px" allowClear>
-          <a-select-option v-for="t in targetsTypeOptions" :key="t" :value="t">{{ t }}</a-select-option>
-        </a-select>
+    <!-- 安评机构选择弹窗（样式对齐污水系统：标题+搜索+表格勾选+底部关闭/确认） -->
+    <a-modal v-model:open="orgPickerVisible" title="安评机构" width="1100px" :footer="null">
+      <div class="org-search-bar">
+        <span class="search-label">企业名称：</span>
+        <a-input v-model:value="orgSearch.name" placeholder="请输入" style="width: 200px" allowClear />
+        <span class="search-label" style="margin-left: 16px">统一社会信用代码：</span>
+        <a-input v-model:value="orgSearch.creditCode" placeholder="请输入" style="width: 220px" allowClear />
+        <a-button type="primary" style="margin-left: 16px" @click="doOrgSearch">搜 索</a-button>
+        <a-button style="margin-left: 8px" @click="resetOrgSearch">重 置</a-button>
       </div>
-      <a-table :data-source="targetsTableData" :columns="targetsColumns" :pagination="false" size="small" bordered row-key="name" />
+      <a-table :data-source="orgPickedList" :columns="orgColumns" :row-selection="{ type: 'radio', selectedRowKeys: orgSelectedKeys, onChange: onOrgSelect }"
+        :pagination="{ pageSize: 10, showTotal: (t: number) => `共${t}条` }" size="middle" :row-key="(r: any) => r.id" :scroll="{ x: 1000 }" :custom-row="(r: any) => ({ onClick: () => onOrgSelect([r.id]) })" />
+      <div class="org-picker-footer">
+        <a-button @click="orgPickerVisible = false">关 闭</a-button>
+        <a-button type="primary" style="margin-left: 12px" @click="confirmOrgPick">确 认</a-button>
+      </div>
+    </a-modal>
+
+    <!-- 评估对象明细弹窗（树状分层展示，节点带总数，默认全部展开） -->
+    <a-modal v-model:open="targetsVisible" :title="targetsModalTitle" width="560px" :footer="null">
+      <a-tree
+        v-if="targetsTreeData.length"
+        :tree-data="targetsTreeData"
+        :selectable="false"
+        default-expand-all
+      >
+        <template #title="{ title, isLeaf }">
+          <span :style="isLeaf ? 'font-size: 13.5px' : 'font-size: 13.5px; font-weight: 500'">{{ title }}</span>
+        </template>
+      </a-tree>
+      <div v-else style="text-align: center; color: #999; padding: 24px 0">暂无评估对象</div>
     </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { PlusOutlined } from '@ant-design/icons-vue'
+import { ref, computed, watch, h } from 'vue'
+import { PlusOutlined, ExclamationCircleFilled, SearchOutlined } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 import { mockRoads } from '@/utils/mockRoadData'
 import { mockBridges } from '@/utils/mockData'
 import { mockTunnels } from '@/utils/mockTunnelData'
+import { SA_ORG_SEEDS } from '@/utils/saOrgData'
+import { useRouter } from 'vue-router'
+import { useSaTaskStore } from '@/stores/saTask'
+import { useSaTasksStore } from '@/stores/saTasks'
+
+const router = useRouter()
+const saTaskStore = useSaTaskStore()
+// 任务数据源：与安评角色端（编制/校对/审核）共享的 store，政府端发布 ↔ 角色端流转全链路联动
+const saTasksStore = useSaTasksStore()
 
 // ===== 字典 =====
 const YEAR_OPTIONS = ['2026', '2025', '2024', '2023']
@@ -176,16 +207,18 @@ const TREE_LAYERS: { cat: string; subs: string[] }[] = [
   { cat: '隧道', subs: ['城市隧道', '人行地道', '下穿通道'] },
 ]
 // 构建树数据：设施名列表 → 大类/小类两层分组（支持关键字过滤）
-interface TreeNode { key: string; title: string; isLeaf?: boolean; children?: TreeNode[] }
+interface TreeNode { key: string; title: string; isLeaf?: boolean; children?: TreeNode[]; count?: number }
 function buildTree(names: string[], keyword = ''): TreeNode[] {
   const kw = keyword.trim()
   const matched = kw ? names.filter(n => n.includes(kw)) : names
   return TREE_LAYERS.map(({ cat, subs }) => {
     const children = subs.map(sub => {
       const leafs = matched.filter(n => FACILITY_TYPE_OF.get(n) === sub).map(n => ({ key: n, title: n, isLeaf: true }))
-      return leafs.length ? { key: `__sub__${sub}`, title: sub, children: leafs } : null
+      return leafs.length ? { key: `__sub__${sub}`, title: sub, children: leafs, count: leafs.length } : null
     }).filter(Boolean) as TreeNode[]
-    return children.length ? { key: `__cat__${cat}`, title: cat, children } : null
+    // 大类总数 = 各小类叶子数之和
+    const total = children.reduce((s, c) => s + (c.count || 0), 0)
+    return children.length ? { key: `__cat__${cat}`, title: cat, children, count: total } : null
   }).filter(Boolean) as TreeNode[]
 }
 // 收集树中所有节点 key（含分组节点，用于默认展开）
@@ -193,9 +226,32 @@ function collectKeys(nodes: TreeNode[]): string[] {
   return nodes.flatMap(n => [n.key, ...(n.children ? collectKeys(n.children) : [])])
 }
 const isFacilityKey = (k: string, pool: string[]) => pool.includes(k)
-// 安评机构（取自机构管理页口径）
-const ORG_OPTIONS = [
-  '浙江省安全评估有限公司', '宁波市桥梁安全评估中心', '温州诚达工程评估咨询有限公司',
+// 安评机构：取自机构管理页同一数据源（saOrgData），通过选择弹窗选用
+const orgSearch = ref({ name: '', creditCode: '' })
+const orgPickedList = ref(SA_ORG_SEEDS.map(o => ({ ...o })))
+function doOrgSearch() {
+  const kwName = orgSearch.value.name.trim()
+  const kwCode = orgSearch.value.creditCode.trim()
+  orgPickedList.value = SA_ORG_SEEDS.filter(o => (!kwName || o.name.includes(kwName)) && (!kwCode || o.creditCode.includes(kwCode))).map(o => ({ ...o }))
+}
+function resetOrgSearch() { orgSearch.value = { name: '', creditCode: '' }; orgPickedList.value = SA_ORG_SEEDS.map(o => ({ ...o })) }
+const orgPickerVisible = ref(false)
+const orgSelectedKeys = ref<number[]>([])
+function openOrgPicker() { orgSelectedKeys.value = formData.value.orgName ? SA_ORG_SEEDS.filter(o => o.name === formData.value.orgName).map(o => o.id) : []; orgPickerVisible.value = true }
+function onOrgSelect(keys: (number | string)[]) { orgSelectedKeys.value = keys as number[] }
+function confirmOrgPick() {
+  if (!orgSelectedKeys.value.length) { Modal.warning({ title: '提示', content: '请勾选安评机构。' }); return }
+  const hit = SA_ORG_SEEDS.find(o => o.id === orgSelectedKeys.value[0])
+  if (hit) formData.value.orgName = hit.name
+  orgPickerVisible.value = false
+}
+const orgColumns = [
+  { title: '序号', key: 'index', width: 60, customRender: ({ index }: { index: number }) => index + 1 },
+  { title: '企业名称', dataIndex: 'name', key: 'name', width: 240, ellipsis: true },
+  { title: '统一社会信用代码', dataIndex: 'creditCode', key: 'creditCode', width: 180 },
+  { title: '资质证书编号', key: 'certNo', width: 160, ellipsis: true, customRender: ({ record }: { record: (typeof SA_ORG_SEEDS)[number] }) => record.certificates?.filter(c => c.certNo).map(c => c.certNo).join('、') || '' },
+  { title: '资质类别及等级', key: 'qual', width: 260, ellipsis: true, customRender: ({ record }: { record: (typeof SA_ORG_SEEDS)[number] }) => record.certificates?.filter(c => c.certNo).map(c => c.level).join('、') || '' },
+  { title: '企业法人', dataIndex: 'legalPerson', key: 'legalPerson', width: 100 },
 ]
 
 interface TaskRow {
@@ -227,17 +283,8 @@ const columns = [
   { title: '操作', key: 'action', width: 240, fixed: 'right' as const },
 ]
 
-// 种子任务（演示口径：委托单位与评估对象均取自档案基础信息真实数据，覆盖各状态与附件上传组合）
-const tableData = ref<TaskRow[]>([
-  { id: 1, unitName: '杭州市市政设施管理中心', targets: ['天目山路人行天桥', '古墩路跨线桥', '钱塘江三桥（西兴大桥）'], year: '2026', status: '编制中', orgName: '浙江省安全评估有限公司', reportUploaded: '否', remark: '含钱塘江三桥重点桥梁', creator: '陈明华', createTime: '2026-03-12 09:45:18' },
-  { id: 2, unitName: '镇海区市政设施管理所', targets: ['甬江大桥', '招宝山隧道'], year: '2026', status: '待审核', orgName: '宁波市桥梁安全评估中心', reportUploaded: '是', remark: '', creator: '王志强', createTime: '2026-02-18 14:26:33' },
-  { id: 3, unitName: '平阳县市政管理处', targets: ['昆鳌大道（火车站大道-吉祥路）改造工程', '鳌江隧道'], year: '2025', status: '审核通过', orgName: '温州诚达工程评估咨询有限公司', reportUploaded: '是', remark: '2025年度评估已备案', creator: '林芳', createTime: '2025-04-02 10:08:47' },
-  { id: 4, unitName: '杭州市市政设施管理中心', targets: ['云河隧道', '九沙大道1#人行过街地道'], year: '2026', status: '待认领', orgName: '', reportUploaded: '否', remark: '待确定安评机构', creator: '赵国庆', createTime: '2026-05-26 16:52:09' },
-  { id: 5, unitName: '义乌市市政设施管理中心', targets: ['义乌江大桥', '城北路下穿隧道'], year: '2025', status: '驳回', orgName: '浙江省安全评估有限公司', reportUploaded: '是', remark: '补充隧道机电检测数据后重报', creator: '周建平', createTime: '2025-03-28 11:34:56' },
-  { id: 6, unitName: '定海区市政设施管理中心', targets: ['昌洲大道（文化路-东皋路）改建工程', '定海东方桥'], year: '2024', status: '审核通过', orgName: '宁波市桥梁安全评估中心', reportUploaded: '是', remark: '每三年开展一次', creator: '吴丽娟', createTime: '2024-04-15 09:23:41' },
-  { id: 7, unitName: '安吉县市政管理处', targets: ['递铺路（天荒坪路-玉华路）改造工程', '递铺港桥', '禹山坞隧道'], year: '2025', status: '待校核', orgName: '温州诚达工程评估咨询有限公司', reportUploaded: '否', remark: '', creator: '郑益民', createTime: '2025-11-09 15:47:22' },
-  { id: 8, unitName: '湖州市南太湖新区滨湖街道办事处', targets: ['宿渎港路', '大船湾路'], year: '2026', status: '待认领', orgName: '浙江省安全评估有限公司', reportUploaded: '否', remark: '街道养护设施首次纳入评估', creator: '孙晓岚', createTime: '2026-06-08 10:15:42' },
-])
+// 任务数据源已抽至共享 store（stores/saTasks），角色端认领/编制/校核/审核实时同步
+const tableData = computed(() => saTasksStore.tasks)
 
 const filteredData = computed(() => tableData.value
   .filter(row => {
@@ -253,9 +300,8 @@ const filteredData = computed(() => tableData.value
 function handleSearch() {}
 function handleReset() { searchForm.value = { target: undefined, orgName: '', year: undefined, status: undefined } }
 
-// ===== 新增/查看弹窗 =====
+// ===== 新增弹窗（详情已改为独立路由页） =====
 const modalVisible = ref(false)
-const viewMode = ref<'add' | 'view'>('add')
 const emptyForm = () => ({ unitName: undefined as string | undefined, targets: [] as string[], orgName: undefined as string | undefined, year: undefined as string | undefined, remark: '' })
 const formData = ref(emptyForm())
 
@@ -334,11 +380,14 @@ function onUnitChange() {
   rightSearch.value = ''
 }
 
-function openModal(mode: 'add' | 'view', record?: TaskRow) {
-  viewMode.value = mode
-  if (mode === 'add') formData.value = emptyForm()
-  else if (record) formData.value = { unitName: record.unitName, targets: [...record.targets], orgName: record.orgName || undefined, year: record.year, remark: record.remark }
+function openModal() {
+  formData.value = emptyForm()
   modalVisible.value = true
+}
+// 详情：任务载荷写入 store 后跳转详情页
+function goDetail(r: TaskRow) {
+  saTaskStore.setDetail({ ...r })
+  router.push('/sa-auth-task-detail')
 }
 function submitForm() {
   const f = formData.value
@@ -346,41 +395,58 @@ function submitForm() {
   if (f.targets.length === 0) { Modal.warning({ title: '提示', content: '请选择评估对象（该单位管辖的道桥隧设施）。' }); return }
   if (!f.orgName) { Modal.warning({ title: '提示', content: '请选择安评机构。' }); return }
   if (!f.year) { Modal.warning({ title: '提示', content: '请选择安全评估年份。' }); return }
-  if (viewMode.value === 'add') {
-    const newId = Math.max(...tableData.value.map(r => r.id), 0) + 1
-    // 发起人取当前操作账号（演示固定用户），发起时间取当年月日时分秒
-    const d = new Date()
-    const p = (n: number) => String(n).padStart(2, '0')
-    const createTime = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
-    tableData.value.push({ id: newId, unitName: f.unitName, targets: [...f.targets], year: f.year, status: '待认领', orgName: f.orgName, reportUploaded: '否', remark: f.remark, creator: '王敏', createTime })
-  }
+  // 发起人取当前操作账号（演示固定用户），发起时间取当年月日时分秒
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  const createTime = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+  saTasksStore.addTask({ unitName: f.unitName, targets: [...f.targets], year: f.year, status: '待认领', orgName: f.orgName, reportUploaded: '否', remark: f.remark, creator: '王敏', createTime })
   modalVisible.value = false
 }
 function viewReport() { Modal.info({ title: '评估报告附件', content: '查看安评报告附件（演示环境）。' }) }
 
-// ===== 评估对象明细弹窗 =====
+// ===== 评估对象明细弹窗（树状：大类→设施，节点带总数，默认全展开） =====
 const targetsVisible = ref(false)
 const currentTargetRow = ref<TaskRow | null>(null)
-const targetsTypeFilter = ref<string | undefined>(undefined)
-function openTargetsModal(r: TaskRow) { currentTargetRow.value = r; targetsTypeFilter.value = undefined; targetsVisible.value = true }
+function openTargetsModal(r: TaskRow) { currentTargetRow.value = r; targetsVisible.value = true }
 const targetsModalTitle = computed(() => currentTargetRow.value ? `评估对象列表（${currentTargetRow.value.unitName}，共${currentTargetRow.value.targets.length}条）` : '评估对象列表')
-// 筛选选项 = 当前任务涉及到的设施类型（按固定大类顺序）
-const targetsTypeOptions = computed(() => {
-  const types = new Set((currentTargetRow.value?.targets || []).map(name => FACILITY_TYPE_OF.get(name)).filter(Boolean) as string[])
-  return FACILITY_TYPE_ORDER.filter(t => types.has(t))
+// 大类归并口径：城市桥梁/人行天桥→桥梁；城市隧道/人行地道/下穿通道→隧道
+function bigCategoryOf(type: string): '道路' | '桥梁' | '隧道' {
+  if (type === '城市道路') return '道路'
+  if (['城市桥梁', '人行天桥'].includes(type)) return '桥梁'
+  return '隧道'
+}
+// 树数据：大类（带总数）→ 具体设施（叶子）
+const targetsTreeData = computed(() => {
+  const targets = currentTargetRow.value?.targets || []
+  const groups = new Map<string, { name: string; type: string }[]>()
+  targets.forEach(name => {
+    const type = FACILITY_TYPE_OF.get(name) || '—'
+    const cat = bigCategoryOf(type)
+    if (!groups.has(cat)) groups.set(cat, [])
+    groups.get(cat)!.push({ name, type })
+  })
+  // 固定大类顺序：道路 → 桥梁 → 隧道
+  const order: ('道路' | '桥梁' | '隧道')[] = ['道路', '桥梁', '隧道']
+  return order
+    .filter(cat => groups.has(cat))
+    .map(cat => {
+      const items = groups.get(cat)!
+      return {
+        key: `__cat__${cat}`,
+        title: `${cat}（${items.length}）`,
+        children: items.map(i => ({ key: i.name, title: `${i.name}（${i.type}）`, isLeaf: true })),
+      }
+    })
 })
-const targetsColumns = [
-  { title: '序号', key: 'index', width: 60, customRender: ({ index }: { index: number }) => index + 1 },
-  { title: '设施名称', dataIndex: 'name', key: 'name' },
-  { title: '设施类型', dataIndex: 'type', key: 'type', width: 110 },
-]
-const targetsTableData = computed(() => (currentTargetRow.value?.targets || [])
-  .filter(name => !targetsTypeFilter.value || FACILITY_TYPE_OF.get(name) === targetsTypeFilter.value)
-  .map(name => ({ name, type: FACILITY_TYPE_OF.get(name) || '—' })))
-function handleDelete(r: TaskRow) {
+// 任务作废：仅待认领（安评机构未认领）任务可作废，确认后从列表移除（弹窗样式对齐污水系统）
+function handleVoid(r: TaskRow) {
   Modal.confirm({
-    title: '删除确认', content: `确定删除「${r.unitName} ${r.year}年度」评估任务吗？`,
-    onOk() { tableData.value = tableData.value.filter(x => x.id !== r.id) },
+    title: '消息提醒',
+    icon: h(ExclamationCircleFilled, { style: { color: '#fa8c16' } }),
+    content: '是否确认作废当前安评任务，请确认操作！',
+    okText: '确定',
+    cancelText: '取消',
+    onOk() { saTasksStore.voidTask(r.id) },
   })
 }
 </script>
@@ -388,6 +454,9 @@ function handleDelete(r: TaskRow) {
 <style scoped lang="scss">
 // 新增弹窗表单：标题自适应宽紧贴控件（标题右留 12px 间距）
 .sa-task-page :deep(.ant-modal .ant-form-item-label) { flex: 0 0 auto; width: auto; max-width: 100%; padding-right: 12px; }
+// 安评机构选择弹窗
+.org-search-bar { display: flex; align-items: center; margin-bottom: 16px; padding: 16px; background: #fafafa; border-radius: 4px; .search-label { font-size: 14px; color: rgba(0, 0, 0, 0.85); margin-right: 4px; } }
+.org-picker-footer { display: flex; align-items: center; justify-content: center; padding-top: 16px; }
 .sa-task-page { background: #fff; padding: 20px; border-radius: 8px; }
 .search-bar { margin-bottom: 16px; padding: 16px; background: #fafafa; border-radius: 4px; .search-label { font-size: 14px; color: rgba(0, 0, 0, 0.85); margin-right: 4px; } }
 .action-bar { margin-bottom: 16px; }
@@ -403,6 +472,7 @@ function handleDelete(r: TaskRow) {
     .tt-body { flex: 1 1 auto; min-height: 0; height: 388px; overflow: auto; padding: 4px 4px 8px;
       .leaf-name { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
       .group-name { font-weight: 500; }
+      .group-count { margin-left: 2px; font-size: 12px; font-weight: 400; color: rgba(0, 0, 0, 0.45); }
     }
     .tt-empty { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: rgba(0, 0, 0, 0.4); }
   }

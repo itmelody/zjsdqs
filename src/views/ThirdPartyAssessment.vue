@@ -153,6 +153,7 @@ import { ref, computed } from 'vue'
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons-vue'
 import { Modal } from 'ant-design-vue'
 import { validateCreditCode } from '@/utils/creditCode'
+import { SA_ORG_SEEDS } from '@/utils/saOrgData'
 
 // 资质类别及等级选项（参照四库一平台市政行业设计资质口径）
 const QUAL_LEVELS = [
@@ -190,35 +191,7 @@ const columns = [
   { title: '操作', key: 'action', width: 210, fixed: 'right' as const },
 ]
 
-const tableData = ref<UnitRow[]>([
-  {
-    id: 1, name: '浙江省安全评估有限公司', creditCode: '91330110MA2K4567XF', region: '杭州市余杭区', address: '浙江省杭州市余杭区五常大道188号',
-    legalPerson: '周国安', legalPhone: '13800004001', unitHead: '吴刚', headPhone: '13900004001', dailyContact: '郑辉', contactPhone: '13700004001',
-    status: '启用', supervisor: '省住房和城乡建设厅', remark: '',
-    certificates: [
-      { level: '市政行业（道路工程）专业甲级', certNo: 'A133202608021', validUntil: '2029-06-30', certImage: 'cert-zjsafety-road.jpg', fetchStatus: 'success' },
-      { level: '市政行业（桥梁工程）专业甲级', certNo: 'A133202608022', validUntil: '2028-09-30', certImage: 'cert-zjsafety-bridge.jpg', fetchStatus: 'success' },
-      { level: '市政行业（隧道工程）专业甲级', certNo: 'A133202608023', validUntil: '2030-03-31', certImage: 'cert-zjsafety-tunnel.jpg', fetchStatus: 'success' },
-    ],
-  },
-  {
-    id: 2, name: '宁波市桥梁安全评估中心', creditCode: '91330203MA2T8899KB', region: '宁波市海曙区', address: '浙江省宁波市海曙区中山西路500号',
-    legalPerson: '钱国栋', legalPhone: '13800005001', unitHead: '冯明', headPhone: '13900005001', dailyContact: '何丽', contactPhone: '13700005001',
-    status: '启用', supervisor: '宁波市住房和城乡建设局', remark: '',
-    certificates: [
-      { level: '市政行业（桥梁工程）专业甲级', certNo: 'A133202608076', validUntil: '2028-11-15', certImage: 'cert-nb-bridge.jpg', fetchStatus: 'success' },
-      { level: '市政行业（道路工程）专业甲级', certNo: 'A133202608077', validUntil: '2029-01-20', certImage: 'cert-nb-road.jpg', fetchStatus: 'success' },
-    ],
-  },
-  {
-    id: 3, name: '温州诚达工程评估咨询有限公司', creditCode: '91330302MA2U1234WP', region: '温州市鹿城区', address: '浙江省温州市鹿城区府东路新时代大厦12楼',
-    legalPerson: '李成达', legalPhone: '13800006001', unitHead: '李成达', headPhone: '13900006001', dailyContact: '王琼', contactPhone: '13700006001',
-    status: '停用', supervisor: '温州市住房和城乡建设局', remark: '承接评估范围以资质证书为准',
-    certificates: [
-      { level: '市政行业（道路工程）专业乙级', certNo: '', validUntil: '', certImage: '', fetchStatus: '' },
-    ],
-  },
-])
+const tableData = ref<UnitRow[]>(SA_ORG_SEEDS.map(o => ({ ...o })))
 
 const filteredData = computed(() => tableData.value.filter(row => {
   if (searchForm.value.name && !row.name.includes(searchForm.value.name)) return false
