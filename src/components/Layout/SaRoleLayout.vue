@@ -57,9 +57,9 @@
         />
       </a-layout-sider>
 
-      <!-- 主内容区 -->
+      <!-- 主内容区（:key=fullPath：query 驱动页（编制/表单等）切换任务/模式时重新挂载，避免复用旧实例显示错数据） -->
       <a-layout-content class="main-content">
-        <router-view />
+        <router-view :key="route.fullPath" />
       </a-layout-content>
     </a-layout>
   </a-layout>

@@ -37,10 +37,11 @@
       </template>
     </a-table>
 
-    <!-- 评估对象明细弹窗（树状：大类→设施，节点带总数，与政府端同款） -->
+    <!-- 评估对象明细弹窗（树状：大类→设施类型→设施，节点带总数，默认全展开；:key 按目标行重挂载，避免二次打开时展开态丢失） -->
     <a-modal v-model:open="targetsVisible" :title="targetsTitle" width="560px" :footer="null">
       <a-tree
         v-if="targetsTreeData.length"
+        :key="currentTarget?.id"
         :tree-data="targetsTreeData"
         :selectable="false"
         default-expand-all
@@ -65,7 +66,7 @@
         size="middle"
         bordered
         row-key="id"
-        :row-selection="{ selectedRowKeys: claimSelectedKeys, onChange: onClaimSelect, type: 'radio' }"
+        :row-selection="{ selectedRowKeys: claimSelectedKeys, onChange: onClaimSelect, type: 'checkbox' }"
       >
         <template #bodyCell="{ column, record, index }">
           <template v-if="column.key === 'index'">{{ index + 1 }}</template>
@@ -179,13 +180,15 @@ function openClaimModal() {
 function onClaimSelect(keys: (string | number)[]) { claimSelectedKeys.value = keys as number[] }
 function confirmClaim() {
   if (!claimSelectedKeys.value.length) return // 未选中时按钮已置灰，防御性拦截
-  const id = claimSelectedKeys.value[0]
-  store.claimTask(id, CURRENT_EDITOR)
+  // 多选：逐条认领（互不影响，全部变为编制中）
+  claimSelectedKeys.value.forEach(id => store.claimTask(id, CURRENT_EDITOR))
+  const count = claimSelectedKeys.value.length
   claimVisible.value = false
   Modal.success({
     title: '认领成功',
-    content: '任务已认领，可通过列表「编制」入口开始报告编制。',
-    onOk() { const t = store.tasks.find(x => x.id === id); if (t) goEdit(t) },
+    content: count > 1
+      ? `已认领${count}条任务，可通过列表「编制」入口开始报告编制。`
+      : '任务已认领，可通过列表「编制」入口开始报告编制。',
   })
 }
 
@@ -198,7 +201,7 @@ function goEdit(t: SaTaskRow) {
 
 function viewReport() { Modal.info({ title: '评估报告附件', content: '查看安评报告附件（演示环境）。' }) }
 
-// ===== 评估对象明细（树状：大类→设施，节点带总数，与政府端同款） =====
+// ===== 评估对象明细（树状：大类→设施类型→设施，节点带总数，与政府端同款） =====
 const targetsVisible = ref(false)
 const currentTarget = ref<SaTaskRow | null>(null)
 const targetsTitle = computed(() => currentTarget.value ? `评估对象列表（${currentTarget.value.unitName}，共${currentTarget.value.targets.length}条）` : '评估对象列表')
@@ -209,24 +212,33 @@ function bigCategoryOf(type: string): '道路' | '桥梁' | '隧道' {
   if (['城市桥梁', '人行天桥'].includes(type)) return '桥梁'
   return '隧道'
 }
+// 类型固定顺序（大类内）：城市道路｜城市桥梁、人行天桥｜城市隧道、人行地道
+const TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '城市隧道', '人行地道']
 const targetsTreeData = computed(() => {
   const targets = currentTarget.value?.targets || []
-  const groups = new Map<string, { name: string; type: string }[]>()
+  const groups = new Map<string, Map<string, string[]>>()
   targets.forEach(name => {
     const type = typeOf(name)
     const cat = bigCategoryOf(type)
-    if (!groups.has(cat)) groups.set(cat, [])
-    groups.get(cat)!.push({ name, type })
+    if (!groups.has(cat)) groups.set(cat, new Map())
+    if (!groups.get(cat)!.has(type)) groups.get(cat)!.set(type, [])
+    groups.get(cat)!.get(type)!.push(name)
   })
   const order: ('道路' | '桥梁' | '隧道')[] = ['道路', '桥梁', '隧道']
   return order
     .filter(cat => groups.has(cat))
     .map(cat => {
-      const items = groups.get(cat)!
+      const typeGroups = groups.get(cat)!
+      const typeKeys = [...typeGroups.keys()].sort((a, b) => TYPE_ORDER.indexOf(a) - TYPE_ORDER.indexOf(b))
+      const items = [...typeGroups.values()].flat()
       return {
         key: `__cat__${cat}`,
         title: `${cat}（${items.length}）`,
-        children: items.map(i => ({ key: i.name, title: `${i.name}（${i.type}）`, isLeaf: true })),
+        children: typeKeys.map(tk => ({
+          key: `__type__${cat}_${tk}`,
+          title: `${tk}（${typeGroups.get(tk)!.length}）`,
+          children: typeGroups.get(tk)!.map(n => ({ key: n, title: n, isLeaf: true })),
+        })),
       }
     })
 })

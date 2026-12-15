@@ -128,10 +128,11 @@
       </div>
     </a-modal>
 
-    <!-- 评估对象明细弹窗（树状分层展示，节点带总数，默认全部展开） -->
+    <!-- 评估对象明细弹窗（树状分层展示，节点带总数，默认全部展开；:key 按目标行强制重挂载，避免二次打开时展开态丢失） -->
     <a-modal v-model:open="targetsVisible" :title="targetsModalTitle" width="560px" :footer="null">
       <a-tree
         v-if="targetsTreeData.length"
+        :key="currentTargetRow?.id"
         :tree-data="targetsTreeData"
         :selectable="false"
         default-expand-all
@@ -404,7 +405,7 @@ function submitForm() {
 }
 function viewReport() { Modal.info({ title: '评估报告附件', content: '查看安评报告附件（演示环境）。' }) }
 
-// ===== 评估对象明细弹窗（树状：大类→设施，节点带总数，默认全展开） =====
+// ===== 评估对象明细弹窗（树状：大类→设施类型→设施，节点带总数，默认全展开） =====
 const targetsVisible = ref(false)
 const currentTargetRow = ref<TaskRow | null>(null)
 function openTargetsModal(r: TaskRow) { currentTargetRow.value = r; targetsVisible.value = true }
@@ -415,26 +416,35 @@ function bigCategoryOf(type: string): '道路' | '桥梁' | '隧道' {
   if (['城市桥梁', '人行天桥'].includes(type)) return '桥梁'
   return '隧道'
 }
-// 树数据：大类（带总数）→ 具体设施（叶子）
+// 类型固定顺序（大类内）：城市道路｜城市桥梁、人行天桥｜城市隧道、人行地道
+const TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '城市隧道', '人行地道']
+// 树数据：大类（带总数）→ 设施类型（带数量）→ 具体设施（叶子）
 const targetsTreeData = computed(() => {
   const targets = currentTargetRow.value?.targets || []
-  const groups = new Map<string, { name: string; type: string }[]>()
+  const groups = new Map<string, Map<string, string[]>>()
   targets.forEach(name => {
     const type = FACILITY_TYPE_OF.get(name) || '—'
     const cat = bigCategoryOf(type)
-    if (!groups.has(cat)) groups.set(cat, [])
-    groups.get(cat)!.push({ name, type })
+    if (!groups.has(cat)) groups.set(cat, new Map())
+    if (!groups.get(cat)!.has(type)) groups.get(cat)!.set(type, [])
+    groups.get(cat)!.get(type)!.push(name)
   })
-  // 固定大类顺序：道路 → 桥梁 → 隧道
+  // 固定大类顺序：道路 → 桥梁 → 隧道；大类内类型按 TYPE_ORDER
   const order: ('道路' | '桥梁' | '隧道')[] = ['道路', '桥梁', '隧道']
   return order
     .filter(cat => groups.has(cat))
     .map(cat => {
-      const items = groups.get(cat)!
+      const typeGroups = groups.get(cat)!
+      const typeKeys = [...typeGroups.keys()].sort((a, b) => TYPE_ORDER.indexOf(a) - TYPE_ORDER.indexOf(b))
+      const items = [...typeGroups.values()].flat()
       return {
         key: `__cat__${cat}`,
         title: `${cat}（${items.length}）`,
-        children: items.map(i => ({ key: i.name, title: `${i.name}（${i.type}）`, isLeaf: true })),
+        children: typeKeys.map(tk => ({
+          key: `__type__${cat}_${tk}`,
+          title: `${tk}（${typeGroups.get(tk)!.length}）`,
+          children: typeGroups.get(tk)!.map(n => ({ key: n, title: n, isLeaf: true })),
+        })),
       }
     })
 })
