@@ -2,7 +2,7 @@
 // 安全评估隐患管理数据层：审核通过任务的隐患归集（共享）
 // 权限口径（2026-12-16）：隐患归集本模块后由养护单位整改填报、可转发管理单位责任人；
 // 编制人审核整改结果；本次先做安评机构各角色「只读查看」视角页面
-// 数据源与编制页一致（stdqs-sa-compile3-{taskId}）；种子任务无本机数据时按同规则演示构建并写回，
+// 数据源与编制页一致（stdqs-sa-compile4-{taskId}）；种子任务无本机数据时按同规则演示构建并写回，
 // 保证隐患管理页与详情页数据一致（规则与 EditorResultEdit.buildSeedCompile 同步维护）
 // ============================================================
 import type { SaTaskRow } from '@/stores/saTasks'
@@ -283,7 +283,7 @@ function bigCat(type: string): string { return type === '城市道路' ? '道路
 
 // 检查表摘要（仅等级与描述，供种子构建；完整清单以 saChecklistData 为准）
 import { SAFETY_MGMT_CHECKLIST, ROAD_CHECKLIST, BRIDGE_CHECKLIST, PEDESTRIAN_BRIDGE_CHECKLIST, TUNNEL_CHECKLIST, UNDERPASS_CHECKLIST, type ChecklistItem } from '@/utils/saChecklistData'
-import { seedRiskMarksOf, type RiskMark } from '@/utils/saRiskSourceData'
+import { seedRiskMarksOf, seedAutoRiskMarkOf, type RiskMark } from '@/utils/saRiskSourceData'
 import photoRoadCrack from '@/assets/sa-photos/photo-road-crack.jpg'
 import photoBridgeJoint from '@/assets/sa-photos/photo-bridge-joint.jpg'
 import photoTunnelLeak from '@/assets/sa-photos/photo-tunnel-leak.jpg'
@@ -306,6 +306,107 @@ const CHECKLIST_OF: Record<string, ChecklistItem[]> = {
 }
 export const SEED_HAZARD_TASK_IDS = [12, 13, 14] // 历史标记（隐患演示种子所属任务，仅注释用途）；编制种子改为按任务状态判定
 
+// ============================================================
+// 隐患/风险源演示密度口径（2026-12-16 用户确认）：以任务评估对象条数为基数
+// 总隐患数 ≈ 90%、重大隐患数 ≈ 10%、重要风险源数 ≈ 15%；
+// 锚点设施（余杭4设施）与安全管理主体保持精写种子（隐患管理演示种子键对齐），
+// 其余设施主体按均匀铺开自动分配等级/检查项，非锚点设施自动生成通用风险源
+// ============================================================
+const TOTAL_RATIO = 0.9
+const MAJOR_RATIO = 0.1
+const RISK_RATIO = 0.15
+const BIG_RATIO = 0.22 // 较大隐患约占（总预算-重大预算）的比例，其余为一般隐患
+const ANCHOR_HOME_REGION = '杭州市余杭区'
+// 安全管理主体检查项隐患（较大；隐患管理演示种子键对齐：资质证书 → 整改填报待审核）
+export const MGMT_ANCHOR_DESC = '养护单位相应资质证书或安全生产许可证不在有效期内'
+// 锚点设施检查项隐患（隐患管理演示种子键对齐：整改填报/转发/审核驳回/督办场景，不可变更）
+const ANCHOR_HAZARDS: Record<string, string[]> = {
+  '迎宾大道': ['不明原因开裂、塌陷、冒水', '出现较为严重的裂缝类病害'],
+  '临平大桥': ['栏杆竖直构件间的最大净间距大于110mm', '泄水管直径过小导致桥面雨水不能及时排走而形成积水'],
+  '世纪大道人行天桥': ['栏杆竖直构件间的最大净间距大于110mm', '栏杆构件存在松动错位等'],
+  '临平山隧道': ['护坡或挡墙泄水孔堵塞，边沟淤塞，可能影响行车安全', '接缝处止水带外露，可能影响行车安全'],
+}
+// 锚点/安全管理主体范围外隐患（计入总隐患数：应急物资台账，演示隐患管理转发/整改填报链路）
+const MGMT_EXTRA_HAZARD = { level: '一般隐患', desc: '应急物资台账与实物不符，部分防汛物资已超过保质期', advice: '建议一个月内完成应急物资盘点与补充，并建立季度核查机制' }
+
+function levelOfDesc(sheetKey: string, desc: string): string | undefined {
+  return (CHECKLIST_OF[sheetKey] || []).find(it => it.desc === desc)?.level
+}
+
+export interface SaDensityPlan {
+  totalBudget: number                     // 总隐患数预算（90%）
+  majorBudget: number                     // 重大隐患数预算（10%）
+  riskBudget: number                      // 重要风险源数预算（15%）
+  anchorDescs: Record<string, string[]>   // 主体名 → 精写检查项隐患 desc 列表（安全管理主体 + 锚点设施）
+  assign: Record<string, string>          // 非锚点设施主体 uid → 分配的检查项隐患等级（含一般/较大/重大，选中主体必有等级）
+  riskSubjects: Record<string, 1>         // 需自动生成通用风险源的设施主体 uid（锚点设施除外）
+}
+
+/** 隐患/风险源密度分配计划（种子构建与一键填报共用，保证两端口径一致）：
+ *  主体 uid 顺序与两端主体构建一致（mgmt → 按设施类型组的评估对象），
+ *  均匀选点铺开，重大/较大按理想分数位置错峰插入一般隐患之间，总量精确达到预算 */
+export function buildDensityPlan(task: SaTaskRow): SaDensityPlan {
+  const targets = (task.targets || []).map(String)
+  const n = targets.length
+  const region = task.region || ''
+  const maintainer = MAINTAINER_OF_UNIT[task.unitName] || task.unitName
+  const sheetKeyOf = (uid: string) => uid.slice(0, uid.indexOf('||'))
+  const subjOf = (uid: string) => uid.slice(uid.indexOf('||') + 2)
+  // 精写锚点：安全管理主体始终 1 条检查项 + 1 条范围外；余杭锚点设施各 2 条
+  const anchorDescs: Record<string, string[]> = { [maintainer]: [MGMT_ANCHOR_DESC] }
+  if (region === ANCHOR_HOME_REGION) {
+    targets.forEach(t => { const d = ANCHOR_HAZARDS[t]; if (d) anchorDescs[t] = [...d] })
+  }
+  const facilityUids = FACILITY_TYPE_ORDER.flatMap(k => targets.filter(t => typeOf(t) === k).map(t => `${k}||${t}`))
+  let anchorHazardCount = 2 // 安全管理主体：检查项 1 条 + 范围外 1 条
+  let anchorMajorCount = 0
+  facilityUids.forEach(u => {
+    const list = anchorDescs[subjOf(u)]
+    if (!list) return
+    anchorHazardCount += list.length
+    list.forEach(desc => { if (levelOfDesc(sheetKeyOf(u), desc) === '重大隐患') anchorMajorCount++ })
+  })
+  const totalBudget = Math.max(anchorHazardCount, Math.round(n * TOTAL_RATIO))
+  const majorBudget = Math.max(anchorMajorCount, Math.round(n * MAJOR_RATIO))
+  const riskBudget = Math.round(n * RISK_RATIO)
+  const genericTotal = Math.max(0, totalBudget - anchorHazardCount)
+  const genericMajor = Math.max(0, Math.min(genericTotal, majorBudget - anchorMajorCount))
+  const genericBig = Math.max(0, Math.min(genericTotal - genericMajor, Math.round(Math.max(0, totalBudget - majorBudget) * BIG_RATIO)))
+  // 非锚点设施均匀选点（(i+0.5) 步长铺满全序列，跨设施类型按规模成比例）
+  const pool = facilityUids.filter(u => !anchorDescs[subjOf(u)])
+  const selCount = Math.min(genericTotal, pool.length)
+  const selected: string[] = []
+  for (let i = 0; i < selCount; i++) selected.push(pool[Math.floor((i + 0.5) * pool.length / selCount)])
+  // 等级插入：每条重大/较大带理想分数位置（重大靠前、较大错峰），按位置排序后依序放入最近空槽
+  const slots: { pos: number; level: string }[] = []
+  for (let i = 0; i < genericMajor; i++) slots.push({ pos: (i + 0.2) * selCount / genericMajor, level: '重大隐患' })
+  for (let i = 0; i < genericBig; i++) slots.push({ pos: (i + 0.7) * selCount / genericBig, level: '较大隐患' })
+  slots.sort((a, b) => a.pos - b.pos || (a.level === '重大隐患' ? -1 : 1))
+  const levelSeq: (string | undefined)[] = new Array(selCount).fill(undefined)
+  slots.forEach(s => {
+    let idx = Math.min(selCount - 1, Math.round(s.pos))
+    while (idx < selCount && levelSeq[idx]) idx++
+    while (idx >= 0 && levelSeq[idx]) idx--
+    if (idx >= 0) levelSeq[idx] = s.level
+  })
+  const assign: Record<string, string> = {}
+  // 选中的主体全部登记等级：插槽被重大/较大占用之外的一律一般隐患（总量精确达到总预算）
+  selected.forEach((uid, j) => { assign[uid] = levelSeq[j] || '一般隐患' })
+  // 风险源：锚点设施精写标记计数后，缺口由非锚点设施均匀补足（自动生成通用标注）
+  let anchorRiskCount = 0
+  const riskPool: string[] = []
+  facilityUids.forEach(u => {
+    const c = seedRiskMarksOf(subjOf(u), region, sheetKeyOf(u)).length
+    if (c) anchorRiskCount += c
+    else riskPool.push(u)
+  })
+  const riskNeed = Math.max(0, riskBudget - anchorRiskCount)
+  const riskSubjects: Record<string, 1> = {}
+  const riskCount = Math.min(riskNeed, riskPool.length)
+  for (let i = 0; i < riskCount; i++) riskSubjects[riskPool[Math.floor((i + 0.4) * riskPool.length / riskCount)]] = 1
+  return { totalBudget, majorBudget, riskBudget, anchorDescs, assign, riskSubjects }
+}
+
 // 已提交阶段任务（编制内容已产生）：详情页/隐患归集均按此口径播种；待认领/编制中为未编制状态，保留空数据
 export function taskSubmittedOnce(t: { status: string }): boolean {
   return ['待校核', '待审核', '审核通过', '驳回'].includes(t.status)
@@ -323,13 +424,12 @@ const SEED_NOTE = (it: ChecklistItem) => it.method.includes('现场')
   ? `经现场检查发现，${it.desc}，已拍照留档并当场告知管养单位。`
   : `经查阅台账资料核实，${it.desc}，已向管养单位现场反馈确认。`
 
-// 演示种子编制内容（规则与 EditorResultEdit.buildSeedCompile 一致：mgmt 较大+范围外1条；首个设施主体重大；其余各1条一般）
-// 每设施主体附加第2条「是」项（一般·非按计划实施：演示隐患管理整改填报/转发入口）
-// 评估对象扩至 25~105 条后隐患密度控制：仅每个设施类型组前 2 个主体标记「是」项隐患
-// （演示锚点设施均保持各组首位，隐患种子 key 顺序不变；其余主体检查全「否」，贴近真实检查结论）
+// 演示种子编制内容（密度口径见 buildDensityPlan：总隐患≈90%、重大≈10%、风险源≈15%，以评估对象条数为基数）
+// 安全管理主体与锚点设施保留精写种子（隐患管理演示种子键对齐）；其余设施主体按计划均匀分配等级/检查项
 export function buildSeedCompileFor(task: SaTaskRow): CompileState {
   const st: CompileState = { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, risks: {}, figures: [[], [], [], []], images: {} }
   const checkerSeeds = ['林建国', '孙志强', '马文斌', '韩雪梅']
+  const plan = buildDensityPlan(task)
   let hidSeq = 0
   const presentTypes = FACILITY_TYPE_ORDER.filter(ty => (task.targets || []).some(n => typeOf(n) === ty))
   const keys = ['mgmt', ...presentTypes]
@@ -339,49 +439,50 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
     const subjects: SubjectRow[] = k === 'mgmt'
       ? [{ uid: `mgmt||${MAINTAINER_OF_UNIT[task.unitName] || task.unitName}`, sheetKey: 'mgmt', evalType: '安全管理评估', unit: '安全管理', sheetName: '安全管理评估表', subject: MAINTAINER_OF_UNIT[task.unitName] || task.unitName, checkers: [], editor: '郑辉' }]
       : (task.targets || []).filter(n => typeOf(n) === k).map(n => ({ uid: `${k}||${n}`, sheetKey: k, evalType: '设施安全评估', unit: k, sheetName: `${k}单元安全评估表`, subject: n, checkers: [], editor: '郑辉' }))
-    let groupIdx = 0  // 组内主体序号
     subjects.forEach(s => {
       const list = CHECKLIST_OF[s.sheetKey] || []
       const answers: SheetAnswer[] = list.map(() => ({ has: '否', note: '', advice: '', photo: '' }))
-      // 设施类型组前 2 个主体产生隐患（含锚点设施）；mgmt 主体始终有隐患
-      const seedSubject = k === 'mgmt' || groupIdx < 2
-      const level = si === 0 ? '较大隐患' : si === 1 ? '重大隐患' : '一般隐患'
-      // 优先取整改期限为「按计划实施」的检查项（演示隐患整改时限确认链路：按计划实施→养护单位确认时限）
-      const planIdx = list.findIndex(it => it.level === level && it.dl?.type === '按计划实施')
-      const idx = seedSubject ? (planIdx >= 0 ? planIdx : list.findIndex(it => it.level === level)) : -1
-      if (idx >= 0) {
+      // 标记检查项隐患（附演示照片映射）：锚点主体按精写 desc，其余按密度计划分配的等级轮换选项
+      const markAt = (idx: number, phPool: number) => {
         const it = list[idx]
         const ph = nowStamp()
-        st.images[ph] = PHOTO_POOL[si % 4]
+        st.images[ph] = PHOTO_POOL[phPool % 4]
         answers[idx] = { has: '是', note: SEED_NOTE(it), advice: SEED_ADVICE(it.level), photo: ph }
       }
-      // 附加第2条（仅设施主体）：一般·非按计划实施（跳过已用项；演示整改填报/隐患转发可操作行）
-      if (k !== 'mgmt' && seedSubject) {
-        const i2 = list.findIndex((it, i) => i !== idx && it.level === '一般隐患' && it.dl?.type !== '按计划实施')
-        if (i2 >= 0) {
-          const it2 = list[i2]
-          const ph2 = nowStamp()
-          st.images[ph2] = PHOTO_POOL[(si + 2) % 4]
-          answers[i2] = { has: '是', note: SEED_NOTE(it2), advice: SEED_ADVICE(it2.level), photo: ph2 }
+      const anchorDescs = plan.anchorDescs[s.subject]
+      if (anchorDescs?.length) {
+        anchorDescs.forEach((desc, j) => {
+          const idx = list.findIndex(it => it.desc === desc)
+          if (idx >= 0) markAt(idx, si + j * 2)
+        })
+      } else {
+        const level = plan.assign[s.uid]
+        if (level) {
+          const cand = list.map((it, i) => ({ it, i })).filter(x => x.it.level === level)
+          if (cand.length) markAt(cand[(si + task.id * 3) % cand.length].i, si)
         }
       }
       st.sheets[s.uid] = answers
       st.sheetEdited[s.uid] = true
       st.sheetOff[s.uid] = []
-      // 锚点设施风险源种子（附录B大类/小类，编制页/各端详情地图可看）
+      // 隐患：安全管理主体的范围外隐患（演示种子键 x0 对齐）
+      if (s.sheetKey === 'mgmt') {
+        const ph = nowStamp()
+        st.images[ph] = PHOTO_POOL[3]
+        st.hazards[s.uid] = [{ hid: ++hidSeq, ...MGMT_EXTRA_HAZARD, photo: ph }]
+      }
+      // 风险源：锚点设施精写标记；计划内非锚点设施自动生成通用标注
       if (s.evalType === '设施安全评估') {
         const marks = seedRiskMarksOf(s.subject, task.region || '', s.sheetKey)
         if (marks.length) st.risks[s.uid] = marks
-      }
-      if (si === 0) {
-        const ph = nowStamp()
-        st.images[ph] = PHOTO_POOL[3]
-        st.hazards[s.uid] = [{ hid: ++hidSeq, level: '一般隐患', desc: '应急物资台账与实物不符，部分防汛物资已超过保质期', advice: '建议一个月内完成应急物资盘点与补充，并建立季度核查机制', photo: ph }]
+        else if (plan.riskSubjects[s.uid]) {
+          const m = seedAutoRiskMarkOf(s.subject, task.region || '', s.sheetKey)
+          if (m) st.risks[s.uid] = [m]
+        }
       }
       s.checkers = [checkerSeeds[si % checkerSeeds.length]]
       st.subjects.push(s)
       si++
-      groupIdx++
     })
   })
   // 附图种子：每类分布图预置 2 份文件（与编制页附图口径一致，文件名登记 images 映射可预览）
@@ -394,9 +495,10 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
 }
 
 // 读取任务编制内容（无本机数据且已提交阶段任务 → 演示构建并写回，保证与详情页首次打开一致）
+// 键版 compile4：密度口径升级（90%/10%/15%），旧版数据废弃重新播种
 export function loadCompileOf(task: SaTaskRow): CompileState | null {
   try {
-    const raw = window.localStorage.getItem(`stdqs-sa-compile3-${task.id}`)
+    const raw = window.localStorage.getItem(`stdqs-sa-compile4-${task.id}`)
     if (raw) {
       const o = JSON.parse(raw)
       if (o && Array.isArray(o.subjects)) {
@@ -416,7 +518,7 @@ export function loadCompileOf(task: SaTaskRow): CompileState | null {
     }
     if (taskSubmittedOnce(task)) {
       const seeded = buildSeedCompileFor(task)
-      try { window.localStorage.setItem(`stdqs-sa-compile3-${task.id}`, JSON.stringify(seeded)) } catch { /* 忽略 */ }
+      try { window.localStorage.setItem(`stdqs-sa-compile4-${task.id}`, JSON.stringify(seeded)) } catch { /* 忽略 */ }
       return seeded
     }
   } catch { /* 忽略 */ }

@@ -165,31 +165,66 @@ export function pointOnRoute(route: LngLat[], t: number): LngLat {
 export interface RiskMark { id: number; big: string[]; small: string[]; note: string; lng: number; lat: number }
 
 // 锚点设施演示风险源种子（大类/小类为附录B原文；t 为设施线路走向上的相对位置 0~1，坐标确定性生成）
-const RISK_SEEDS: Record<string, { big: string[]; small: string[]; note: string; t: number }[]> = {
-  '迎宾大道': [
+// home 限定锚点施設所在地区（同名设施在其他地区不复用余杭背景的精写备注）
+const RISK_SEEDS: Record<string, { home: string; marks: { big: string[]; small: string[]; note: string; t: number }[] }> = {
+  '迎宾大道': { home: '杭州市余杭区', marks: [
     { big: ['施工影响范围道路', '不良地质区域道路'], small: ['地铁等地下施工影响范围道路', '地质条件薄弱区域及管线渗漏风险区道路'], note: '地铁3号线二期区间沿迎宾大道东侧平行下穿，地表沉降监测点已加密布设；DN1200雨水主管服役超15年，近三年沿线有2次路面沉陷修复记录', t: 0.32 },
     { big: ['不良地质区域道路'], small: ['地质条件薄弱区域及管线渗漏风险区道路'], note: '雨水主管渗漏风险区段：DN1200雨水主管服役超15年，近三年沿线有2次路面沉陷修复记录', t: 0.68 },
-  ],
-  '临平大桥': [
+  ] },
+  '临平大桥': { home: '杭州市余杭区', marks: [
     { big: ['外部环境影响'], small: ['撞击高风险桥梁：存在车辆撞击记录、净空尺度不满足航道规划尺度或抗撞性能不满足、存在非通航孔撞击风险、存在下穿通道的桥梁、存在漂浮物撞击风险的桥梁（如浮木等）', '水毁风险区桥梁：存在历史水毁记录桥梁、河道变迁风险桥梁、边岸再造风险地区桥梁、山洪易发地区桥梁、泄洪区桥梁、冲刷风险较大桥梁、季节水位变化较大桥梁、扩大基础桥梁'], note: '主通航孔桥墩2019年曾发生货船擦碰，已增设防撞护舷并纳入年度复测；汛期水位变幅约2.8米，3号墩扩大基础冲刷深度接近警戒值', t: 0.38 },
     { big: ['外部环境影响'], small: ['水毁风险区桥梁：存在历史水毁记录桥梁、河道变迁风险桥梁、边岸再造风险地区桥梁、山洪易发地区桥梁、泄洪区桥梁、冲刷风险较大桥梁、季节水位变化较大桥梁、扩大基础桥梁'], note: '汛期冲刷风险区段：水位变幅约2.8米，3号墩扩大基础冲刷深度接近警戒值', t: 0.74 },
-  ],
-  '世纪大道人行天桥': [
+  ] },
+  '世纪大道人行天桥': { home: '杭州市余杭区', marks: [
     { big: ['重点结构桥梁'], small: ['曲线匝道段和独柱墩段等'], note: '西侧梯道为独柱墩结构，评估期内加密健康监测频次', t: 0.5 },
-  ],
-  '临平山隧道': [
+  ] },
+  '临平山隧道': { home: '杭州市余杭区', marks: [
     { big: ['技术状况差的隧道'], small: ['技术状况评定为D、E级的区段'], note: 'K0+960区段衬砌局部评定为D级，雨季渗漏伴白色析出物，已列入年度加固计划', t: 0.36 },
     { big: ['使用功能差的隧道'], small: ['排水不畅易积水致涝的区段'], note: '北洞口低洼积水区段：横截沟排水能力不足，短时强降雨易形成路面积水', t: 0.82 },
-  ],
+  ] },
 }
 
-/** 生成某设施的演示风险源标注（非锚点设施返回空；坐标取设施线路走向上的确定性点位） */
+/** 生成某设施的演示风险源标注（仅锚点设施且所在地区匹配时返回；坐标取设施线路走向上的确定性点位） */
 export function seedRiskMarksOf(subject: string, region: string, facilityType: string): RiskMark[] {
-  const seeds = RISK_SEEDS[subject]
-  if (!seeds || !seeds.length) return []
+  const seed = RISK_SEEDS[subject]
+  if (!seed || seed.home !== region || !seed.marks.length) return []
   const route = facilityRouteOf(subject, region, facilityType)
-  return seeds.map((sd, i) => {
+  return seed.marks.map((sd, i) => {
     const [lng, lat] = pointOnRoute(route, sd.t)
     return { id: 1000 + i, big: [...sd.big], small: [...sd.small], note: sd.note, lng, lat }
   })
+}
+
+// ============================================================
+// 通用自动风险源（演示密度补充）：非锚点设施按设施大类确定性生成 1 条标注
+// 大类/小类均为附录B原文；模板按设施名哈希选用，坐标/线上位置确定性生成（刷新不变）
+// ============================================================
+const AUTO_RISK_TEMPLATES: Record<string, { big: string; small: string; note: string }[]> = {
+  城市道路: [
+    { big: '不良地质区域道路', small: '地质条件薄弱区域及管线渗漏风险区道路', note: '沿线雨水主管服役年限较长，与邻近燃气管交叉部位存在管线渗漏风险，已列入年度管线普查计划，建议汛前完成复测加密' },
+    { big: '风险较大边坡', small: '出现较大裂缝等病害的路堤边坡', note: '路堤边坡坡面存在纵向裂缝，雨季存在扩展趋势，已设置警示标志并纳入加密观测' },
+    { big: '施工影响范围道路', small: '超5m深基坑施工影响范围道路', note: '邻侧地块深基坑工程进入降排水阶段，影响范围路段沉降监测数据接近预警阈值，已按专项方案加密监测频次' },
+  ],
+  城市桥梁: [
+    { big: '技术状况差的桥梁', small: '服役年限超过30年且存在明显病害或主要承重结构加固过的桥梁', note: '桥梁服役年限较长，主梁跨中曾实施粘贴钢板加固，年度定期检测列为重点关注对象' },
+    { big: '外部环境影响', small: '水毁风险区桥梁：存在历史水毁记录桥梁、河道变迁风险桥梁、边岸再造风险地区桥梁、山洪易发地区桥梁、泄洪区桥梁、冲刷风险较大桥梁、季节水位变化较大桥梁、扩大基础桥梁', note: '汛期河道水位变幅较大，墩前冲刷深度接近警戒值，已纳入汛前专项检测与防护评估' },
+    { big: '重点结构桥梁', small: '曲线匝道段和独柱墩段等', note: '引桥匝道为曲线独柱墩结构，已列入独柱墩抗倾覆专项复核与改造计划' },
+  ],
+  城市隧道: [
+    { big: '技术状况差的隧道', small: '曾经存在重大结构病害的区段，包括隧道洞口、洞门、衬砌、路面等土建结构存在危及行人行车安全的裂缝、漏水、衬砌起层剥落、路面和仰拱隆沉等现象', note: '洞身局部区段曾出现衬砌渗漏与起层剥落记录，处治后纳入年度复查，雨季加密人工巡查' },
+    { big: '使用功能差的隧道', small: '排水不畅易积水致涝的区段', note: '洞口低洼段横截沟排水能力不足，短时强降雨易形成路面积水，已列入汛前清淤扩容改造计划' },
+    { big: '外部环境影响', small: '穿越河流、湖泊等地表水体及地下水压力较大的区段', note: '下穿河道段外水压力较大，结构渗漏监测数据偏高，已列入年度加固改造计划' },
+  ],
+}
+
+/** 生成某设施的 1 条通用演示风险源（模板按设施名+地区哈希确定性选用；人行天桥归桥梁类、人行地道归隧道类模板） */
+export function seedAutoRiskMarkOf(subject: string, region: string, facilityType: string): RiskMark | null {
+  const g = riskGroupOf(facilityType)
+  const pool = AUTO_RISK_TEMPLATES[g] || AUTO_RISK_TEMPLATES['城市道路']
+  const h = hashOf(`${subject}@auto@${region}`)
+  const tpl = pool[h % pool.length]
+  const route = facilityRouteOf(subject, region, facilityType)
+  const t = 0.22 + ((h >>> 6) % 100) / 100 * 0.56  // 线上位置 0.22~0.78 确定性铺开
+  const [lng, lat] = pointOnRoute(route, t)
+  return { id: 1000, big: [tpl.big], small: [tpl.small], note: tpl.note, lng, lat }
 }

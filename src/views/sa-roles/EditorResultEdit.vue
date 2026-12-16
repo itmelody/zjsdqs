@@ -509,8 +509,8 @@
         <a-button @click="hazardDetailVisible = false">关 闭</a-button>
       </div>
     </a-modal>
-    <!-- 重要风险源列表弹窗（点击主体行数量打开：名称/大类/小类/备注；编制人可删除误标点位，地图查看入口） -->
-    <a-modal v-model:open="riskListVisible" width="880px" :footer="null" class="risk-list-modal">
+    <!-- 重要风险源列表弹窗（点击主体行数量打开：名称/大类/小类/备注；大类/小类逐条分行全显，地图查看入口；删除仅在地图信息浮窗操作） -->
+    <a-modal v-model:open="riskListVisible" width="960px" :footer="null" class="risk-list-modal">
       <template #title>
         <div class="hd-title">重要风险源列表<div class="hd-title-line"></div></div>
       </template>
@@ -529,6 +529,12 @@
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'index'">{{ riskIdxOf(record as RiskMark) }}</template>
+          <!-- 大类逐条分行展示（多选全显，不截断） -->
+          <template v-else-if="column.key === 'big'">
+            <div class="rl-small-list">
+              <div v-for="(b, i) in (record as RiskMark).big" :key="i">{{ b }}</div>
+            </div>
+          </template>
           <!-- 小类逐条编号分行展示（附录B条目长，全文可见） -->
           <template v-else-if="column.key === 'small'">
             <div class="rl-small-list">
@@ -537,7 +543,6 @@
           </template>
           <template v-else-if="column.key === 'op'">
             <a @click="openRiskListMap">地图查看</a>
-            <a v-if="!readOnly" style="margin-left: 10px; color: #ff4d4f" @click="removeRiskMarkFromList((record as RiskMark).id)">删除</a>
           </template>
         </template>
       </a-table>
@@ -567,8 +572,8 @@ import { ArrowLeftOutlined, ExclamationCircleFilled, EditOutlined, DeleteOutline
 import { Modal, message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { staffOfRole } from '@/utils/saStaffData'
-import { ensureDetailCompile, taskSubmittedOnce } from '@/utils/saHazardData'
-import { seedRiskMarksOf, type RiskMark } from '@/utils/saRiskSourceData'
+import { ensureDetailCompile, taskSubmittedOnce, buildDensityPlan } from '@/utils/saHazardData'
+import { seedRiskMarksOf, seedAutoRiskMarkOf, type RiskMark } from '@/utils/saRiskSourceData'
 import RiskMapModal from './RiskMapModal.vue'
 import type { ChecklistItem } from '@/utils/saChecklistData'
 // 演示图片资产：现场检查照片（生成图）+ 附图分布图（自绘工程示意），供一键填报的文件名映射为可预览真实图
@@ -703,7 +708,8 @@ interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: st
 interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; risks: Record<string, RiskMark[]>; figures: string[][]; images: Record<string, string> }
 
 // 编制信息状态（localStorage 按任务持久化；默认全部未启用，与污水一致）
-const COMPILE_KEY = `stdqs-sa-compile3-${taskId}`
+// 键版 compile4：密度口径升级（90%/10%/15%），旧版数据废弃重新播种
+const COMPILE_KEY = `stdqs-sa-compile4-${taskId}`
 function defaultCompileState(): CompileState { return { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, risks: {}, figures: [[], [], [], []], images: {} } }
 function loadCompile(): CompileState {
   try {
@@ -979,25 +985,14 @@ function openRiskListMap() {
   openRiskMap(riskListRow.value)
   riskMapFromList.value = true
 }
-function removeRiskMarkFromList(id: number) {
-  const row = riskListRow.value
-  if (!row) return
-  const list = state.value.risks[row.uid] || []
-  const m = list.find(x => x.id === id)
-  Modal.confirm({
-    title: '删除确认',
-    content: `确定删除该风险源（大类：${m?.big.join('、') || ''}）吗？`,
-    okText: '删 除', okType: 'danger', cancelText: '取 消',
-    onOk() { state.value.risks[row.uid] = list.filter(x => x.id !== id); persistCompile() },
-  })
-}
+// 删除风险源：统一在地图信息浮窗标题栏操作（列表弹窗不再提供删除）
 const riskListCols = [
   { title: '序号', key: 'index', width: 62, align: 'center' as const },
-  { title: '风险源大类', dataIndex: 'big', key: 'big', width: 170, ellipsis: true,
-    customRender: ({ text }: { text: string[] }) => (text || []).join('、') },
-  { title: '风险源小类', dataIndex: 'small', key: 'small', width: 330 },
-  { title: '备注', dataIndex: 'note', key: 'note', width: 200, ellipsis: true },
-  { title: '操作', key: 'op', width: 150, align: 'center' as const },
+  { title: '风险源大类', dataIndex: 'big', key: 'big', width: 170 },
+  // 小类不设固定宽度（自适应占余量，长条目换行全显）
+  { title: '风险源小类', dataIndex: 'small', key: 'small' },
+  { title: '备注', dataIndex: 'note', key: 'note', width: 210 },
+  { title: '操作', key: 'op', width: 88, align: 'center' as const },
 ]
 
 // ===== 隐患详情弹窗（污水同款）：点击隐患合计/主体行数值打开，等级+主体筛选，逐条列出隐患（检查项「是」+ 范围外） =====
@@ -1359,8 +1354,8 @@ function hintUnfinished() {
 }
 
 // ===== 一键填报（演示专用按钮，勿开发为正式功能）：一键填满全部必填项，使状态按钮直接进入可提交校核态 =====
-// 覆盖：基础信息（项目负责人/评估期限）+ 编制表单「是否检查」全开并补齐默认主体 + 全部检查表按「否」编制完成 + 检查人默认分配；
-// 已填过的字段/已编制主体会被标准化覆盖（检查表统一重置为「否」无隐患）
+// 覆盖：基础信息（项目负责人/评估期限）+ 编制表单「是否检查」全开并补齐默认主体 + 全部检查表按密度计划编制完成 + 检查人默认分配；
+// 已填过的字段/已编制主体会被标准化覆盖（检查表统一重置为「否」后按计划重新分配隐患）
 function oneClickFill() {
   if (!task.value) return
   const f = form.value
@@ -1379,28 +1374,12 @@ function oneClickFill() {
     state.value.enabled[r.key] = true
     if (!state.value.subjects.some(s => s.sheetKey === r.key)) state.value.subjects.push(...defaultSubjects(r.key))
   })
-  // 全部检查表：默认逐项「否」，再按预算制造演示隐患（情况说明/整改意见/附件照片齐备）：
-  // 观感目标：总隐患数 30~50、重大隐患数 5~10（随主体规模自适应，大规模任务自动封顶，不同任务数据量稳定）
+  // 全部检查表：默认逐项「否」，再按密度计划制造演示隐患（与各端详情播种同源同口径）：
+  // 总隐患数≈评估对象数×90%、重大隐患数≈10%、重要风险源数≈15%（锚点主体保留精写种子）
   // 检查人：本单位现场检查人员轮流担任（排除报告编制人郑辉——编制与现场检查分离，数据更贴近实际）
   const checkers = checkerStaffOptions.map(s => s.name).filter(n => n !== '郑辉')
+  const plan = buildDensityPlan(task.value)
   const subs = state.value.subjects
-  const planTotal = Math.min(48, Math.max(32, Math.round(subs.length * 1.2)))
-  const planMajor = Math.min(8, Math.max(5, Math.round(subs.length * 0.18)))
-  const planBig = Math.max(4, Math.round((planTotal - planMajor) * 0.22))
-  const planNormal = Math.max(0, planTotal - planMajor - planBig - 2)
-  // 各等级主体散布序列（步长 7 拉开间距，序列不足时按主体顺序兜底补齐；等级间可叠加同一主体，同一主体多条隐患贴近真实）
-  const seqStep = (limit: number): number[] => {
-    const r: number[] = []
-    for (let si = 2; si < subs.length && r.length < limit; si += 7) r.push(si)
-    for (let si = 0; si < subs.length && r.length < limit; si++) if (!r.includes(si)) r.push(si)
-    return r
-  }
-  const majorSet = new Set(seqStep(planMajor))
-  const bigSet = new Set(seqStep(planBig).slice(0, planBig))
-  const normalOrder: number[] = []
-  for (let si = 1; si < subs.length; si += 2) normalOrder.push(si)
-  for (let si = 0; si < subs.length; si += 2) normalOrder.push(si)
-  const normalSet = new Set(normalOrder.slice(0, planNormal))
   subs.forEach((s, si) => {
     const list = CHECKLIST_OF[s.sheetKey] || []
     const answers: SheetAnswer[] = list.map(() => ({ has: '否', note: '', advice: '', photo: '' }))
@@ -1423,26 +1402,40 @@ function oneClickFill() {
         photo: allocDemoImage(PHOTO_POOL),
       }
     }
-    if (normalSet.has(si)) markHazard(pick('一般隐患'))
-    if (bigSet.has(si)) markHazard(pick('较大隐患'))
-    if (majorSet.has(si)) markHazard(pick('重大隐患'))
+    // 锚点主体按精写 desc 标记；其余按计划分配的等级轮换选项（与种子端同式，同主体同选项）
+    const anchorDescs = plan.anchorDescs[s.subject]
+    if (anchorDescs?.length) {
+      anchorDescs.forEach(desc => markHazard(list.findIndex(it => it.desc === desc)))
+    } else {
+      const level = plan.assign[s.uid]
+      if (level) {
+        const cand = list.map((it, i) => ({ it, i })).filter(x => x.it.level === level)
+        if (cand.length) markHazard(cand[(si + task.value!.id * 3) % cand.length].i)
+        else markHazard(pick(level))
+      }
+    }
     state.value.sheets[s.uid] = answers
     state.value.sheetEdited[s.uid] = true
     state.value.sheetOff[s.uid] = []
-    // 检查范围外隐患（安全管理主体补 2 条，计入隐患合计）
-    state.value.hazards[s.uid] = si === 0
-      ? [
+    // 检查范围外隐患：仅安全管理主体 1 条（计入隐患合计，隐患管理演示种子键对齐）
+    if (s.sheetKey === 'mgmt') {
+      state.value.hazards[s.uid] = [
         { hid: ++hazardSeq, level: '一般隐患', desc: '应急物资台账与实物不符，部分防汛物资已超过保质期', advice: '建议一个月内完成应急物资盘点与补充，并建立季度核查机制', photo: allocDemoImage(PHOTO_POOL, 3) },
-        { hid: ++hazardSeq, level: '一般隐患', desc: '应急演练记录归档不及时，部分演练影像资料缺失', advice: '建议补充完善本年度应急演练档案，做好影像资料同步归档', photo: allocDemoImage(PHOTO_POOL, 3) },
       ]
-      : []
+    } else {
+      state.value.hazards[s.uid] = []
+    }
     if (checkers.length) s.checkers = [checkers[si % checkers.length]]
+    state.value.risks[s.uid] = []
   })
-  // 锚点设施风险源种子（附录B大类/小类，地图标注可直接查看；非锚点设施无种子）
+  // 风险源：锚点设施保留精写标记；计划内非锚点设施自动生成通用标注（密度≈15%）
   subs.forEach(s => {
-    if (s.evalType === '设施安全评估') {
-      const marks = seedRiskMarksOf(s.subject, task.value?.region || '', s.sheetKey)
-      if (marks.length) state.value.risks[s.uid] = marks
+    if (s.evalType !== '设施安全评估') return
+    const marks = seedRiskMarksOf(s.subject, task.value?.region || '', s.sheetKey)
+    if (marks.length) { state.value.risks[s.uid] = marks; return }
+    if (plan.riskSubjects[s.uid]) {
+      const m = seedAutoRiskMarkOf(s.subject, task.value?.region || '', s.sheetKey)
+      if (m) state.value.risks[s.uid] = [m]
     }
   })
   // 附图信息：每类图预置演示文件（重点设施图 3 张，其余各 2 张；同类型对应同一张分布图，文件名登记可预览映射）

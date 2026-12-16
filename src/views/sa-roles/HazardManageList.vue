@@ -309,7 +309,7 @@ const allRows = computed<HzRow[]>(() => {
   return applyAudits(applyConfirms(applyForwards(applySupervised(applyFixes(collectHazards(scopedTasks, (fileName) => {
     for (const t of scopedTasks) {
       try {
-        const raw = window.localStorage.getItem(`stdqs-sa-compile3-${t.id}`)
+        const raw = window.localStorage.getItem(`stdqs-sa-compile4-${t.id}`)
         if (!raw) continue
         const o = JSON.parse(raw)
         const url = o?.images?.[fileName]
