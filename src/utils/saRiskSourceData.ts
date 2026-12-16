@@ -93,6 +93,11 @@ export function riskCategoriesFor(facilityType: string): RiskCategory[] {
   return loadRiskConfig().filter(c => !c.types?.length || c.types.includes(g))
 }
 
+/** 大类是否适用某评估单元（单元口径；无 types 配置时视为全部适用） */
+export function evalUnitOfCategory(c: RiskCategory, unit: string): boolean {
+  return !c.types?.length || c.types.includes(unit)
+}
+
 export function saveRiskConfig(list: RiskCategory[]): void {
   try { window.localStorage.setItem(RISK_CONFIG_KEY, JSON.stringify(list)) } catch { /* 忽略 */ }
 }

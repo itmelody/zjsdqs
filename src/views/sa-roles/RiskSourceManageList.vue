@@ -13,8 +13,10 @@
           </a-select>
         </a-col>
         <a-col><span class="search-label">风险源大类：</span>
-          <a-select v-model:value="sForm.big" placeholder="请选择" style="width: 190px" allowClear show-search option-filter-prop="label">
-            <a-select-option v-for="b in bigOptions" :key="b" :value="b">{{ b }}</a-select-option>
+          <a-select v-model:value="sForm.big" placeholder="请选择" style="width: 200px" allowClear show-search option-filter-prop="label">
+            <a-select-opt-group v-for="g in bigGroups" :key="g.unit" :label="g.unit">
+              <a-select-option v-for="b in g.bigs" :key="`${g.unit}|${b}`" :value="`${g.unit}|${b}`">{{ b }}</a-select-option>
+            </a-select-opt-group>
           </a-select>
         </a-col>
         <a-col><a-button type="primary" @click="() => {}">搜索</a-button><a-button style="margin-left: 8px" @click="resetSearch">重置</a-button></a-col>
@@ -34,15 +36,15 @@
     >
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'index'">{{ index + 1 }}</template>
-        <!-- 大类/小类逐条编号分行全显（附录B条目长） -->
+        <!-- 大类/小类：多个时用分号分隔并逐条换行显示（无序号） -->
         <template v-else-if="column.key === 'big'">
           <div class="rs-line-list">
-            <div v-for="(b, i) in (record as RsRow).big" :key="i">{{ i + 1 }}. {{ b }}</div>
+            <div v-for="(b, i) in (record as RsRow).big" :key="i">{{ b }}{{ i < (record as RsRow).big.length - 1 ? '；' : '' }}</div>
           </div>
         </template>
         <template v-else-if="column.key === 'small'">
           <div class="rs-line-list">
-            <div v-for="(sm, i) in (record as RsRow).small" :key="i">{{ i + 1 }}. {{ sm }}</div>
+            <div v-for="(sm, i) in (record as RsRow).small" :key="i">{{ sm }}{{ i < (record as RsRow).small.length - 1 ? '；' : '' }}</div>
           </div>
         </template>
         <template v-else-if="column.key === 'note'">
@@ -74,14 +76,14 @@
         </div>
         <div class="rs-block">
           <div class="rs-block-label">风险源大类：</div>
-          <div class="rs-line-list rs-lines">
-            <div v-for="(b, i) in current.big" :key="i">{{ i + 1 }}. {{ b }}</div>
+          <div class="rs-lines">
+            <div v-for="(b, i) in current.big" :key="i">{{ b }}{{ i < current.big.length - 1 ? '；' : '' }}</div>
           </div>
         </div>
         <div class="rs-block">
           <div class="rs-block-label">风险源小类：</div>
-          <div class="rs-line-list rs-lines">
-            <div v-for="(sm, i) in current.small" :key="i">{{ i + 1 }}. {{ sm }}</div>
+          <div class="rs-lines">
+            <div v-for="(sm, i) in current.small" :key="i">{{ sm }}{{ i < current.small.length - 1 ? '；' : '' }}</div>
           </div>
         </div>
         <div class="rs-block">
@@ -115,7 +117,7 @@ import { ref, computed, h } from 'vue'
 import { Modal } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { collectRiskSources, maintainerOfUnit, type RsRow } from '@/utils/saHazardData'
-import { type RiskMark } from '@/utils/saRiskSourceData'
+import { loadRiskConfig, evalUnitOfCategory, type RiskMark } from '@/utils/saRiskSourceData'
 import RiskMapModal from './RiskMapModal.vue'
 
 defineOptions({ name: 'RiskSourceManageList' })
@@ -161,8 +163,23 @@ const collected = computed(() => {
 
 const allRows = computed(() => collected.value.rows)
 
-// 大类筛选项：从归集数据动态取（去重排序，自动适应字典配置变化）
-const bigOptions = computed(() => Array.from(new Set(allRows.value.flatMap(r => r.big))).sort((a, b) => a.localeCompare(b, 'zh')))
+// 大类筛选下拉：按评估单元分组（道路/桥梁/隧道），同名大类「外部环境影响」桥/隧各组内出现互不混淆
+// 组只展示归集数据实际出现的单元；选项值 = 单元|大类（跨单元同名大类互不干扰）
+const bigGroups = computed(() => {
+  const presentUnits = new Set(allRows.value.map(r => r.unit))   // 归集数据实际出现的单元
+  const presentBigs = new Set(allRows.value.flatMap(r => r.big))   // 归集数据实际出现的大类（无数据的大类不出项）
+  const UNIT_ORDER = ['城市道路', '城市桥梁', '城市隧道']
+  const groups: { unit: string; bigs: string[] }[] = []
+  UNIT_ORDER.filter(u => presentUnits.has(u)).forEach(u => {
+    const bigs: string[] = []
+    loadRiskConfig().forEach(c => {
+      if (!evalUnitOfCategory(c, u) || !presentBigs.has(c.big) || bigs.includes(c.big)) return
+      bigs.push(c.big)
+    })
+    if (bigs.length) groups.push({ unit: u, bigs })
+  })
+  return groups
+})
 
 const filteredRows = computed(() => allRows.value.filter(r => {
   if (sForm.value.unitName && !r.unitName.includes(sForm.value.unitName)) return false
@@ -170,7 +187,13 @@ const filteredRows = computed(() => allRows.value.filter(r => {
   if (sForm.value.region && !(r.region || '').includes(sForm.value.region)) return false
   if (sForm.value.orgName && !r.orgName.includes(sForm.value.orgName)) return false
   if (sForm.value.year && r.year !== sForm.value.year) return false
-  if (sForm.value.big && !(r.big || []).includes(sForm.value.big)) return false
+  // 风险源大类筛选：选项值「单元|大类」，行命中 = 同单元且大类列表包含（同名大类跨单元互不干扰）
+  if (sForm.value.big) {
+    const sep = sForm.value.big.indexOf('|')
+    const unit = sForm.value.big.slice(0, sep)
+    const big = sForm.value.big.slice(sep + 1)
+    if (r.unit !== unit || !(r.big || []).includes(big)) return false
+  }
   return true
 }))
 
