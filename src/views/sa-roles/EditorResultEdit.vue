@@ -549,6 +549,7 @@
       @close="riskMapVisible = false"
       @add="onRiskAdd"
       @update="onRiskUpdate"
+      @delete="onRiskDelete"
     />
   </div>
 </template>
@@ -934,13 +935,21 @@ function onRiskAdd(m: Omit<RiskMark, 'id'>) {
   state.value.risks[row.uid].push({ ...m, id: Date.now() })
   persistCompile()
 }
-// 地图编辑保存：更新同 id 风险源（名称/大类/小类/备注/位置），实时持久化
+// 地图编辑保存：更新同 id 风险源（大类/小类/备注/位置），实时持久化
 function onRiskUpdate(m: RiskMark) {
   const row = riskMapRow.value
   if (!row) return
   const list = state.value.risks[row.uid] || []
   const i = list.findIndex(x => x.id === m.id)
   if (i >= 0) { list[i] = { ...m }; persistCompile() }
+}
+// 地图编辑删除：确认后移除同 id 风险源并持久化（地图弹窗内已确认，这里直接执行）
+function onRiskDelete(id: number) {
+  const row = riskMapRow.value
+  if (!row) return
+  const list = state.value.risks[row.uid] || []
+  const i = list.findIndex(x => x.id === id)
+  if (i >= 0) { list.splice(i, 1); persistCompile() }
 }
 // 风险源列表弹窗（点击主体行数量打开）
 const riskListVisible = ref(false)

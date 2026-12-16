@@ -40,13 +40,16 @@
           </div>
           <div class="rm-form-item"><label><span class="req">*</span>风险源小类：</label>
             <a-select v-if="form.bigs.length" v-model:value="form.smalls" mode="multiple" placeholder="请选择（可多选）" style="width: 100%" popup-class-name="risk-opt-dropdown" :virtual="false">
-              <a-select-option v-for="s in smallOptions" :key="s" :value="s" :title="s">{{ s }}</a-select-option>
+              <a-select-opt-group v-for="c in selectedCategories" :key="c.big" :label="c.big">
+                <a-select-option v-for="s in c.small" :key="s" :value="s" :title="s">{{ s }}</a-select-option>
+              </a-select-opt-group>
             </a-select>
             <div v-else class="rm-small-tip">请先选择风险源大类</div>
           </div>
           <div class="rm-form-item"><label>备注：</label><a-textarea v-model:value="form.note" placeholder="请输入备注" :rows="2" :maxlength="200" /></div>
           <div class="rm-form-dragtip">可拖动地图上的红色图标调整位置</div>
           <div class="rm-form-footer">
+            <a-button v-if="formMode === 'edit'" danger size="small" class="rm-form-del" @click="confirmDeleteMark">删 除</a-button>
             <a-button size="small" @click="closeForm">取 消</a-button>
             <a-button size="small" type="primary" style="margin-left: 10px" @click="submitAdd">确 定</a-button>
           </div>
@@ -70,7 +73,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import { PlusOutlined, ExpandOutlined, ShrinkOutlined } from '@ant-design/icons-vue'
 import { riskCategoriesFor, facilityRouteOf, type LngLat, type RiskCategory, type RiskMark } from '@/utils/saRiskSourceData'
 
@@ -79,7 +82,7 @@ defineOptions({ name: 'RiskMapModal' })
 // RiskMark（id/name/big/small/note/lng/lat）定义于 saRiskSourceData，随编制状态持久化，各端共用
 
 const props = defineProps<{ open: boolean; subject: string; region: string; facilityType: string; marks: RiskMark[]; readOnly?: boolean }>()
-const emit = defineEmits<{ (e: 'close'): void; (e: 'add', mark: Omit<RiskMark, 'id'>): void; (e: 'update', mark: RiskMark): void }>()
+const emit = defineEmits<{ (e: 'close'): void; (e: 'add', mark: Omit<RiskMark, 'id'>): void; (e: 'update', mark: RiskMark): void; (e: 'delete', id: number): void }>()
 
 const mapRef = ref<HTMLDivElement | null>(null)
 const mapError = ref(false)
@@ -106,15 +109,33 @@ const editingMark = ref<RiskMark | null>(null)  // 编辑中的已有风险源�
 // 信息查看浮窗
 const infoView = ref<{ show: boolean; x: number; y: number; mark: RiskMark | null }>({ show: false, x: 0, y: 0, mark: null })
 
+// 已选大类对应字典（小类下拉按大类分组展示归属；顺序跟随大类选择顺序）
+const selectedCategories = computed<RiskCategory[]>(() => categories.value.filter(c => form.value.bigs.includes(c.big)))
 // 小类选项：已选各大类小类的并集（保持字典顺序）
 const smallOptions = computed(() => {
   const set: string[] = []
-  categories.value.filter(c => form.value.bigs.includes(c.big)).forEach(c => c.small.forEach(s => { if (!set.includes(s)) set.push(s) }))
+  selectedCategories.value.forEach(c => c.small.forEach(s => { if (!set.includes(s)) set.push(s) }))
   return set
 })
-// 大类变化：剔除不再可用的小类选择
+// 大类变化：立即剔除不再可用的小类（大类删除后，其小类连动删除）
 function onBigChange() {
   form.value.smalls = form.value.smalls.filter(s => smallOptions.value.includes(s))
+}
+// 编辑模式删除：确认后发出 delete（父组件持久化；地图重画）
+function confirmDeleteMark() {
+  const m = editingMark.value
+  if (!m) return
+  Modal.confirm({
+    title: '删除确认',
+    content: `确定删除该风险源（大类：${m.big.join('、')}）吗？`,
+    okText: '删 除', okType: 'danger', cancelText: '取 消',
+    onOk() {
+      emit('delete', m.id)
+      formVisible.value = false
+      editingMark.value = null
+      ctxPoint.value = null
+    },
+  })
 }
 
 // 点到折线最近点（图标拖动后吸附回线路）
@@ -427,7 +448,8 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
 .rm-info :deep(.ant-input[disabled]), .rm-info :deep(textarea.ant-input[disabled]) { color: rgba(0, 0, 0, 0.65); background: #f5f5f5; white-space: pre-wrap; word-break: break-all; }
 .rm-info :deep(textarea.ant-input[disabled]) { height: auto !important; min-height: 54px; }
 .req { color: #f5222d; margin-right: 2px; }
-.rm-form-footer { display: flex; justify-content: center; padding-top: 2px; }
+.rm-form-footer { display: flex; justify-content: center; padding-top: 2px;
+  .rm-form-del { margin-right: auto; } }
 .rm-map-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(0, 0, 0, 0.45); background: #fafafa; }
 .sa-hint-toast :global(.ant-message-notice-content) { background: #fffbe6 !important; }
 </style>
@@ -437,6 +459,8 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
 .risk-opt-dropdown .ant-select-item { padding-block: 5px; }
 .risk-opt-dropdown .ant-select-item-option-content { white-space: normal !important; word-break: break-all; line-height: 20px; overflow: visible; text-overflow: unset; }
 .risk-opt-dropdown { max-height: 340px; }
+/* 小类分组（按大类归属 opt-group）：组标题加粗灰底，体现大类-小类对应关系 */
+.risk-opt-dropdown .ant-select-item-group { font-weight: 600; color: rgba(0, 0, 0, 0.85); background: #fafafa; font-size: 12.5px; padding: 4px 12px; }
 /* 全屏态：弹窗撑满视口，地图 flex 拉伸 */
 .risk-map-wrapper.fs .ant-modal { width: 100% !important; max-width: none; margin: 0; padding: 0; top: 0; padding-bottom: 0; }
 .risk-map-wrapper.fs .ant-modal-content { height: 100vh; display: flex; flex-direction: column; border-radius: 0; }
