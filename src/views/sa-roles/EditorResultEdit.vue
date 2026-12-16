@@ -1685,11 +1685,11 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .hd-footer { display: flex; justify-content: center; margin-top: 16px; }
 // 查看模式「检查表」蓝色可点（无下划线，对齐污水）
 .content-link { color: #1677ff; font-weight: 500; cursor: pointer; }
-// 编制内容列：content-cell 填满单元格高度（height:100%），两行文字紧凑成组、整组垂直居中
-// —— 高度由评估主体列决定时（长名/多行主体），两行始终以组的形式居中，不依赖 td 默认对齐
-.content-cell { display: flex; flex-direction: column; justify-content: center; height: 100%; font-size: 13px;
-  .cc-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .cc-divider { height: 1px; background: #f0f0f0; flex-shrink: 0; margin: 5px 0; }
+// 编制内容列：绝对定位填满单元格（td 百分比高度不生效，用锚点定位绕开），按横线上下等分两半
+// —— 「检查表」在上半区垂直居中，「重要风险源识别」在下半区垂直居中（高行不留大片空白、互不挤靠）
+.content-cell { position: absolute; top: 0; bottom: 0; left: 8px; right: 8px; display: flex; flex-direction: column; font-size: 13px;
+  .cc-row { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .cc-divider { height: 1px; background: #f0f0f0; flex-shrink: 0; }
   .cc-risk-text { color: rgba(0, 0, 0, 0.85); }
   .not-compiled-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #fff1f0; border: 1px solid #ffccc7; color: #f5222d; font-size: 12px; line-height: 1.6; }
   .content-text { color: rgba(0, 0, 0, 0.65); }
