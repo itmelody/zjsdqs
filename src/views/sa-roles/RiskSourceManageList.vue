@@ -67,15 +67,15 @@
         <div class="rs-detail-cols">
           <div class="rs-info-col">
             <div class="dz-pair">
-              <div class="dz-item"><span class="dz-label">设施类型</span><span class="dz-value">{{ current.facilityType }}</span></div>
-              <div class="dz-item"><span class="dz-label">安全评估年份</span><span class="dz-value">{{ current.year }}</span></div>
-            </div>
-            <div class="dz-pair">
               <div class="dz-item"><span class="dz-label">委托单位</span><span class="dz-value">{{ current.unitName }}</span></div>
               <div class="dz-item"><span class="dz-label">所属地区</span><span class="dz-value">{{ current.region || '—' }}</span></div>
             </div>
             <div class="dz-pair">
-              <div class="dz-item"><span class="dz-label">安评机构名称</span><span class="dz-value">{{ current.orgName }}</span></div>
+              <div class="dz-item"><span class="dz-label">安全评估年份</span><span class="dz-value">{{ current.year }}</span></div>
+              <div class="dz-item"><span class="dz-label">评估单元</span><span class="dz-value">{{ current.unit }}</span></div>
+            </div>
+            <div class="dz-item dz-item-block">
+              <span class="dz-label">安评机构名称</span><span class="dz-value rs-org">{{ current.orgName }}</span>
             </div>
             <div class="rs-block">
               <div class="rs-block-label">风险源大类：</div>
@@ -228,12 +228,16 @@ const currentMarks = computed<RiskMark[]>(() => {
 .hd-title { font-size: 16px; font-weight: 600; color: #1677ff; line-height: 1.2; padding-top: 2px;
   .hd-title-line { width: 64px; height: 3px; background: #1677ff; border-radius: 2px; margin-top: 6px; } }
 .rs-detail { font-size: 13.5px; }
-.dz-title { color: #1677ff; font-weight: 600; line-height: 1.6; margin: 2px 0 12px; }
+// 评估主体名（弹窗顶部标题）：字号加大更显眼
+.dz-title { color: #1677ff; font-weight: 600; font-size: 18px; line-height: 1.6; margin: 2px 0 14px; }
 .dz-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin-bottom: 8px; }
 .dz-item { display: flex; align-items: baseline; gap: 8px; min-width: 0;
   .dz-label { flex-shrink: 0; color: rgba(0, 0, 0, 0.5); } }
 .dz-label { color: rgba(0, 0, 0, 0.5); }
 .dz-value { color: rgba(0, 0, 0, 0.85); word-break: break-all; }
+// 安评机构名称：独占一行不换行（超长省略，避免长机构名折行）
+.dz-item-block { margin-bottom: 8px; }
+.rs-org { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: keep-all; }
 .rs-block { display: flex; gap: 8px; margin-top: 12px; align-items: flex-start; }
 .rs-block-label { flex-shrink: 0; color: rgba(0, 0, 0, 0.5); }
 .rs-lines { flex: 1; min-width: 0; color: rgba(0, 0, 0, 0.85); line-height: 22px; word-break: break-all; }
