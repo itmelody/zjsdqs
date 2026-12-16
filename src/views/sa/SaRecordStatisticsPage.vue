@@ -29,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-// 统计口径：发布安评企业数（发起委托的养护/管理单位数）·完成安评企业数 ·发现隐患企业数 ·隐患总数（=一般+较大+重大）
+// 统计口径：发布安评的委托单位数（发起委托的养护/管理单位数）·完成安评的委托单位数 ·发现隐患的委托单位数 ·隐患总数（=一般+较大+重大）
 // ·未整改隐患数 ·发布/完成安评任务总数；省级行=11地市动态求和（与参照系统数值一致），地市行=区县拆分求和（最大余数法，各级合计可核验）
 import { ref, computed } from 'vue'
 import { message } from 'ant-design-vue'
@@ -60,7 +60,7 @@ const YEAR_OPTIONS = [
 ]
 const year = ref(2026)
 
-// 2026 基准数据（参照系统年底统计真实值）：[发布企业, 完成企业, 发现隐患企业, 一般, 较大, 重大, 未整改, 任务发布, 任务完成]
+// 2026 基准数据（参照系统年底统计真实值）：[发布委托单位, 完成委托单位, 发现隐患委托单位, 一般, 较大, 重大, 未整改, 任务发布, 任务完成]
 // 发现隐患总数 = 一般+较大+重大（派生，不独立给定，保证口径自洽）
 interface CityBase { name: string; areas: [string, number, number][]; base: [number, number, number, number, number, number, number, number, number] }
 const CITY_BASES: CityBase[] = [
@@ -167,9 +167,9 @@ const dataSource = computed<StatRow[]>(() => {
 
 const columns = [
   { title: '地市', dataIndex: 'name', key: 'name', width: 190, fixed: 'left' as const },
-  { title: '发布安评企业数', dataIndex: 'publish', key: 'publish', width: 130, align: 'center' as const },
-  { title: '完成安评企业数', dataIndex: 'done', key: 'done', width: 130, align: 'center' as const },
-  { title: '发现隐患企业数', dataIndex: 'foundComp', key: 'foundComp', width: 130, align: 'center' as const },
+  { title: '发布安评的委托单位数', dataIndex: 'publish', key: 'publish', width: 130, align: 'center' as const },
+  { title: '完成安评的委托单位数', dataIndex: 'done', key: 'done', width: 130, align: 'center' as const },
+  { title: '发现隐患的委托单位数', dataIndex: 'foundComp', key: 'foundComp', width: 140, align: 'center' as const },
   { title: '发现隐患总数', dataIndex: 'total', key: 'total', width: 120, align: 'center' as const },
   { title: '未整改隐患数', dataIndex: 'unFixed', key: 'unFixed', width: 120, align: 'center' as const },
   { title: '一般隐患', dataIndex: 'norm', key: 'norm', width: 100, align: 'center' as const },
@@ -194,7 +194,7 @@ function flatten(rows: StatRow[], out: StatRow[] = []): StatRow[] {
 }
 function exportTable() {
   const all = flatten(dataSource.value)
-  const header = ['地市', '发布安评企业数', '完成安评企业数', '发现隐患企业数', '发现隐患总数', '未整改隐患数', '一般隐患', '较大隐患', '重大隐患', '发布安评任务总数', '完成安评任务总数']
+  const header = ['地市', '发布安评的委托单位数', '完成安评的委托单位数', '发现隐患的委托单位数', '发现隐患总数', '未整改隐患数', '一般隐患', '较大隐患', '重大隐患', '发布安评任务总数', '完成安评任务总数']
   const rows = all.map(r => [
     r.depth === 2 ? `  ${r.name}` : r.name,
     String(r.publish), String(r.done), String(r.foundComp), String(r.total), String(r.unFixed),
