@@ -1,15 +1,10 @@
 <template>
   <div class="risk-manage-page">
-    <!-- 搜索区（对齐隐患管理：委托单位/评估主体/设施类型/所属地区/安评机构/年份/风险源大类） -->
+    <!-- 搜索区（对齐隐患管理：委托单位/评估主体/所属地区/安评机构/年份/风险源大类） -->
     <div class="search-bar">
       <a-row :gutter="[16, 16]" align="middle">
         <a-col><span class="search-label">委托单位：</span><a-input v-model:value="sForm.unitName" placeholder="请输入" style="width: 160px" /></a-col>
         <a-col><span class="search-label">评估主体：</span><a-input v-model:value="sForm.subject" placeholder="请输入" style="width: 160px" /></a-col>
-        <a-col><span class="search-label">设施类型：</span>
-          <a-select v-model:value="sForm.facilityType" placeholder="请选择" style="width: 120px" allowClear>
-            <a-select-option v-for="ft in FACILITY_TYPES" :key="ft" :value="ft">{{ ft }}</a-select-option>
-          </a-select>
-        </a-col>
         <a-col><span class="search-label">所属地区：</span><a-input v-model:value="sForm.region" placeholder="请输入" style="width: 140px" /></a-col>
         <a-col><span class="search-label">安评机构名称：</span><a-input v-model:value="sForm.orgName" placeholder="请输入" style="width: 170px" /></a-col>
         <a-col><span class="search-label">安全评估年份：</span>
@@ -133,12 +128,10 @@ const CURRENT_ORG = '浙江省安全评估有限公司'
 const store = useSaTasksStore()
 
 const YEAR_OPTIONS = ['2024', '2025', '2026']
-const FACILITY_TYPES = ['城市道路', '城市桥梁', '人行天桥', '城市隧道', '人行地道']
 
 const sForm = ref({
   unitName: '', subject: '', region: '', orgName: '',
   year: undefined as string | undefined,
-  facilityType: undefined as string | undefined,
   big: undefined as string | undefined,
 })
 
@@ -146,10 +139,10 @@ const columns = [
   { title: '序号', key: 'index', width: 56, fixed: 'left' as const, align: 'center' as const },
   { title: '委托单位', dataIndex: 'unitName', key: 'unitName', width: 170, ellipsis: true },
   { title: '评估主体', dataIndex: 'subject', key: 'subject', width: 150, ellipsis: true },
-  { title: '设施类型', dataIndex: 'facilityType', key: 'facilityType', width: 100, align: 'center' as const },
   { title: '所属地区', dataIndex: 'region', key: 'region', width: 120, customRender: ({ record }: { record: RsRow }) => record.region || '—' },
   { title: '安评机构名称', dataIndex: 'orgName', key: 'orgName', width: 170, ellipsis: true },
   { title: '安全评估年份', dataIndex: 'year', key: 'year', width: 100, align: 'center' as const },
+  { title: '评估单元', dataIndex: 'unit', key: 'unit', width: 100, align: 'center' as const },
   { title: '风险源大类', key: 'big', width: 210 },
   { title: '风险源小类', key: 'small', width: 330 },
   { title: '备注', key: 'note', width: 200 },
@@ -174,7 +167,6 @@ const bigOptions = computed(() => Array.from(new Set(allRows.value.flatMap(r => 
 const filteredRows = computed(() => allRows.value.filter(r => {
   if (sForm.value.unitName && !r.unitName.includes(sForm.value.unitName)) return false
   if (sForm.value.subject && !r.subject.includes(sForm.value.subject)) return false
-  if (sForm.value.facilityType && r.facilityType !== sForm.value.facilityType) return false
   if (sForm.value.region && !(r.region || '').includes(sForm.value.region)) return false
   if (sForm.value.orgName && !r.orgName.includes(sForm.value.orgName)) return false
   if (sForm.value.year && r.year !== sForm.value.year) return false
@@ -183,7 +175,7 @@ const filteredRows = computed(() => allRows.value.filter(r => {
 }))
 
 function resetSearch() {
-  sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, facilityType: undefined, big: undefined }
+  sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, big: undefined }
 }
 
 // ===== 详情弹窗（点行「详情」打开：主体上下文 + 大类/小类/备注 + 地图查看入口） =====

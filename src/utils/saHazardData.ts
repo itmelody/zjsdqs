@@ -567,12 +567,19 @@ export interface RsRow {
   year: string            // 安全评估年份
   orgName: string         // 安评机构名称
   subject: string         // 评估主体（设施名）
-  facilityType: string    // 设施类型（城市道路/城市桥梁/人行天桥/城市隧道/人行地道）
+  facilityType: string    // 设施类型（城市道路/城市桥梁/人行天桥/城市隧道/人行地道；地图查看用）
+  unit: string            // 评估单元（编制页同口径：人行天桥归城市桥梁、人行地道归城市隧道）
   big: string[]           // 风险源大类（多选）
   small: string[]         // 风险源小类（多选）
   note: string            // 备注
   lng: number
   lat: number
+}
+
+function evalUnitOf(sheetKey: string): string {
+  if (sheetKey === '人行天桥') return '城市桥梁'
+  if (sheetKey === '人行地道') return '城市隧道'
+  return sheetKey
 }
 
 // 风险源归集：与隐患管理同口径（审核通过任务），编制内容设施主体的全部风险源标注逐条展平
@@ -593,7 +600,7 @@ export function collectRiskSources(tasks: SaTaskRow[]): { rows: RsRow[]; marksOf
         rows.push({
           key: `${t.id}|${s.uid}|${m.id}`,
           taskId: t.id, unitName: t.unitName, region: t.region || '', year: t.year, orgName: t.orgName,
-          subject: s.subject, facilityType: s.sheetKey, big: m.big, small: m.small, note: m.note || '',
+          subject: s.subject, facilityType: s.sheetKey, unit: evalUnitOf(s.sheetKey), big: m.big, small: m.small, note: m.note || '',
           lng: m.lng, lat: m.lat,
         })
       })
