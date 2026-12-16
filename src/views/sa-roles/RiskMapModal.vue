@@ -20,21 +20,19 @@
         <div v-if="ctxBtn.show" class="rm-ctx-btn" :style="{ left: ctxBtn.x + 'px', top: ctxBtn.y + 'px' }">
           <button @click="openForm"><PlusOutlined /> 添加重要风险源</button>
         </div>
-        <!-- 添加表单浮窗 -->
+        <!-- 添加表单浮窗：大类/小类各独占一行；下拉选项不截断、全文换行显示 -->
         <div v-if="formVisible" class="rm-form" :style="{ left: formPos.x + 'px', top: formPos.y + 'px' }">
           <div class="rm-form-title">添加重要风险源<span class="close" @click="closeForm">×</span></div>
           <div class="rm-form-item"><label><span class="req">*</span>风险源名称：</label><a-input v-model:value="form.name" placeholder="请输入风险源名称" :maxlength="50" /></div>
-          <div class="rm-form-row">
-            <div class="rm-form-item half"><label><span class="req">*</span>风险源大类：</label>
-              <a-select v-model:value="form.big" placeholder="请选择" style="width: 100%" @change="onBigChange">
-                <a-select-option v-for="c in categories" :key="c.big" :value="c.big">{{ c.big }}</a-select-option>
-              </a-select>
-            </div>
-            <div class="rm-form-item half"><label><span class="req">*</span>风险源小类：</label>
-              <a-select v-model:value="form.small" placeholder="请选择" style="width: 100%" :disabled="!form.big">
-                <a-select-option v-for="s in smallOptions" :key="s" :value="s">{{ s }}</a-select-option>
-              </a-select>
-            </div>
+          <div class="rm-form-item"><label><span class="req">*</span>风险源大类：</label>
+            <a-select v-model:value="form.big" placeholder="请选择" style="width: 100%" popup-class-name="risk-opt-dropdown" :virtual="false" @change="onBigChange">
+              <a-select-option v-for="c in categories" :key="c.big" :value="c.big" :title="c.big">{{ c.big }}</a-select-option>
+            </a-select>
+          </div>
+          <div class="rm-form-item"><label><span class="req">*</span>风险源小类：</label>
+            <a-select v-model:value="form.small" placeholder="请选择" style="width: 100%" popup-class-name="risk-opt-dropdown" :virtual="false" :disabled="!form.big">
+              <a-select-option v-for="s in smallOptions" :key="s" :value="s" :title="s">{{ s }}</a-select-option>
+            </a-select>
           </div>
           <div class="rm-form-item"><label>备注：</label><a-textarea v-model:value="form.note" placeholder="请输入备注" :rows="2" :maxlength="200" /></div>
           <div class="rm-form-footer">
@@ -205,12 +203,16 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
   button { display: inline-flex; align-items: center; gap: 4px; padding: 6px 14px; font-size: 13px; color: #fff;
     background: #1677ff; border: none; border-radius: 4px; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
     &:hover { background: #4096ff; } } }
-// 添加表单浮窗
-.rm-form { position: absolute; z-index: 130; width: 300px; background: #fff; border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); padding: 12px 14px; }
+// 添加表单浮窗：名称/大类/小类/备注纵向单列（大类小类各独占一行，选中后下拉选项全文换行显示）
+.rm-form { position: absolute; z-index: 130; width: 360px; background: #fff; border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); padding: 12px 14px; }
 .rm-form-title { font-size: 14px; font-weight: 600; color: rgba(0, 0, 0, 0.85); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0;
   .close { float: right; cursor: pointer; color: rgba(0, 0, 0, 0.45); font-size: 16px; line-height: 1; } }
-.rm-form-row { display: flex; gap: 8px; .rm-form-item.half { flex: 1; } }
 .rm-form-item { margin-bottom: 10px; label { display: block; margin-bottom: 4px; color: rgba(0, 0, 0, 0.85); font-size: 13px; } }
+// 选中项长文本换行（附录B小类条目很长，选中后不能截断）
+.rm-form :deep(.ant-select-single .ant-select-selector) { height: auto; min-height: 32px; padding-top: 3px; padding-bottom: 3px; }
+.rm-form :deep(.ant-select-selection-item) { white-space: normal !important; word-break: break-all; line-height: 20px; padding-right: 20px; }
+.rm-form :deep(.ant-select-single .ant-select-selection-search) { display: none; }
+.rm-form-item :deep(.ant-select-single .ant-select-selector .ant-select-selection-placeholder) { line-height: 26px; }
 .req { color: #f5222d; margin-right: 2px; }
 .rm-form-footer { display: flex; justify-content: center; padding-top: 2px; }
 .rm-map-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(0, 0, 0, 0.45); background: #fafafa; }
@@ -219,4 +221,12 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
   i { width: 14px; height: 14px; border-radius: 50%; background: #f5222d; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); flex-shrink: 0; }
   span { font-size: 12px; color: #fff; background: rgba(245, 34, 45, 0.88); border-radius: 3px; padding: 1px 6px; } }
 .sa-hint-toast :global(.ant-message-notice-content) { background: #fffbe6 !important; }
+</style>
+
+<style lang="scss">
+/* 风险源表单下拉：选项全文换行显示（附录B条目长，禁止单行省略）；渲染在 body 层需全局样式 */
+.risk-opt-dropdown .ant-select-item { padding-block: 5px; }
+.risk-opt-dropdown .ant-select-item-option-content { white-space: normal !important; word-break: break-all; line-height: 20px; overflow: visible; text-overflow: unset; }
+/* 选中高亮行内完整文本不裁切，下拉限高可滚 */
+.risk-opt-dropdown { max-height: 340px; }
 </style>

@@ -1685,11 +1685,11 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .hd-footer { display: flex; justify-content: center; margin-top: 16px; }
 // 查看模式「检查表」蓝色可点（无下划线，对齐污水）
 .content-link { color: #1677ff; font-weight: 500; cursor: pointer; }
-// 编制内容列：两行等分撑满单元格高度，行内容与横线整体上下居中（避免行被 td 上下拉伸顶边）
-.content-cell { display: flex; flex-direction: column; justify-content: center; font-size: 13px;
-  // 行与横线等分单元格：内容靠中、间距弹性均摊（上下居中 + 行间呼吸感）
-  .cc-row { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .cc-divider { height: 1px; background: #f0f0f0; flex-shrink: 0; margin: 2px 0; }
+// 编制内容列：content-cell 填满单元格高度（height:100%），两行文字紧凑成组、整组垂直居中
+// —— 高度由评估主体列决定时（长名/多行主体），两行始终以组的形式居中，不依赖 td 默认对齐
+.content-cell { display: flex; flex-direction: column; justify-content: center; height: 100%; font-size: 13px;
+  .cc-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .cc-divider { height: 1px; background: #f0f0f0; flex-shrink: 0; margin: 5px 0; }
   .cc-risk-text { color: rgba(0, 0, 0, 0.85); }
   .not-compiled-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #fff1f0; border: 1px solid #ffccc7; color: #f5222d; font-size: 12px; line-height: 1.6; }
   .content-text { color: rgba(0, 0, 0, 0.65); }
