@@ -27,20 +27,19 @@
         <div v-if="ctxBtn.show" class="rm-ctx-btn" :style="{ left: ctxBtn.x + 'px', top: ctxBtn.y + 'px' }">
           <button @click="openForm"><PlusOutlined /> 添加重要风险源</button>
         </div>
-        <!-- 添加/编辑表单浮窗（标题栏按住可拖动） -->
+        <!-- 添加/编辑表单浮窗（标题栏按住可拖动）：大类/小类多选，无名称字段（标签显示大类） -->
         <div v-if="formVisible" class="rm-form" :style="{ left: formPos.x + 'px', top: formPos.y + 'px' }">
           <div class="rm-form-title drag-title" title="按住标题栏可拖动" @mousedown="onFormDragStart">
             {{ formMode === 'add' ? '添加重要风险源' : '编辑风险源' }}
             <span class="close" @click="closeForm">×</span>
           </div>
-          <div class="rm-form-item"><label><span class="req">*</span>风险源名称：</label><a-input v-model:value="form.name" placeholder="请输入风险源名称" :maxlength="50" /></div>
           <div class="rm-form-item"><label><span class="req">*</span>风险源大类：</label>
-            <a-select v-model:value="form.big" placeholder="请选择" style="width: 100%" popup-class-name="risk-opt-dropdown" :virtual="false" @change="onBigChange">
+            <a-select v-model:value="form.bigs" mode="multiple" placeholder="请选择（可多选）" style="width: 100%" popup-class-name="risk-opt-dropdown" :virtual="false" @change="onBigChange">
               <a-select-option v-for="c in categories" :key="c.big" :value="c.big" :title="c.big">{{ c.big }}</a-select-option>
             </a-select>
           </div>
           <div class="rm-form-item"><label><span class="req">*</span>风险源小类：</label>
-            <a-select v-if="formMode === 'add' || form.big" v-model:value="form.small" placeholder="请选择" style="width: 100%" popup-class-name="risk-opt-dropdown" :virtual="false">
+            <a-select v-if="form.bigs.length" v-model:value="form.smalls" mode="multiple" placeholder="请选择（可多选）" style="width: 100%" popup-class-name="risk-opt-dropdown" :virtual="false">
               <a-select-option v-for="s in smallOptions" :key="s" :value="s" :title="s">{{ s }}</a-select-option>
             </a-select>
             <div v-else class="rm-small-tip">请先选择风险源大类</div>
@@ -52,16 +51,15 @@
             <a-button size="small" type="primary" style="margin-left: 10px" @click="submitAdd">确 定</a-button>
           </div>
         </div>
-        <!-- 风险源信息查看浮窗（单击图标打开；字段与编辑表单同款置灰展示，编辑按钮在标题栏右侧） -->
+        <!-- 风险源信息查看浮窗（单击图标打开；字段与编辑表单同款置灰展示，编辑按钮在关闭×左侧） -->
         <div v-if="infoView.show && infoView.mark" class="rm-form rm-info" :style="{ left: infoView.x + 'px', top: infoView.y + 'px' }">
           <div class="rm-form-title">
             风险源信息
-            <a-button v-if="!readOnly" class="rm-info-edit-btn" size="small" type="primary" @click="startEdit(infoView.mark)">编 辑</a-button>
             <span class="close" @click="infoView.show = false">×</span>
+            <a-button v-if="!readOnly" class="rm-info-edit-btn" size="small" type="primary" @click="startEdit(infoView.mark)">编 辑</a-button>
           </div>
-          <div class="rm-form-item"><label><span class="req">*</span>风险源名称：</label><a-input :value="infoView.mark.name" disabled /></div>
-          <div class="rm-form-item"><label><span class="req">*</span>风险源大类：</label><a-input :value="infoView.mark.big" disabled /></div>
-          <div class="rm-form-item"><label><span class="req">*</span>风险源小类：</label><a-input :value="infoView.mark.small" disabled /></div>
+          <div class="rm-form-item"><label><span class="req">*</span>风险源大类：</label><a-input :value="infoView.mark.big.join('、')" disabled /></div>
+          <div class="rm-form-item"><label><span class="req">*</span>风险源小类：</label><a-textarea :value="infoView.mark.small.join('；')" disabled :rows="2" /></div>
           <div class="rm-form-item"><label>备注：</label><a-textarea :value="infoView.mark.note || ''" disabled :rows="2" /></div>
         </div>
         <div v-if="mapError" class="rm-map-error">地图加载失败，请检查网络后重试。</div>
@@ -71,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { message } from 'ant-design-vue'
 import { PlusOutlined, ExpandOutlined, ShrinkOutlined } from '@ant-design/icons-vue'
 import { riskCategoriesFor, facilityRouteOf, type LngLat, type RiskCategory, type RiskMark } from '@/utils/saRiskSourceData'
@@ -103,15 +101,20 @@ const formVisible = ref(false)
 const formMode = ref<'add' | 'edit'>('add')
 const formPos = ref({ x: 0, y: 0 })
 const ctxPoint = ref<LngLat | null>(null)   // 当前标注点（预览/编辑中图标的位置）
-const form = ref({ name: '', big: undefined as string | undefined, small: undefined as string | undefined, note: '' })
+const form = ref({ bigs: [] as string[], smalls: [] as string[], note: '' })
 const editingMark = ref<RiskMark | null>(null)  // 编辑中的已有风险源（含 id）
 // 信息查看浮窗
 const infoView = ref<{ show: boolean; x: number; y: number; mark: RiskMark | null }>({ show: false, x: 0, y: 0, mark: null })
 
-const smallOptions = ref<string[]>([])
+// 小类选项：已选各大类小类的并集（保持字典顺序）
+const smallOptions = computed(() => {
+  const set: string[] = []
+  categories.value.filter(c => form.value.bigs.includes(c.big)).forEach(c => c.small.forEach(s => { if (!set.includes(s)) set.push(s) }))
+  return set
+})
+// 大类变化：剔除不再可用的小类选择
 function onBigChange() {
-  form.value.small = undefined
-  smallOptions.value = categories.value.find(c => c.big === form.value.big)?.small || []
+  form.value.smalls = form.value.smalls.filter(s => smallOptions.value.includes(s))
 }
 
 // 点到折线最近点（图标拖动后吸附回线路）
@@ -205,10 +208,10 @@ function initMap() {
 function addMarker(m: RiskMark) {
   const AMap = (window as any).AMap
   if (!AMap || !map) return
-  // 水滴形风险源图标（内嵌警示叹号；尖端指向点位，anchor 底部对齐）
+  // 水滴形风险源图标（内嵌警示叹号；尖端指向点位，anchor 底部对齐；标签显示大类名称）
   const mk = new AMap.Marker({
     position: [m.lng, m.lat],
-    content: `<div class="rm-marker"><div class="rm-pin"><div class="rm-pin-icon">!</div></div><span>${m.name}</span></div>`,
+    content: `<div class="rm-marker"><div class="rm-pin"><div class="rm-pin-icon">!</div></div><span>${m.big.join('、')}</span></div>`,
     offset: new AMap.Pixel(0, 0),
     anchor: 'bottom-center',
   })
@@ -279,8 +282,7 @@ function openForm() {
   formPos.value = { x, y }
   formMode.value = 'add'
   editingMark.value = null
-  form.value = { name: '', big: undefined, small: undefined, note: '' }
-  smallOptions.value = []
+  form.value = { bigs: [], smalls: [], note: '' }
   formVisible.value = true
 }
 
@@ -290,8 +292,7 @@ function startEdit(m: RiskMark) {
   editingMark.value = { ...m }
   ctxPoint.value = [m.lng, m.lat]
   formMode.value = 'edit'
-  form.value = { name: m.name, big: m.big, small: m.small, note: m.note }
-  smallOptions.value = categories.value.find(c => c.big === m.big)?.small || []
+  form.value = { bigs: [...m.big], smalls: [...m.small], note: m.note }
   // 对应正式 marker 置为可拖动
   const idx = props.marks.findIndex(x => x.id === m.id)
   const mk = markers[idx]
@@ -330,11 +331,10 @@ function closeForm() {
 }
 
 function submitAdd() {
-  if (!form.value.name.trim()) { message.warning({ content: '请输入风险源名称！', class: 'sa-hint-toast' }); return }
-  if (!form.value.big) { message.warning({ content: '请选择风险源大类！', class: 'sa-hint-toast' }); return }
-  if (!form.value.small) { message.warning({ content: '请选择风险源小类！', class: 'sa-hint-toast' }); return }
+  if (!form.value.bigs.length) { message.warning({ content: '请选择风险源大类！', class: 'sa-hint-toast' }); return }
+  if (!form.value.smalls.length) { message.warning({ content: '请选择风险源小类！', class: 'sa-hint-toast' }); return }
   if (!ctxPoint.value) return
-  const base = { name: form.value.name.trim(), big: form.value.big, small: form.value.small, note: form.value.note.trim(), lng: ctxPoint.value[0], lat: ctxPoint.value[1] }
+  const base = { big: [...form.value.bigs], small: [...form.value.smalls], note: form.value.note.trim(), lng: ctxPoint.value[0], lat: ctxPoint.value[1] }
   if (formMode.value === 'add') {
     emit('add', base)
     removeTmpMarker()
@@ -420,9 +420,10 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
 .rm-form :deep(.ant-select-single .ant-select-selection-search) { display: none; }
 .rm-form-item :deep(.ant-select-single .ant-select-selector .ant-select-selection-placeholder) { line-height: 26px; }
 .rm-form-dragtip { margin: -2px 0 8px; font-size: 12px; color: rgba(0, 0, 0, 0.45); }
-// 信息查看浮窗：字段与编辑表单同款（置灰禁用态）；编辑按钮在标题栏右侧
-.rm-info .rm-form-title { position: relative; padding-right: 88px; }
-.rm-info-edit-btn { position: absolute; right: 26px; top: -4px; }
+// 信息查看浮窗：字段与编辑表单同款（置灰禁用态）；编辑按钮浮动在关闭×左侧（标题栏）
+.rm-info .rm-form-title { padding-right: 0; }
+.rm-info .rm-form-title .close { margin-top: 0; }
+.rm-info-edit-btn { float: right; margin-right: 8px; margin-top: -3px; }
 .rm-info :deep(.ant-input[disabled]), .rm-info :deep(textarea.ant-input[disabled]) { color: rgba(0, 0, 0, 0.65); background: #f5f5f5; white-space: pre-wrap; word-break: break-all; }
 .rm-info :deep(textarea.ant-input[disabled]) { height: auto !important; min-height: 54px; }
 .req { color: #f5222d; margin-right: 2px; }

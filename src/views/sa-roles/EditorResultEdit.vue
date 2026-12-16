@@ -707,6 +707,14 @@ function loadCompile(): CompileState {
       if (!o.sheetOff || typeof o.sheetOff !== 'object') o.sheetOff = {}
       if (!o.hazards || typeof o.hazards !== 'object') o.hazards = {}
       if (!o.risks || typeof o.risks !== 'object') o.risks = {}
+      // 旧版风险源（big/small 单值含 name 字段）归一化为多选数组口径
+      Object.values(o.risks).forEach((list: unknown) => {
+        if (!Array.isArray(list)) return
+        list.forEach((m: any) => {
+          if (!Array.isArray(m.big)) m.big = m.big ? [m.big] : []
+          if (!Array.isArray(m.small)) m.small = m.small ? [m.small] : []
+        })
+      })
       if (!Array.isArray(o.figures) || o.figures.length !== 4) o.figures = [[], [], [], []]
       if (!o.images || typeof o.images !== 'object') o.images = {}
       Object.values(o.sheets || {}).forEach(arr => (arr as SheetAnswer[]).forEach(a => { if (!a.advice) a.advice = ''; if (!a.photo) a.photo = '' }))
@@ -899,7 +907,7 @@ function openRiskTotalDetail() {
   if (!riskTotal.value) return
   const lines = state.value.subjects
     .filter(s => (state.value.risks[s.uid] || []).length)
-    .map(s => `${s.subject}（${s.sheetKey}）：${(state.value.risks[s.uid] || []).map(m => m.name).join('、')}`)
+    .map(s => `${s.subject}（${s.sheetKey}）：${(state.value.risks[s.uid] || []).map(m => m.big.join('、')).join('；')}`)
   Modal.info({
     title: '重要风险源汇总',
     width: 620,
@@ -952,16 +960,17 @@ function removeRiskMarkFromList(id: number) {
   const m = list.find(x => x.id === id)
   Modal.confirm({
     title: '删除确认',
-    content: `确定删除风险源「${m?.name || ''}」吗？`,
+    content: `确定删除该风险源（大类：${m?.big.join('、') || ''}）吗？`,
     okText: '删 除', okType: 'danger', cancelText: '取 消',
     onOk() { state.value.risks[row.uid] = list.filter(x => x.id !== id); persistCompile() },
   })
 }
 const riskListCols = [
   { title: '序号', key: 'index', width: 62, align: 'center' as const },
-  { title: '风险源名称', dataIndex: 'name', key: 'name', width: 190, ellipsis: true },
-  { title: '风险源大类', dataIndex: 'big', key: 'big', width: 120 },
-  { title: '风险源小类', dataIndex: 'small', key: 'small', ellipsis: true },
+  { title: '风险源大类', dataIndex: 'big', key: 'big', width: 170, ellipsis: true,
+    customRender: ({ text }: { text: string[] }) => (text || []).join('、') },
+  { title: '风险源小类', dataIndex: 'small', key: 'small', ellipsis: true,
+    customRender: ({ text }: { text: string[] }) => (text || []).join('；') },
   { title: '备注', dataIndex: 'note', key: 'note', width: 210, ellipsis: true },
   { title: '操作', key: 'op', width: 150, align: 'center' as const },
 ]

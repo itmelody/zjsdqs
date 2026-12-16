@@ -402,6 +402,14 @@ export function loadCompileOf(task: SaTaskRow): CompileState | null {
       if (o && Array.isArray(o.subjects)) {
         if (!o.hazards || typeof o.hazards !== 'object') o.hazards = {}
         if (!o.risks || typeof o.risks !== 'object') o.risks = {}
+        // 旧版风险源（big/small 单值含 name 字段）归一化为多选数组口径
+        Object.values(o.risks).forEach((list: unknown) => {
+          if (!Array.isArray(list)) return
+          list.forEach((m: any) => {
+            if (!Array.isArray(m.big)) m.big = m.big ? [m.big] : []
+            if (!Array.isArray(m.small)) m.small = m.small ? [m.small] : []
+          })
+        })
         if (!o.images || typeof o.images !== 'object') o.images = {}
         return o as CompileState
       }
