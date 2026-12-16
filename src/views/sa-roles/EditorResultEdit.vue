@@ -169,16 +169,25 @@
               </template>
               <template v-else-if="column.key === 'content'">
                 <div class="content-cell">
-                  <span v-if="!state.sheetEdited[record.uid]" class="not-compiled-tag">未编制</span>
-                  <!-- 查看模式：无编辑按钮，「检查表」「重要风险源识别」蓝色可点（风险源仅设施主体）；编制模式：「检查表」图标入口 + 「重要风险源识别」直接进地图标注 -->
-                  <template v-if="readOnly">
-                    <span class="content-link" @click="openSheet(record)">检查表</span>
-                    <span v-if="isFacilityRow(record as SubjectRow)" class="content-link" @click="openRiskMap(record as SubjectRow)">重要风险源识别</span>
-                  </template>
-                  <template v-else>
-                    <span class="content-text">检查表</span>
-                    <EditOutlined class="op-icon edit" @click="openSheet(record)" />
-                    <span v-if="isFacilityRow(record as SubjectRow)" class="content-link" @click="openRiskMap(record as SubjectRow)">重要风险源识别</span>
+                  <div class="cc-row">
+                    <span v-if="!state.sheetEdited[record.uid]" class="not-compiled-tag">未编制</span>
+                    <!-- 查看模式「检查表」蓝色可点；编制模式灰字+铅笔编辑图标 -->
+                    <span v-if="readOnly" class="content-link" @click="openSheet(record)">检查表</span>
+                    <template v-else>
+                      <span class="content-text">检查表</span>
+                      <EditOutlined class="op-icon edit" @click="openSheet(record)" />
+                    </template>
+                  </div>
+                  <!-- 重要风险源识别：第二行，与检查表横线间隔；编制模式文字黑色不可点+蓝色编辑按钮进地图，只读端蓝字可点查看 -->
+                  <template v-if="isFacilityRow(record as SubjectRow)">
+                    <div class="cc-divider"></div>
+                    <div class="cc-row">
+                      <span v-if="readOnly" class="content-link" @click="openRiskMap(record as SubjectRow)">重要风险源识别</span>
+                      <template v-else>
+                        <span class="cc-risk-text">重要风险源识别</span>
+                        <EditOutlined class="op-icon edit" @click="openRiskMap(record as SubjectRow)" />
+                      </template>
+                    </div>
                   </template>
                 </div>
               </template>
@@ -1657,8 +1666,11 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .hd-footer { display: flex; justify-content: center; margin-top: 16px; }
 // 查看模式「检查表」蓝色可点（无下划线，对齐污水）
 .content-link { color: #1677ff; font-weight: 500; cursor: pointer; }
-// 编制内容列（污水同款）：未编制标签 + 检查表 + 铅笔编辑图标，整体居中
-.content-cell { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px;
+// 编制内容列（污水同款）：未编制标签 + 检查表 + 铅笔编辑图标；重要风险源识别为第二行（横线间隔，文字黑色不可点+蓝色编辑按钮）
+.content-cell { display: flex; flex-direction: column; justify-content: center; gap: 6px; font-size: 13px;
+  .cc-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .cc-divider { height: 1px; background: #f0f0f0; }
+  .cc-risk-text { color: rgba(0, 0, 0, 0.85); }
   .not-compiled-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #fff1f0; border: 1px solid #ffccc7; color: #f5222d; font-size: 12px; line-height: 1.6; }
   .content-text { color: rgba(0, 0, 0, 0.65); }
   .op-icon { cursor: pointer; font-size: 13px; color: #1677ff; } }
