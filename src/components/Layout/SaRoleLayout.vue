@@ -122,7 +122,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
     ],
     siderMenus: [
       {
-        key: 'sa-result-group', label: '安全评估',
+        key: 'sa-result-group', label: '安全评估管理',
         children: [
           { key: 'editor-result', label: '安全评估管理', path: '/sa-editor/result' },
           { key: 'editor-hazards', label: '安全评估隐患管理', path: '/sa-editor/hazards' },
@@ -141,7 +141,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
     ],
     siderMenus: [
       {
-        key: 'sa-result-group', label: '安全评估',
+        key: 'sa-result-group', label: '安全评估管理',
         children: [
           { key: 'checker-result', label: '安全评估管理', path: '/sa-checker/result' },
           { key: 'checker-hazards', label: '安全评估隐患管理', path: '/sa-checker/hazards' },
@@ -160,7 +160,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
     ],
     siderMenus: [
       {
-        key: 'sa-result-group', label: '安全评估',
+        key: 'sa-result-group', label: '安全评估管理',
         children: [
           { key: 'auditor-result', label: '安全评估管理', path: '/sa-auditor/result' },
           { key: 'auditor-hazards', label: '安全评估隐患管理', path: '/sa-auditor/hazards' },
@@ -178,7 +178,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
     ],
     siderMenus: [
       {
-        key: 'sa-result-group', label: '安全评估',
+        key: 'sa-result-group', label: '安全评估结果管理',
         children: [
           { key: 'maintainer-result', label: '安全评估管理', path: '/sa-maintainer/result' },
           { key: 'maintainer-hazards', label: '安全评估隐患管理', path: '/sa-maintainer/hazards' },
