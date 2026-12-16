@@ -285,15 +285,18 @@ function saveForm() {
 }
 
 function goBack() {
-  // 返回保持当前角色端与详情原始模式（校对模式 check 进来返回仍是 check；编制人走 result/edit，避免身份漂移到编制人端；from=gov 政府端链路：回政府端查看的 view 详情页并保留 from 标记）
+  // 政府端记录详情链路（/sa-record-survey）：返回政府端详情页，保持政府端上下文
+  if (route.path === '/sa-record-survey') {
+    const backMode = (route.query.back as string) || (readOnly ? 'view' : 'edit')
+    router.push(`/sa-record-detail?id=${taskId}&mode=${backMode}`)
+    return
+  }
+  // 返回保持当前角色端与详情原始模式（校对模式 check 进来返回仍是 check；编制人走 result/edit，避免身份漂移到编制人端）
   const role = route.meta.saRole
   const root = role === 'checker' ? '/sa-checker' : role === 'auditor' ? '/sa-auditor' : role === 'maintainer' ? '/sa-maintainer' : '/sa-editor'
-  const isGov = route.query.from === 'gov'
-  // 政府端经 editor 组进入 survey（role=editor）：回 view 详情页保持查看语义，其余编辑态编辑人走 result/edit
-  const detailPath = isGov || role !== 'editor' ? 'result/view' : 'result/edit'
+  const detailPath = role === 'editor' ? 'result/edit' : 'result/view'
   const backMode = (route.query.back as string) || (readOnly ? 'view' : 'edit')
-  const govQ = isGov ? '&from=gov' : ''
-  router.push(`${root}/${detailPath}?id=${taskId}&mode=${backMode}${govQ}`)
+  router.push(`${root}/${detailPath}?id=${taskId}&mode=${backMode}`)
 }
 </script>
 

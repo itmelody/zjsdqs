@@ -410,6 +410,20 @@ const routes = [
         component: () => import('@/views/sa/SaRecordManagePage.vue'),
         meta: { title: '安全评估记录管理' },
       },
+      // 政府端记录详情：复用编制详情页 view 模式，但挂在政府端布局内（顶栏/侧边栏保持政府端身份，不漂移到编制人端）
+      {
+        path: 'sa-record-detail',
+        name: 'SaRecordDetail',
+        component: () => import('@/views/sa-roles/EditorResultEdit.vue'),
+        meta: { title: '安全评估记录详情' },
+      },
+      // 政府端评估对象基本情况表单（详情页内「查看」入口）
+      {
+        path: 'sa-record-survey',
+        name: 'SaRecordSurvey',
+        component: () => import('@/views/sa-roles/EditorSurveyForm.vue'),
+        meta: { title: '评估对象基本情况表单' },
+      },
       {
         path: 'sa-record-hazards',
         name: 'SaRecordHazards',

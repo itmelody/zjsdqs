@@ -4,7 +4,7 @@
     <div class="edit-head">
       <div class="head-left">
         <a-button @click="goBack"><ArrowLeftOutlined />返回</a-button>
-        <span class="edit-title">{{ readOnly ? '安全评估管理详情' : '安全评估管理（编制）' }}</span>
+        <span class="edit-title">{{ govRecordCtx ? '安全评估记录详情' : readOnly ? '安全评估管理详情' : '安全评估管理（编制）' }}</span>
       </div>
       <div v-if="!readOnly" class="head-actions">
         <!-- 演示专用一键填报/清除（勿开发为正式功能）：未完成时一键填满全部必填项；填报后常驻切换为清除，点击恢复未编制初始态 -->
@@ -548,13 +548,18 @@ const leaderOptions = staffOfRole(CURRENT_ORG, '项目负责人').filter(s => s.
 const checkerOptions = staffOfRole(CURRENT_ORG, '报告校核')
 
 // ===== 材料信息（参考污水系统：基本概况表单独立页 + 附图上传 + 附件管理） =====
-// 基本概况：统称链接（查看）/编制表单按钮（编制）→ 独立路由页（按当前角色端跳转避免身份漂移；back 记录详情原始模式，返回时恢复；from=gov 政府端链路透传）
+// 政府端记录详情上下文：路由挂在政府端组（/sa-record-detail）时，跳转/返回都在政府组内，不落到任何角色端
+const govRecordCtx = route.path === '/sa-record-detail'
+
+// 基本概况：统称链接（查看）/编制表单按钮（编制）→ 独立路由页（按当前角色端跳转避免身份漂移；back 记录详情原始模式，返回时恢复）
 function goSurvey(mode: 'view' | 'edit') {
+  if (govRecordCtx) {
+    router.push({ path: '/sa-record-survey', query: { id: String(taskId), mode, back: String(route.query.mode || 'edit') } })
+    return
+  }
   const saRole = route.meta.saRole as string
   const root = saRole === 'checker' ? '/sa-checker' : saRole === 'auditor' ? '/sa-auditor' : saRole === 'maintainer' ? '/sa-maintainer' : '/sa-editor'
-  const q: Record<string, string> = { id: String(taskId), mode, back: String(route.query.mode || 'edit') }
-  if (route.query.from === 'gov') q.from = 'gov'
-  router.push({ path: `${root}/result/survey`, query: q })
+  router.push({ path: `${root}/result/survey`, query: { id: String(taskId), mode, back: String(route.query.mode || 'edit') } })
 }
 // 附图/附件见编制状态段（figureItems 依赖 state.figures，定义于 persistCompile 之后）
 function previewFile(rec: { type: string }) {
@@ -1426,8 +1431,8 @@ function nowText(): string {
 }
 
 function goBack() {
-  // 政府端记录管理进入（from=gov）：返回回政府端列表，避免落到编制人端
-  if (route.query.from === 'gov') {
+  // 政府端记录详情：返回政府端记录管理列表
+  if (govRecordCtx) {
     router.push('/sa-record-manage')
     return
   }

@@ -99,9 +99,9 @@ const filteredData = computed(() => store.tasks.filter(t => {
   return true
 }))
 
-// 详情（编制详情页 view 模式复用；from=gov 标记政府端来源：详情/基本情况表单内的返回按钮跳回政府端记录管理，避免身份漂移到编制人端）
+// 详情（政府端自有路由：复用编制详情页 view 模式，但挂在政府端布局内，避免跳到编制人端造成身份漂移）
 function goDetail(t: SaTaskRow) {
-  router.push({ path: '/sa-editor/result/view', query: { id: String(t.id), mode: 'view', from: 'gov' } })
+  router.push({ path: '/sa-record-detail', query: { id: String(t.id), mode: 'view' } })
 }
 
 function viewReport(t: SaTaskRow) {
