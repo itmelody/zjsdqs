@@ -490,6 +490,12 @@ const routes = [
         meta: { title: '安全评估管理（编制）', saRole: 'editor', saSiderMenu: 'editor-result', saTopMenu: 'sa-result' },
       },
       {
+        path: 'result/view',
+        name: 'EditorResultView',
+        component: () => import('@/views/sa-roles/EditorResultEdit.vue'),
+        meta: { title: '安全评估管理详情', saRole: 'editor', saSiderMenu: 'editor-result', saTopMenu: 'sa-result' },
+      },
+      {
         path: 'result/survey',
         name: 'EditorSurveyForm',
         component: () => import('@/views/sa-roles/EditorSurveyForm.vue'),

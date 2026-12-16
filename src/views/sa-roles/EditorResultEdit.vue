@@ -548,11 +548,13 @@ const leaderOptions = staffOfRole(CURRENT_ORG, '项目负责人').filter(s => s.
 const checkerOptions = staffOfRole(CURRENT_ORG, '报告校核')
 
 // ===== 材料信息（参考污水系统：基本概况表单独立页 + 附图上传 + 附件管理） =====
-// 基本概况：统称链接（查看）/编制表单按钮（编制）→ 独立路由页（按当前角色端跳转避免身份漂移；back 记录详情原始模式，返回时恢复）
+// 基本概况：统称链接（查看）/编制表单按钮（编制）→ 独立路由页（按当前角色端跳转避免身份漂移；back 记录详情原始模式，返回时恢复；from=gov 政府端链路透传）
 function goSurvey(mode: 'view' | 'edit') {
   const saRole = route.meta.saRole as string
   const root = saRole === 'checker' ? '/sa-checker' : saRole === 'auditor' ? '/sa-auditor' : saRole === 'maintainer' ? '/sa-maintainer' : '/sa-editor'
-  router.push({ path: `${root}/result/survey`, query: { id: String(taskId), mode, back: String(route.query.mode || 'edit') } })
+  const q: Record<string, string> = { id: String(taskId), mode, back: String(route.query.mode || 'edit') }
+  if (route.query.from === 'gov') q.from = 'gov'
+  router.push({ path: `${root}/result/survey`, query: q })
 }
 // 附图/附件见编制状态段（figureItems 依赖 state.figures，定义于 persistCompile 之后）
 function previewFile(rec: { type: string }) {
@@ -1424,6 +1426,11 @@ function nowText(): string {
 }
 
 function goBack() {
+  // 政府端记录管理进入（from=gov）：返回回政府端列表，避免落到编制人端
+  if (route.query.from === 'gov') {
+    router.push('/sa-record-manage')
+    return
+  }
   const saRole = route.meta.saRole as string
   const root = saRole === 'checker' ? '/sa-checker' : saRole === 'auditor' ? '/sa-auditor' : saRole === 'maintainer' ? '/sa-maintainer' : '/sa-editor'
   const base = `${root}/result`

@@ -99,9 +99,9 @@ const filteredData = computed(() => store.tasks.filter(t => {
   return true
 }))
 
-// 详情（编制详情页 view 模式复用；政府端无 saRole → 编辑页内按编制人端路径回跳，仅只读查看）
+// 详情（编制详情页 view 模式复用；from=gov 标记政府端来源：详情/基本情况表单内的返回按钮跳回政府端记录管理，避免身份漂移到编制人端）
 function goDetail(t: SaTaskRow) {
-  router.push({ path: '/sa-editor/result/view', query: { id: String(t.id), mode: 'view' } })
+  router.push({ path: '/sa-editor/result/view', query: { id: String(t.id), mode: 'view', from: 'gov' } })
 }
 
 function viewReport(t: SaTaskRow) {
