@@ -48,6 +48,7 @@ interface StatRow {
   norm: number      // 一般隐患
   major: number     // 较大隐患
   severe: number    // 重大隐患
+  risk: number      // 重要风险源
   taskPublish: number // 发布安评任务总数
   taskDone: number    // 完成安评任务总数
   children?: StatRow[]
@@ -60,21 +61,21 @@ const YEAR_OPTIONS = [
 ]
 const year = ref(2026)
 
-// 2026 基准数据（参照系统年底统计真实值）：[发布委托单位, 完成委托单位, 发现隐患委托单位, 一般, 较大, 重大, 未整改, 任务发布, 任务完成]
-// 发现隐患总数 = 一般+较大+重大（派生，不独立给定，保证口径自洽）
-interface CityBase { name: string; areas: [string, number, number][]; base: [number, number, number, number, number, number, number, number, number] }
+// 2026 基准数据（参照系统年底统计真实值）：[发布委托单位, 完成委托单位, 发现隐患委托单位, 一般, 较大, 重大, 未整改, 任务发布, 任务完成, 重要风险源]
+// 发现隐患总数 = 一般+较大+重大（派生，不独立给定，保证口径自洽）；重要风险源按隐患总量约16%量级给定（对齐风险源≈评估对象15%口径）
+interface CityBase { name: string; areas: [string, number][]; base: [number, number, number, number, number, number, number, number, number, number] }
 const CITY_BASES: CityBase[] = [
-  { name: '杭州市', areas: [['余杭区', 45], ['西湖区', 30], ['萧山区', 25]], base: [17, 15, 15, 4, 86, 9, 19, 17, 15] },
-  { name: '宁波市', areas: [['鄞州区', 40], ['海曙区', 35], ['慈溪市', 25]], base: [29, 23, 26, 19, 117, 27, 103, 41, 31] },
-  { name: '温州市', areas: [['鹿城区', 40], ['瓯海区', 35], ['乐清市', 25]], base: [48, 16, 33, 21, 301, 92, 218, 54, 19] },
-  { name: '嘉兴市', areas: [['南湖区', 40], ['秀洲区', 30], ['海宁市', 30]], base: [13, 5, 11, 6, 60, 5, 14, 19, 8] },
-  { name: '湖州市', areas: [['吴兴区', 45], ['南浔区', 30], ['德清县', 25]], base: [11, 10, 11, 3, 119, 33, 93, 13, 12] },
-  { name: '绍兴市', areas: [['越城区', 40], ['柯桥区', 30], ['上虞区', 30]], base: [15, 2, 15, 8, 107, 46, 88, 24, 11] },
-  { name: '金华市', areas: [['义乌市', 35], ['婺城区', 35], ['金东区', 30]], base: [40, 30, 38, 28, 165, 43, 101, 60, 50] },
-  { name: '衢州市', areas: [['柯城区', 40], ['衢江区', 35], ['江山市', 25]], base: [7, 5, 6, 3, 33, 8, 20, 9, 7] },
-  { name: '舟山市', areas: [['定海区', 40], ['普陀区', 30], ['岱山县', 30]], base: [11, 8, 10, 7, 109, 19, 105, 18, 14] },
-  { name: '台州市', areas: [['椒江区', 40], ['黄岩区', 30], ['路桥区', 30]], base: [37, 13, 32, 10, 168, 20, 180, 64, 39] },
-  { name: '丽水市', areas: [['莲都区', 45], ['青田县', 30], ['缙云县', 25]], base: [15, 14, 14, 3, 54, 14, 37, 16, 15] },
+  { name: '杭州市', areas: [['余杭区', 45], ['西湖区', 30], ['萧山区', 25]], base: [17, 15, 15, 4, 86, 9, 19, 17, 15, 16] },
+  { name: '宁波市', areas: [['鄞州区', 40], ['海曙区', 35], ['慈溪市', 25]], base: [29, 23, 26, 19, 117, 27, 103, 41, 31, 24] },
+  { name: '温州市', areas: [['鹿城区', 40], ['瓯海区', 35], ['乐清市', 25]], base: [48, 16, 33, 21, 301, 92, 218, 54, 19, 65] },
+  { name: '嘉兴市', areas: [['南湖区', 40], ['秀洲区', 30], ['海宁市', 30]], base: [13, 5, 11, 6, 60, 5, 14, 19, 8, 12] },
+  { name: '湖州市', areas: [['吴兴区', 45], ['南浔区', 30], ['德清县', 25]], base: [11, 10, 11, 3, 119, 33, 93, 13, 12, 24] },
+  { name: '绍兴市', areas: [['越城区', 40], ['柯桥区', 30], ['上虞区', 30]], base: [15, 2, 15, 8, 107, 46, 88, 24, 11, 27] },
+  { name: '金华市', areas: [['义乌市', 35], ['婺城区', 35], ['金东区', 30]], base: [40, 30, 38, 28, 165, 43, 101, 60, 50, 39] },
+  { name: '衢州市', areas: [['柯城区', 40], ['衢江区', 35], ['江山市', 25]], base: [7, 5, 6, 3, 33, 8, 20, 9, 7, 7] },
+  { name: '舟山市', areas: [['定海区', 40], ['普陀区', 30], ['岱山县', 30]], base: [11, 8, 10, 7, 109, 19, 105, 18, 14, 21] },
+  { name: '台州市', areas: [['椒江区', 40], ['黄岩区', 30], ['路桥区', 30]], base: [37, 13, 32, 10, 168, 20, 180, 64, 39, 33] },
+  { name: '丽水市', areas: [['莲都区', 45], ['青田县', 30], ['缙云县', 25]], base: [15, 14, 14, 3, 54, 14, 37, 16, 15, 10] },
 ]
 const YEAR_FACTOR: Record<number, number> = { 2026: 1, 2025: 0.86, 2024: 0.68 }
 
@@ -118,7 +119,8 @@ function genCity(c: CityBase, factor: number): Omit<StatRow, 'key' | 'depth' | '
   const unFixed = Math.min(r(c.base[6]), total)
   const taskPublish = r(c.base[7])
   const taskDone = Math.min(r(c.base[8]), taskPublish)
-  return { name: c.name, publish, done, foundComp, total, unFixed, norm, major, severe, taskPublish, taskDone }
+  const risk = r(c.base[9])
+  return { name: c.name, publish, done, foundComp, total, unFixed, norm, major, severe, risk, taskPublish, taskDone }
 }
 
 // 区县行：按权重拆分各列 + 约束修复，等级三列之和=该区县总数（口径自洽）
@@ -133,6 +135,7 @@ function genAreas(c: CityBase, city: ReturnType<typeof genCity>): StatRow[] {
   const unFixed = split(city.unFixed, ws)
   const taskPublish = split(city.taskPublish, ws)
   const taskDone = split(city.taskDone, ws)
+  const risk = split(city.risk, ws)
   capTo(done, publish)
   capTo(foundComp, publish)
   capTo(unFixed, norm.map((v, i) => v + major[i] + severe[i]))
@@ -141,7 +144,7 @@ function genAreas(c: CityBase, city: ReturnType<typeof genCity>): StatRow[] {
     key: `${c.name}-${name}`, name, depth: 2,
     publish: publish[i], done: done[i], foundComp: foundComp[i],
     total: norm[i] + major[i] + severe[i], unFixed: Math.min(unFixed[i], norm[i] + major[i] + severe[i]),
-    norm: norm[i], major: major[i], severe: severe[i],
+    norm: norm[i], major: major[i], severe: severe[i], risk: risk[i],
     taskPublish: taskPublish[i], taskDone: taskDone[i],
   }))
 }
@@ -158,7 +161,7 @@ const dataSource = computed<StatRow[]>(() => {
     key: '浙江省', name: '浙江省', depth: 0,
     publish: sum(x => x.publish), done: sum(x => x.done), foundComp: sum(x => x.foundComp),
     total: sum(x => x.total), unFixed: sum(x => x.unFixed),
-    norm: sum(x => x.norm), major: sum(x => x.major), severe: sum(x => x.severe),
+    norm: sum(x => x.norm), major: sum(x => x.major), severe: sum(x => x.severe), risk: sum(x => x.risk),
     taskPublish: sum(x => x.taskPublish), taskDone: sum(x => x.taskDone),
     children: cities,
   }
@@ -175,6 +178,7 @@ const columns = [
   { title: '一般隐患', dataIndex: 'norm', key: 'norm', width: 100, align: 'center' as const },
   { title: '较大隐患', dataIndex: 'major', key: 'major', width: 100, align: 'center' as const },
   { title: '重大隐患', dataIndex: 'severe', key: 'severe', width: 100, align: 'center' as const },
+  { title: '重要风险源', dataIndex: 'risk', key: 'risk', width: 110, align: 'center' as const },
   { title: '发布安评任务总数', dataIndex: 'taskPublish', key: 'taskPublish', width: 140, align: 'center' as const },
   { title: '完成安评任务总数', dataIndex: 'taskDone', key: 'taskDone', width: 140, align: 'center' as const },
 ]
@@ -194,11 +198,11 @@ function flatten(rows: StatRow[], out: StatRow[] = []): StatRow[] {
 }
 function exportTable() {
   const all = flatten(dataSource.value)
-  const header = ['地市', '发布安评的委托单位数', '完成安评的委托单位数', '发现隐患的委托单位数', '发现隐患总数', '未整改隐患数', '一般隐患', '较大隐患', '重大隐患', '发布安评任务总数', '完成安评任务总数']
+  const header = ['地市', '发布安评的委托单位数', '完成安评的委托单位数', '发现隐患的委托单位数', '发现隐患总数', '未整改隐患数', '一般隐患', '较大隐患', '重大隐患', '重要风险源', '发布安评任务总数', '完成安评任务总数']
   const rows = all.map(r => [
     r.depth === 2 ? `  ${r.name}` : r.name,
     String(r.publish), String(r.done), String(r.foundComp), String(r.total), String(r.unFixed),
-    String(r.norm), String(r.major), String(r.severe), String(r.taskPublish), String(r.taskDone),
+    String(r.norm), String(r.major), String(r.severe), String(r.risk), String(r.taskPublish), String(r.taskDone),
   ])
   const csv = '\ufeff' + [header, ...rows].map(row => row.join(',')).join('\n')
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
