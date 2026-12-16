@@ -52,16 +52,17 @@
             <a-button size="small" type="primary" style="margin-left: 10px" @click="submitAdd">确 定</a-button>
           </div>
         </div>
-        <!-- 风险源信息查看浮窗（单击图标打开；编制模式含编辑按钮） -->
+        <!-- 风险源信息查看浮窗（单击图标打开；字段与编辑表单同款置灰展示，编辑按钮在标题栏右侧） -->
         <div v-if="infoView.show && infoView.mark" class="rm-form rm-info" :style="{ left: infoView.x + 'px', top: infoView.y + 'px' }">
-          <div class="rm-form-title">风险源信息<span class="close" @click="infoView.show = false">×</span></div>
-          <div class="rm-info-row"><label>风险源名称：</label><div>{{ infoView.mark.name }}</div></div>
-          <div class="rm-info-row"><label>风险源大类：</label><div>{{ infoView.mark.big }}</div></div>
-          <div class="rm-info-row"><label>风险源小类：</label><div>{{ infoView.mark.small }}</div></div>
-          <div class="rm-info-row"><label>备注：</label><div>{{ infoView.mark.note || '—' }}</div></div>
-          <div v-if="!readOnly" class="rm-form-footer">
-            <a-button size="small" type="primary" @click="startEdit(infoView.mark)">编 辑</a-button>
+          <div class="rm-form-title">
+            风险源信息
+            <a-button v-if="!readOnly" class="rm-info-edit-btn" size="small" type="primary" @click="startEdit(infoView.mark)">编 辑</a-button>
+            <span class="close" @click="infoView.show = false">×</span>
           </div>
+          <div class="rm-form-item"><label><span class="req">*</span>风险源名称：</label><a-input :value="infoView.mark.name" disabled /></div>
+          <div class="rm-form-item"><label><span class="req">*</span>风险源大类：</label><a-input :value="infoView.mark.big" disabled /></div>
+          <div class="rm-form-item"><label><span class="req">*</span>风险源小类：</label><a-input :value="infoView.mark.small" disabled /></div>
+          <div class="rm-form-item"><label>备注：</label><a-textarea :value="infoView.mark.note || ''" disabled :rows="2" /></div>
         </div>
         <div v-if="mapError" class="rm-map-error">地图加载失败，请检查网络后重试。</div>
       </div>
@@ -204,11 +205,12 @@ function initMap() {
 function addMarker(m: RiskMark) {
   const AMap = (window as any).AMap
   if (!AMap || !map) return
+  // 水滴形风险源图标（内嵌警示叹号；尖端指向点位，anchor 底部对齐）
   const mk = new AMap.Marker({
     position: [m.lng, m.lat],
-    content: `<div class="rm-marker"><i></i><span>${m.name}</span></div>`,
-    offset: new AMap.Pixel(-8, -8),
-    anchor: 'center',
+    content: `<div class="rm-marker"><div class="rm-pin"><div class="rm-pin-icon">!</div></div><span>${m.name}</span></div>`,
+    offset: new AMap.Pixel(0, 0),
+    anchor: 'bottom-center',
   })
   // 单击查看信息
   mk.on('click', () => openInfo(m))
@@ -231,10 +233,9 @@ function showTmpMarker(p: LngLat) {
   if (tmpMarker) { try { tmpMarker.setPosition(p as any) } catch { /* 忽略 */ } return }
   tmpMarker = new AMap.Marker({
     position: p,
-    content: '<div class="rm-marker preview"><i></i></div>',
+    content: '<div class="rm-marker preview"><div class="rm-pin"><div class="rm-pin-icon">!</div></div></div>',
     draggable: true,
-    offset: new AMap.Pixel(-8, -8),
-    anchor: 'center',
+    anchor: 'bottom-center',
     zIndex: 130,
   })
   map.add(tmpMarker)
@@ -251,7 +252,7 @@ function removeTmpMarker() {
   tmpMarker = null
 }
 
-// 单击图标 → 信息查看浮窗（定位在图标右侧，出界回摆）
+// 单击图标 → 信息查看浮窗（定位在图标右侧，出界回摆；按表单实际高度约束不出底）
 function openInfo(m: RiskMark) {
   const AMap = (window as any).AMap
   if (!map || !AMap) return
@@ -259,9 +260,9 @@ function openInfo(m: RiskMark) {
   const w = mapRef.value?.clientWidth || 800
   const h = mapRef.value?.clientHeight || 520
   let x = px.getX() + 14
-  let y = px.getY() - 16
-  if (x + 320 > w) x = Math.max(8, px.getX() - 334)
-  if (y + 260 > h) y = Math.max(8, y - 240)
+  let y = px.getY() - 60
+  if (x + 376 > w) x = Math.max(8, px.getX() - 390)
+  if (y + 350 > h) y = Math.max(8, h - 360)
   infoView.value = { show: true, x, y, mark: { ...m } }
 }
 
@@ -419,18 +420,14 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
 .rm-form :deep(.ant-select-single .ant-select-selection-search) { display: none; }
 .rm-form-item :deep(.ant-select-single .ant-select-selector .ant-select-selection-placeholder) { line-height: 26px; }
 .rm-form-dragtip { margin: -2px 0 8px; font-size: 12px; color: rgba(0, 0, 0, 0.45); }
-// 信息查看浮窗行
-.rm-info-row { display: flex; align-items: flex-start; margin-bottom: 8px; font-size: 13px; line-height: 20px;
-  label { flex: 0 0 78px; color: rgba(0, 0, 0, 0.45); }
-  div { flex: 1; color: rgba(0, 0, 0, 0.85); word-break: break-all; } }
+// 信息查看浮窗：字段与编辑表单同款（置灰禁用态）；编辑按钮在标题栏右侧
+.rm-info .rm-form-title { position: relative; padding-right: 88px; }
+.rm-info-edit-btn { position: absolute; right: 26px; top: -4px; }
+.rm-info :deep(.ant-input[disabled]), .rm-info :deep(textarea.ant-input[disabled]) { color: rgba(0, 0, 0, 0.65); background: #f5f5f5; white-space: pre-wrap; word-break: break-all; }
+.rm-info :deep(textarea.ant-input[disabled]) { height: auto !important; min-height: 54px; }
 .req { color: #f5222d; margin-right: 2px; }
 .rm-form-footer { display: flex; justify-content: center; padding-top: 2px; }
 .rm-map-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(0, 0, 0, 0.45); background: #fafafa; }
-// 地图 marker 样式（content 注入，作用在地图 DOM 上）；preview 为待添加态（虚线描边红点）
-:global(.rm-marker) { display: flex; align-items: center; gap: 4px; white-space: nowrap; transform: translate(8px, -50%);
-  i { width: 14px; height: 14px; border-radius: 50%; background: #f5222d; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); flex-shrink: 0; }
-  span { font-size: 12px; color: #fff; background: rgba(245, 34, 45, 0.88); border-radius: 3px; padding: 1px 6px; } }
-:global(.rm-marker.preview) { i { border-style: dashed; } }
 .sa-hint-toast :global(.ant-message-notice-content) { background: #fffbe6 !important; }
 </style>
 
@@ -445,4 +442,14 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
 .risk-map-wrapper.fs .ant-modal-body { flex: 1; min-height: 0; overflow: hidden; display: flex; }
 .risk-map-wrapper.fs .risk-map-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .risk-map-wrapper.fs .rm-map-wrap { flex: 1; height: auto !important; }
+
+/* 地图 marker 样式（content 注入地图 DOM，无法走 scoped，须全局）：水滴形图钉
+   红色水滴 + 白色警示叹号，左下尖端指向点位（anchor bottom-center）+ 旁侧名称标签 */
+.rm-marker { position: relative; display: inline-flex; align-items: flex-start; white-space: nowrap; }
+.rm-marker .rm-pin { width: 26px; height: 26px; transform: rotate(-45deg); border-radius: 50% 50% 50% 0; background: #f5222d; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; margin-top: -13px; }
+.rm-marker .rm-pin-icon { transform: rotate(45deg); color: #fff; font-size: 15px; font-weight: 700; line-height: 1; }
+.rm-marker > span { font-size: 12px; color: #fff; background: rgba(245, 34, 45, 0.88); border-radius: 3px; padding: 2px 6px; margin-left: 2px; }
+/* 预览待添加态：白底红虚线水滴 + 红色叹号 */
+.rm-marker.preview .rm-pin { background: #fff; border: 2px dashed #f5222d; }
+.rm-marker.preview .rm-pin-icon { color: #f5222d; }
 </style>
