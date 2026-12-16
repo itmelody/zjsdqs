@@ -178,11 +178,11 @@
                       <EditOutlined class="op-icon edit" @click="openSheet(record)" />
                     </template>
                   </div>
-                  <!-- 重要风险源识别：第二行，与检查表横线间隔；编制模式文字黑色不可点+蓝色编辑按钮进地图，只读端蓝字可点查看 -->
+                  <!-- 重要风险源识别：第二行，与检查表横线间隔；编制模式文字黑色+蓝色编辑按钮进地图；只读端按数量区分：≥1红色可点查看地图，=0黑色不可点 -->
                   <template v-if="isFacilityRow(record as SubjectRow)">
                     <div class="cc-divider"></div>
                     <div class="cc-row">
-                      <span v-if="readOnly" class="content-link" @click="openRiskMap(record as SubjectRow)">重要风险源识别</span>
+                      <span v-if="readOnly" class="risk-view" :class="{ active: riskCount(record as SubjectRow) > 0 }" @click="riskCount(record as SubjectRow) > 0 && openRiskMap(record as SubjectRow)">重要风险源识别</span>
                       <template v-else>
                         <span class="cc-risk-text">重要风险源识别</span>
                         <EditOutlined class="op-icon edit" @click="openRiskMap(record as SubjectRow)" />
@@ -1724,6 +1724,9 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .hd-footer { display: flex; justify-content: center; margin-top: 16px; }
 // 查看模式「检查表」蓝色可点（无下划线，对齐污水）
 .content-link { color: #1677ff; font-weight: 500; cursor: pointer; }
+// 只读端「重要风险源识别」：有标注（≥1）红色可点进地图，无标注（0）黑色不可点
+.risk-view { color: rgba(0, 0, 0, 0.85); cursor: default; }
+.risk-view.active { color: #f5222d; font-weight: 500; cursor: pointer; &:hover { color: #ff7875; } }
 // 编制内容列：绝对定位填满单元格（td 百分比高度不生效，用锚点定位绕开），按横线上下等分两半
 // —— 「检查表」在上半区垂直居中，「重要风险源识别」在下半区垂直居中（高行不留大片空白、互不挤靠）
 .content-cell { position: absolute; top: 0; bottom: 0; left: 8px; right: 8px; display: flex; flex-direction: column; font-size: 13px;
