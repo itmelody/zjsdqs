@@ -230,9 +230,10 @@ function addMarker(m: RiskMark) {
   const AMap = (window as any).AMap
   if (!AMap || !map) return
   // 水滴形风险源图标：内容盒仅水滴本身（标签绝对定位脱离流），anchor 技巧不受标签宽度影响，尖端即坐标点
+  // data-rm-id：编辑高亮按标记反查 DOM（编辑中的图标加金色脉冲光环突出）
   const mk = new AMap.Marker({
     position: [m.lng, m.lat],
-    content: `<div class="rm-marker"><div class="rm-pin"><div class="rm-pin-icon">!</div></div><span>${m.big.join('、')}</span></div>`,
+    content: `<div class="rm-marker" data-rm-id="${m.id}"><div class="rm-pin"><div class="rm-pin-icon">!</div></div><span>${m.big.join('、')}</span></div>`,
     offset: new AMap.Pixel(0, 8),
     anchor: 'bottom-center',
   })
@@ -248,6 +249,19 @@ function addMarker(m: RiskMark) {
   })
   map.add(mk)
   markers.push(mk)
+  // 重画时保持正在编辑的图标高亮可拖动（marks 更新触发全量重画的边缘场景）
+  if (editingMark.value?.id === m.id && formMode.value === 'edit') {
+    try { mk.setDraggable(true); mk.setzIndex(150) } catch { /* 忽略 */ }
+    setEditHighlight(m.id, true)
+  }
+}
+
+// 编辑高亮：给对应 marker 的 DOM 加/去 .editing 类（金色描边+放大+脉冲光环，普通红色水滴明显区分）
+function setEditHighlight(id: number | undefined, on: boolean) {
+  if (!id) return
+  document.querySelectorAll(`.rm-marker[data-rm-id="${id}"]`).forEach(el => {
+    el.classList.toggle('editing', on)
+  })
 }
 
 // 待添加的预览图标（红点虚线样式，可拖动；坐标与表单联动）
@@ -315,11 +329,12 @@ function startEdit(m: RiskMark) {
   ctxPoint.value = [m.lng, m.lat]
   formMode.value = 'edit'
   form.value = { bigs: [...m.big], smalls: [...m.small], note: m.note }
-  // 对应正式 marker 置为可拖动
+  // 对应正式 marker 置为可拖动并高亮（金色脉冲光环，编辑中一眼可辨）
   const idx = props.marks.findIndex(x => x.id === m.id)
   const mk = markers[idx]
   if (mk) {
     try { mk.setDraggable(true); mk.setzIndex(150) } catch { /* 忽略 */ }
+    setEditHighlight(m.id, true)
   }
   // 表单浮窗定位在图标右侧（出界回摆）
   const AMap = (window as any).AMap
@@ -342,9 +357,10 @@ function closeForm() {
   if (formMode.value === 'add') {
     removeTmpMarker()
   } else if (editingMark.value) {
-    // 编辑取消：对应 marker 恢复不可拖动
+    // 编辑取消：对应 marker 恢复不可拖动并取消高亮
     const idx = props.marks.findIndex(x => x.id === editingMark.value.id)
     if (markers[idx]) { try { markers[idx].setDraggable(false); markers[idx].setzIndex(10) } catch { /* 忽略 */ } }
+    setEditHighlight(editingMark.value.id, false)
     editingMark.value = null
   }
   formVisible.value = false
@@ -361,6 +377,7 @@ function submitAdd() {
     emit('add', base)
     removeTmpMarker()
   } else if (editingMark.value) {
+    setEditHighlight(editingMark.value.id, false)
     emit('update', { id: editingMark.value.id, ...base })
   }
   formVisible.value = false
@@ -479,4 +496,12 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
 /* 预览待添加态：白底红虚线水滴 + 红色叹号 */
 .rm-marker.preview .rm-pin { background: #fff; border: 2px dashed #f5222d; }
 .rm-marker.preview .rm-pin-icon { color: #f5222d; }
+/* 编辑中的风险源图标：金色描边 + 放大 1.25 + 金色脉冲光环（正在编辑的点位一眼可辨） */
+@keyframes rmEditPulse {
+  0% { box-shadow: 0 0 0 0 rgba(250, 200, 20, 0.65), 0 2px 6px rgba(0, 0, 0, 0.35); }
+  70% { box-shadow: 0 0 0 14px rgba(250, 200, 20, 0), 0 2px 6px rgba(0, 0, 0, 0.35); }
+  100% { box-shadow: 0 0 0 0 rgba(250, 200, 20, 0), 0 2px 6px rgba(0, 0, 0, 0.35); }
+}
+.rm-marker.editing .rm-pin { transform: rotate(-45deg) scale(1.25); border-color: #ffc53d; box-shadow: 0 0 0 0 rgba(250, 200, 20, 0.65), 0 2px 6px rgba(0, 0, 0, 0.35); animation: rmEditPulse 1.5s ease-out infinite; z-index: 5; position: relative; }
+.rm-marker.editing > span { background: #d48806; border: 1px solid #ffc53d; font-weight: 600; }
 </style>
