@@ -5,6 +5,7 @@
       <a-tabs v-model:activeKey="activeTab">
         <a-tab-pane key="check" tab="检查内容配置" />
         <a-tab-pane key="material" tab="材料内容配置" />
+        <a-tab-pane key="risk" tab="重要风险源配置" />
       </a-tabs>
 
       <!-- 检查内容配置 -->
@@ -20,6 +21,30 @@
               <a style="margin-right: 8px" :style="index === 0 || checkList[index - 1].evalType !== (record as CheckRow).evalType ? { color: '#bbb', pointerEvents: 'none' } : {}" @click="moveRow('check', index, -1)">上移</a>
               <a style="margin-right: 8px" :style="index === checkList.length - 1 || checkList[index + 1].evalType !== (record as CheckRow).evalType ? { color: '#bbb', pointerEvents: 'none' } : {}" @click="moveRow('check', index, 1)">下移</a>
               <a style="color: #ff4d4f" @click="removeRow('check', record as CheckRow)">删除</a>
+            </template>
+          </template>
+        </a-table>
+      </template>
+
+      <!-- 重要风险源配置（编制端地图标注表单的大类/小类字典） -->
+      <template v-else-if="activeTab === 'risk'">
+        <div class="action-bar"><a-button type="primary" @click="openRiskModal('add')"><PlusOutlined />新增风险源大类</a-button></div>
+        <a-table :data-source="riskList" :columns="riskColumns" :pagination="false" size="middle" bordered :row-key="(_: RiskCategory, i: number) => i">
+          <template #bodyCell="{ column, record, index }">
+            <template v-if="column.key === 'riskTypes'">
+              <a-tag v-for="t in (record as RiskCategory).types" :key="t" color="blue">{{ t }}<template v-if="t === '城市桥梁'">（含人行天桥）</template><template v-else-if="t === '城市隧道'">（含人行地道）</template></a-tag>
+            </template>
+            <template v-else-if="column.key === 'smallCount'">
+              <a @click="openRiskModal('edit', record as RiskCategory)">{{ (record as RiskCategory).small.length }}</a>
+            </template>
+            <template v-else-if="column.key === 'smallPreview'">
+              <span class="risk-small-preview">{{ (record as RiskCategory).small.join('、') || '—' }}</span>
+            </template>
+            <template v-else-if="column.key === 'action'">
+              <a style="margin-right: 8px" @click="openRiskModal('edit', record as RiskCategory)">编辑</a>
+              <a style="margin-right: 8px" :style="index === 0 ? { color: '#bbb', pointerEvents: 'none' } : {}" @click="moveRiskRow(index, -1)">上移</a>
+              <a style="margin-right: 8px" :style="index === riskList.length - 1 ? { color: '#bbb', pointerEvents: 'none' } : {}" @click="moveRiskRow(index, 1)">下移</a>
+              <a style="color: #ff4d4f" @click="removeRiskRow(index)">删除</a>
             </template>
           </template>
         </a-table>
@@ -161,15 +186,39 @@
         <a-form-item label="附件类型名称" required><a-input v-model:value="materialForm.matName" placeholder="" /></a-form-item>
       </a-form>
     </a-modal>
+    <!-- 重要风险源配置编辑弹窗（大类 + 小类列表维护） -->
+    <a-modal v-model:open="riskModalVisible" :title="riskEditMode === 'add' ? '新增风险源大类' : '编辑风险源大类'" width="560px" okText="确 定" cancelText="取 消" @ok="saveRisk">
+      <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
+        <a-form-item label="风险源大类" required>
+          <a-input v-model:value="riskForm.big" placeholder="请输入风险源大类名称" :maxlength="20" />
+        </a-form-item>
+        <a-form-item label="适用设施类型" required>
+          <a-checkbox-group v-model:value="riskForm.types">
+            <a-checkbox v-for="t in RISK_FACILITY_GROUPS" :key="t" :value="t">{{ t }}</a-checkbox>
+          </a-checkbox-group>
+          <div style="color: rgba(0, 0, 0, 0.45); font-size: 12px; margin-top: 4px">导则口径：人行天桥归城市桥梁、人行地道归城市隧道（附录B 按道路/桥梁/隧道三组划分）</div>
+        </a-form-item>
+        <a-form-item label="风险源小类" required>
+          <div class="risk-small-editor">
+            <div v-for="(s, i) in riskForm.small" :key="i" class="risk-small-chip">
+              <span>{{ s }}</span>
+              <a @click="riskForm.small.splice(i, 1)">×</a>
+            </div>
+            <a-input-search v-if="riskForm.small.length < 12" v-model:value="riskNewSmall" placeholder="输入小类名称后回车/点击添加" enter-button="添加" size="small" style="width: 220px" @search="addRiskSmall" />
+          </div>
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { PlusOutlined, ArrowLeftOutlined } from '@ant-design/icons-vue'
-import { Modal } from 'ant-design-vue'
+import { Modal, message } from 'ant-design-vue'
 import { SAFETY_MGMT_CHECKLIST, FACILITY_CHECKLISTS, HAZARD_LEVELS, FACILITY_TYPES } from '@/utils/saChecklistData'
 import type { ChecklistItem } from '@/utils/saChecklistData'
+import { loadRiskConfig, saveRiskConfig, RISK_FACILITY_GROUPS, type RiskCategory } from '@/utils/saRiskSourceData'
 
 // ===== 道桥隧导则口径：评估类型两级 =====
 const EVAL_TYPES = ['安全管理评估', '设施安全评估'] as const
@@ -229,8 +278,84 @@ const materialList = ref<MaterialRow[]>([
   { matId: ++matSeq, evalType: '设施安全评估', matName: '特殊情况资料', required: '否' },
 ])
 
-const activeTab = ref<'check' | 'material'>('check')
+const activeTab = ref<'check' | 'material' | 'risk'>('check')
 const viewMode = ref<'list' | 'edit'>('list')
+
+// ===== 重要风险源配置（编制端地图标注表单的大类/小类字典；大类/小类严格对齐导则附录B，localStorage 持久化，全端下拉同步引用） =====
+const riskList = ref<RiskCategory[]>(loadRiskConfig())
+function riskTypesKey(c: RiskCategory): string { return c.types.slice().sort().join(',') }
+function riskTypeSpan(rec: RiskCategory, index: number): number {
+  if (index === 0 || riskTypesKey(riskList.value[index - 1]) !== riskTypesKey(rec)) {
+    let span = 1
+    for (let i = index + 1; i < riskList.value.length && riskTypesKey(riskList.value[i]) === riskTypesKey(rec); i++) span++
+    return span
+  }
+  return 0
+}
+// 聚合重排：相同适用设施类型的行相邻（组内保持当前相对顺序），保证类型列合并单元格始终成立
+function riskRegroup() {
+  const order: string[] = []
+  const groups: Record<string, RiskCategory[]> = {}
+  riskList.value.forEach(r => { const k = riskTypesKey(r); if (!groups[k]) { groups[k] = []; order.push(k) }; groups[k].push(r) })
+  riskList.value = order.flatMap(k => groups[k])
+}
+const riskColumns = [
+  { title: '风险源大类', dataIndex: 'big', key: 'big', width: 170 },
+  { title: '适用设施类型', key: 'riskTypes', width: 150, customCell: (record: RiskCategory, index: number) => ({ rowSpan: riskTypeSpan(record, index) }) },
+  { title: '小类数量', key: 'smallCount', width: 90, align: 'center' as const },
+  { title: '小类明细', key: 'smallPreview' },
+  { title: '操作', key: 'action', width: 210 },
+]
+function persistRisk() { riskRegroup(); saveRiskConfig(riskList.value) }
+const riskModalVisible = ref(false)
+const riskEditMode = ref<'add' | 'edit'>('add')
+const riskForm = ref<RiskCategory>({ big: '', small: [], types: [] })
+const riskNewSmall = ref('')
+const riskEditRow = ref<RiskCategory | null>(null)   // 编辑目标行对象引用（名称可改，按引用定位）
+function openRiskModal(mode: 'add' | 'edit', row?: RiskCategory) {
+  riskEditMode.value = mode
+  riskEditRow.value = mode === 'edit' ? row! : null
+  riskForm.value = mode === 'add' ? { big: '', small: [], types: [] } : { big: row!.big, small: [...row!.small], types: [...row!.types] }
+  riskNewSmall.value = ''
+  riskModalVisible.value = true
+}
+function addRiskSmall() {
+  const s = riskNewSmall.value.trim()
+  if (!s) return
+  if (riskForm.value.small.includes(s)) { message.warning('小类名称已存在'); return }
+  riskForm.value.small.push(s)
+  riskNewSmall.value = ''
+}
+function saveRisk() {
+  const f = riskForm.value
+  if (!f.big.trim()) { message.warning('请输入风险源大类名称'); return }
+  if (!f.types.length) { message.warning('请选择适用设施类型'); return }
+  if (!f.small.length) { message.warning('请至少添加一个小类'); return }
+  const dup = riskList.value.find(c => c.big === f.big.trim() && c !== riskEditRow.value && c.types.some(t => f.types.includes(t)))
+  if (dup) { message.warning('该大类名称已适用于相同设施类型'); return }
+  if (riskEditMode.value === 'add') riskList.value.push({ big: f.big.trim(), small: [...f.small], types: [...f.types] })
+  else if (riskEditRow.value) { riskEditRow.value.big = f.big.trim(); riskEditRow.value.small = [...f.small]; riskEditRow.value.types = [...f.types] }
+  persistRisk()
+  riskModalVisible.value = false
+}
+function moveRiskRow(index: number, dir: -1 | 1) {
+  const j = index + dir
+  if (j < 0 || j >= riskList.value.length) return
+  if (riskTypesKey(riskList.value[index]) !== riskTypesKey(riskList.value[j])) { message.warning('不支持跨设施类型调整顺序'); return }
+  const arr = riskList.value
+  ;[arr[index], arr[j]] = [arr[j], arr[index]]
+  persistRisk()
+}
+function removeRiskRow(index: number) {
+  const c = riskList.value[index]
+  if (riskList.value.length <= 1) { message.warning('至少保留一个大类'); return }
+  Modal.confirm({
+    title: '删除确认',
+    content: `确定删除风险源大类“${c.big}”及其全部小类吗？`,
+    okText: '删 除', okType: 'danger', cancelText: '取 消',
+    onOk() { riskList.value.splice(index, 1); persistRisk() },
+  })
+}
 
 // ===== 列定义（评估类型/评估单元用 customCell 实现真合并单元格：rowspan 挂 td，多余 td 不渲染） =====
 const checkColumns = [
@@ -505,6 +630,13 @@ function removeRow(kind: 'check' | 'material', record: CheckRow | MaterialRow) {
 <style scoped lang="scss">
 .sa-config-page { background: #fff; padding: 20px; border-radius: 8px; }
 .action-bar { margin-bottom: 16px; }
+// 小类明细：最多 3 行，超出省略（附录B 条目较长）
+.risk-small-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; word-break: break-all; line-height: 22px; color: rgba(0, 0, 0, 0.65); }
+// 小类维护 chips：长文本折行
+.risk-small-editor { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.risk-small-chip { display: inline-flex; align-items: flex-start; gap: 4px; background: #f5f5f5; border: 1px solid #e8e8e8; border-radius: 4px; padding: 2px 8px; font-size: 12px; max-width: 100%;
+  span { word-break: break-all; white-space: normal; line-height: 20px; }
+  a { color: rgba(0, 0, 0, 0.45); cursor: pointer; flex-shrink: 0; line-height: 20px; &:hover { color: #ff4d4f; } } }
 .edit-head { display: flex; align-items: center; margin-bottom: 16px; .edit-title { font-size: 16px; font-weight: 600; margin-left: 12px; color: rgba(0,0,0,0.85); } .edit-actions { margin-left: auto; } }
 .card-block { border: 1px solid #f0f0f0; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
 .block-title { font-size: 14px; font-weight: 600; color: rgba(0,0,0,0.85); margin-bottom: 14px; padding-left: 8px; border-left: 3px solid #1677ff; display: flex; align-items: center; justify-content: space-between; }

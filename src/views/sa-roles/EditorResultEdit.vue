@@ -170,16 +170,27 @@
               <template v-else-if="column.key === 'content'">
                 <div class="content-cell">
                   <span v-if="!state.sheetEdited[record.uid]" class="not-compiled-tag">未编制</span>
-                  <!-- 查看模式：无编辑按钮，「检查表」蓝色可点打开只读弹窗；编制模式：图标入口不变 -->
-                  <span v-if="readOnly" class="content-link" @click="openSheet(record)">检查表</span>
+                  <!-- 查看模式：无编辑按钮，「检查表」「重要风险源识别」蓝色可点（风险源仅设施主体）；编制模式：「检查表」图标入口 + 「重要风险源识别」直接进地图标注 -->
+                  <template v-if="readOnly">
+                    <span class="content-link" @click="openSheet(record)">检查表</span>
+                    <span v-if="isFacilityRow(record as SubjectRow)" class="content-link" @click="openRiskMap(record as SubjectRow)">重要风险源识别</span>
+                  </template>
                   <template v-else>
                     <span class="content-text">检查表</span>
                     <EditOutlined class="op-icon edit" @click="openSheet(record)" />
+                    <span v-if="isFacilityRow(record as SubjectRow)" class="content-link" @click="openRiskMap(record as SubjectRow)">重要风险源识别</span>
                   </template>
                 </div>
               </template>
               <template v-else-if="column.key === 'hazards'">
                 <div class="hazard-cell"><a class="hazard-red hz-num-link" @click="openHazardDetail(record)">{{ hz(record).total }}/{{ hz(record).major }}</a></div>
+              </template>
+              <!-- 重要风险源：设施主体显示标注数量可点查看列表；安全管理主体显示 — -->
+              <template v-else-if="column.key === 'risks'">
+                <div class="hazard-cell">
+                  <a v-if="isFacilityRow(record as SubjectRow)" class="risk-num-link" @click="openRiskList(record as SubjectRow)">{{ riskCount(record as SubjectRow) }}</a>
+                  <span v-else>—</span>
+                </div>
               </template>
             </template>
           </a-table>
@@ -489,6 +500,46 @@
         <a-button @click="hazardDetailVisible = false">关 闭</a-button>
       </div>
     </a-modal>
+    <!-- 重要风险源列表弹窗（点击主体行数量打开：名称/大类/小类/备注；编制人可删除误标点位，地图查看入口） -->
+    <a-modal v-model:open="riskListVisible" width="880px" :footer="null" class="risk-list-modal">
+      <template #title>
+        <div class="hd-title">重要风险源列表<div class="hd-title-line"></div></div>
+      </template>
+      <div class="risk-list-head">
+        <span>评估主体：<b>{{ riskListRow?.subject }}</b></span>
+        <span class="rl-type">{{ riskListRow?.sheetKey }}</span>
+        <span class="rl-count">共 <b>{{ riskListRows.length }}</b> 个风险源</span>
+      </div>
+      <a-table
+        :data-source="riskListRows"
+        :columns="riskListCols"
+        :pagination="riskListRows.length > 10 ? { pageSize: 10, showTotal: (t: number) => `共${t}条` } : false"
+        size="middle"
+        row-key="id"
+        :locale="{ emptyText: '暂无风险源' }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'index'">{{ riskIdxOf(record as RiskMark) }}</template>
+          <template v-else-if="column.key === 'op'">
+            <a @click="openRiskListMap">地图查看</a>
+            <a v-if="!readOnly" style="margin-left: 10px; color: #ff4d4f" @click="removeRiskMarkFromList((record as RiskMark).id)">删除</a>
+          </template>
+        </template>
+      </a-table>
+      <div class="hd-footer"><a-button @click="riskListVisible = false">关 闭</a-button></div>
+    </a-modal>
+
+    <!-- 重要风险源识别地图弹窗（高德地图：设施线路走向折线 + 线上右击标注，附录B大类/小类；查看端仅浏览） -->
+    <RiskMapModal
+      :open="riskMapVisible"
+      :subject="riskMapRow?.subject || ''"
+      :region="task?.region || ''"
+      :facility-type="riskMapRow?.sheetKey || ''"
+      :marks="riskMapRow ? (state.risks[riskMapRow.uid] || []) : []"
+      :read-only="readOnly"
+      @close="riskMapVisible = false"
+      @add="onRiskAdd"
+    />
   </div>
 </template>
 
@@ -500,6 +551,8 @@ import { Modal, message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { staffOfRole } from '@/utils/saStaffData'
 import { ensureDetailCompile, taskSubmittedOnce } from '@/utils/saHazardData'
+import { seedRiskMarksOf, type RiskMark } from '@/utils/saRiskSourceData'
+import RiskMapModal from './RiskMapModal.vue'
 import type { ChecklistItem } from '@/utils/saChecklistData'
 // 演示图片资产：现场检查照片（生成图）+ 附图分布图（自绘工程示意），供一键填报的文件名映射为可预览真实图
 import photoRoadCrack from '@/assets/sa-photos/photo-road-crack.jpg'
@@ -630,11 +683,11 @@ const FACILITY_TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '�
 interface SheetAnswer { has: '' | '是' | '否'; note: string; advice: string; photo: string }
 interface ExtraHazard { hid: number; level: string; desc: string; advice: string; photo: string }
 interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: string; sheetName: string; subject: string; checkers: string[]; editor: string }
-interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; figures: string[][]; images: Record<string, string> }
+interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; risks: Record<string, RiskMark[]>; figures: string[][]; images: Record<string, string> }
 
 // 编制信息状态（localStorage 按任务持久化；默认全部未启用，与污水一致）
 const COMPILE_KEY = `stdqs-sa-compile3-${taskId}`
-function defaultCompileState(): CompileState { return { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, figures: [[], [], [], []], images: {} } }
+function defaultCompileState(): CompileState { return { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, risks: {}, figures: [[], [], [], []], images: {} } }
 function loadCompile(): CompileState {
   try {
     const raw = window.localStorage.getItem(COMPILE_KEY)
@@ -643,6 +696,7 @@ function loadCompile(): CompileState {
     if (o && Array.isArray(o.subjects)) {
       if (!o.sheetOff || typeof o.sheetOff !== 'object') o.sheetOff = {}
       if (!o.hazards || typeof o.hazards !== 'object') o.hazards = {}
+      if (!o.risks || typeof o.risks !== 'object') o.risks = {}
       if (!Array.isArray(o.figures) || o.figures.length !== 4) o.figures = [[], [], [], []]
       if (!o.images || typeof o.images !== 'object') o.images = {}
       Object.values(o.sheets || {}).forEach(arr => (arr as SheetAnswer[]).forEach(a => { if (!a.advice) a.advice = ''; if (!a.photo) a.photo = '' }))
@@ -799,10 +853,11 @@ const groupRows = computed(() => [
 }))
 // 子单元列合并：首行置 rowSpan、被合并行置 0
 const subjectCols = [
-  { title: '子单元', key: 'unit', width: '25%', customCell: (r: SubjectRow) => ({ rowSpan: (groupRows.value.find(g => g.rows.includes(r))?.unitSpan ?? [])[gIdx(r)] ?? 1 }) },
-  { title: '评估主体', key: 'subject', width: '25%' },
-  { title: '编制内容', key: 'content', width: '25%' },
-  { title: '总隐患数/重大隐患数', key: 'hazards', width: '25%' },
+  { title: '子单元', key: 'unit', width: '20%', customCell: (r: SubjectRow) => ({ rowSpan: (groupRows.value.find(g => g.rows.includes(r))?.unitSpan ?? [])[gIdx(r)] ?? 1 }) },
+  { title: '评估主体', key: 'subject', width: '22%' },
+  { title: '编制内容', key: 'content', width: '28%' },
+  { title: '总隐患数/重大隐患数', key: 'hazards', width: '15%' },
+  { title: '重要风险源', key: 'risks', width: '15%' },
 ]
 // 查某主体在其分组内的行号（customCell 无法拿到 index，用 uid 反查）
 function gIdx(r: SubjectRow): number {
@@ -827,6 +882,52 @@ function hz(r: SubjectRow): { total: number; major: number } {
 }
 const hazardTotal = computed(() => state.value.subjects.reduce((n, s) => n + hz(s).total, 0))
 const hazardMajor = computed(() => state.value.subjects.reduce((n, s) => n + hz(s).major, 0))
+
+// ===== 重要风险源（编制端地图右击标注，大类/小类按导则附录B；各端详情页只读查看） =====
+const riskMapVisible = ref(false)
+const riskMapRow = ref<SubjectRow | null>(null)
+function isFacilityRow(r: SubjectRow): boolean { return r.evalType === '设施安全评估' }
+function riskCount(r: SubjectRow): number { return (state.value.risks[r.uid] || []).length }
+function openRiskMap(r: SubjectRow) { riskMapRow.value = r; riskMapVisible.value = true }
+// 地图弹窗提交：入编制状态并持久化（markers 经 marks 联动重画）
+function onRiskAdd(m: Omit<RiskMark, 'id'>) {
+  const row = riskMapRow.value
+  if (!row) return
+  if (!state.value.risks[row.uid]) state.value.risks[row.uid] = []
+  state.value.risks[row.uid].push({ ...m, id: Date.now() })
+  persistCompile()
+}
+// 风险源列表弹窗（点击主体行数量打开）
+const riskListVisible = ref(false)
+const riskListRow = ref<SubjectRow | null>(null)
+function openRiskList(r: SubjectRow) { riskListRow.value = r; riskListVisible.value = true }
+const riskListRows = computed<RiskMark[]>(() => riskListRow.value ? (state.value.risks[riskListRow.value.uid] || []) : [])
+function riskIdxOf(m: RiskMark): number { return riskListRows.value.findIndex(x => x.id === m.id) + 1 }
+function openRiskListMap() {
+  if (!riskListRow.value) return
+  riskListVisible.value = false
+  openRiskMap(riskListRow.value)
+}
+function removeRiskMarkFromList(id: number) {
+  const row = riskListRow.value
+  if (!row) return
+  const list = state.value.risks[row.uid] || []
+  const m = list.find(x => x.id === id)
+  Modal.confirm({
+    title: '删除确认',
+    content: `确定删除风险源「${m?.name || ''}」吗？`,
+    okText: '删 除', okType: 'danger', cancelText: '取 消',
+    onOk() { state.value.risks[row.uid] = list.filter(x => x.id !== id); persistCompile() },
+  })
+}
+const riskListCols = [
+  { title: '序号', key: 'index', width: 62, align: 'center' as const },
+  { title: '风险源名称', dataIndex: 'name', key: 'name', width: 190, ellipsis: true },
+  { title: '风险源大类', dataIndex: 'big', key: 'big', width: 120 },
+  { title: '风险源小类', dataIndex: 'small', key: 'small', ellipsis: true },
+  { title: '备注', dataIndex: 'note', key: 'note', width: 210, ellipsis: true },
+  { title: '操作', key: 'op', width: 150, align: 'center' as const },
+]
 
 // ===== 隐患详情弹窗（污水同款）：点击隐患合计/主体行数值打开，等级+主体筛选，逐条列出隐患（检查项「是」+ 范围外） =====
 interface HdRow { key: string; subj: string; level: string; target: string; desc: string; advice: string; unit: string; photo: string }
@@ -1266,6 +1367,13 @@ function oneClickFill() {
       : []
     if (checkers.length) s.checkers = [checkers[si % checkers.length]]
   })
+  // 锚点设施风险源种子（附录B大类/小类，地图标注可直接查看；非锚点设施无种子）
+  subs.forEach(s => {
+    if (s.evalType === '设施安全评估') {
+      const marks = seedRiskMarksOf(s.subject, task.value?.region || '', s.sheetKey)
+      if (marks.length) state.value.risks[s.uid] = marks
+    }
+  })
   // 附图信息：每类图预置演示文件（重点设施图 3 张，其余各 2 张；同类型对应同一张分布图，文件名登记可预览映射）
   state.value.figures = FIGURE_NAMES.map((_, i) => Array.from({ length: i === 3 ? 3 : 2 }, () => allocDemoImage(FIGURE_POOL, i)))
   persistCompile()
@@ -1284,6 +1392,7 @@ function oneClickClear() {
   state.value.sheetEdited = {}
   state.value.sheetOff = {}
   state.value.hazards = {}
+  state.value.risks = {}
   state.value.figures = [[], [], [], []]
   state.value.images = {}
   persistCompile()
@@ -1533,6 +1642,13 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 // 隐患数值链接：红色数值加下划线悬停强调（主体行与合计条共用）
 .hz-num-link { color: #f5222d; cursor: pointer;
   &:hover { text-decoration: underline; } }
+// 重要风险源数量链接（橙色，与红色隐患数区分）
+.risk-num-link { color: #e6a23c; font-weight: 500; cursor: pointer;
+  &:hover { text-decoration: underline; } }
+// 风险源列表弹窗头部信息条
+.risk-list-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13.5px; color: rgba(0, 0, 0, 0.75);
+  .rl-type { color: rgba(0, 0, 0, 0.45); }
+  .rl-count { margin-left: auto; b { color: #e6a23c; font-size: 15px; } } }
 // 隐患详情弹窗：蓝字标题+短下划线（污水同款）、筛选行、底部居中关闭
 .hd-title { font-size: 16px; font-weight: 600; color: #1677ff; line-height: 1.2; padding-top: 2px;
   .hd-title-line { width: 64px; height: 3px; background: #1677ff; border-radius: 2px; margin-top: 6px; } }

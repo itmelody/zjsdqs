@@ -254,7 +254,7 @@ export function officerOfHazard(row: Pick<HzRow, 'subject' | 'unit' | 'unitName'
 interface SheetAnswer { has: '' | '是' | '否'; note: string; advice: string; photo: string }
 interface ExtraHazard { hid: number; level: string; desc: string; advice: string; photo: string }
 interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: string; sheetName: string; subject: string; checkers: string[]; editor: string }
-interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; figures: string[][]; images: Record<string, string> }
+interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; risks: Record<string, RiskMark[]>; figures: string[][]; images: Record<string, string> }
 
 // 与 EditorResultEdit 同步的口径
 const FACILITY_TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '城市隧道', '人行地道']
@@ -283,6 +283,7 @@ function bigCat(type: string): string { return type === '城市道路' ? '道路
 
 // 检查表摘要（仅等级与描述，供种子构建；完整清单以 saChecklistData 为准）
 import { SAFETY_MGMT_CHECKLIST, ROAD_CHECKLIST, BRIDGE_CHECKLIST, PEDESTRIAN_BRIDGE_CHECKLIST, TUNNEL_CHECKLIST, UNDERPASS_CHECKLIST, type ChecklistItem } from '@/utils/saChecklistData'
+import { seedRiskMarksOf, type RiskMark } from '@/utils/saRiskSourceData'
 import photoRoadCrack from '@/assets/sa-photos/photo-road-crack.jpg'
 import photoBridgeJoint from '@/assets/sa-photos/photo-bridge-joint.jpg'
 import photoTunnelLeak from '@/assets/sa-photos/photo-tunnel-leak.jpg'
@@ -327,7 +328,7 @@ const SEED_NOTE = (it: ChecklistItem) => it.method.includes('现场')
 // 评估对象扩至 25~105 条后隐患密度控制：仅每个设施类型组前 2 个主体标记「是」项隐患
 // （演示锚点设施均保持各组首位，隐患种子 key 顺序不变；其余主体检查全「否」，贴近真实检查结论）
 export function buildSeedCompileFor(task: SaTaskRow): CompileState {
-  const st: CompileState = { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, figures: [[], [], [], []], images: {} }
+  const st: CompileState = { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, risks: {}, figures: [[], [], [], []], images: {} }
   const checkerSeeds = ['林建国', '孙志强', '马文斌', '韩雪梅']
   let hidSeq = 0
   const presentTypes = FACILITY_TYPE_ORDER.filter(ty => (task.targets || []).some(n => typeOf(n) === ty))
@@ -367,6 +368,11 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
       st.sheets[s.uid] = answers
       st.sheetEdited[s.uid] = true
       st.sheetOff[s.uid] = []
+      // 锚点设施风险源种子（附录B大类/小类，编制页/各端详情地图可看）
+      if (s.evalType === '设施安全评估') {
+        const marks = seedRiskMarksOf(s.subject, task.region || '', s.sheetKey)
+        if (marks.length) st.risks[s.uid] = marks
+      }
       if (si === 0) {
         const ph = nowStamp()
         st.images[ph] = PHOTO_POOL[3]
@@ -395,6 +401,7 @@ export function loadCompileOf(task: SaTaskRow): CompileState | null {
       const o = JSON.parse(raw)
       if (o && Array.isArray(o.subjects)) {
         if (!o.hazards || typeof o.hazards !== 'object') o.hazards = {}
+        if (!o.risks || typeof o.risks !== 'object') o.risks = {}
         if (!o.images || typeof o.images !== 'object') o.images = {}
         return o as CompileState
       }
