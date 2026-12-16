@@ -438,6 +438,13 @@ const routes = [
         component: () => import('@/views/sa/SaRecordHazardsPage.vue'),
         meta: { title: '安全评估隐患管理' },
       },
+      // 安全评估风险源管理（G端）：审核通过任务风险源归集列表+详情，各端同款菜单
+      {
+        path: 'sa-record-risksource',
+        name: 'SaRecordRiskSource',
+        component: () => import('@/views/sa/SaRecordRiskPage.vue'),
+        meta: { title: '安全评估风险源管理' },
+      },
       {
         path: 'sa-record-statistics',
         name: 'SaRecordStatistics',
@@ -515,6 +522,12 @@ const routes = [
         component: () => import('@/views/sa-roles/OrgHazardManage.vue'),
         meta: { title: '安全评估隐患管理', saRole: 'org', saSiderMenu: 'sa-org-hazards', saTopMenu: 'org-result' },
       },
+      {
+        path: 'risks',
+        name: 'SaOrgRiskSourceManage',
+        component: () => import('@/views/sa-roles/OrgRiskSourceManage.vue'),
+        meta: { title: '安全评估风险源管理', saRole: 'org', saSiderMenu: 'sa-org-risks', saTopMenu: 'org-result' },
+      },
     ],
   },
   // 报告编制人：安全评估管理（认领/编制/详情/附件）+ 隐患管理（审核整改结果/详情）
@@ -552,6 +565,12 @@ const routes = [
         name: 'EditorHazardManage',
         component: () => import('@/views/sa-roles/EditorHazardManage.vue'),
         meta: { title: '安全评估隐患管理', saRole: 'editor', saSiderMenu: 'editor-hazards', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'risks',
+        name: 'EditorRiskSourceManage',
+        component: () => import('@/views/sa-roles/OrgRiskSourceManage.vue'),
+        meta: { title: '安全评估风险源管理', saRole: 'editor', saSiderMenu: 'editor-risks', saTopMenu: 'sa-result' },
       },
     ],
   },
@@ -591,6 +610,12 @@ const routes = [
         component: () => import('@/views/sa-roles/OrgHazardManage.vue'),
         meta: { title: '安全评估隐患管理', saRole: 'leader', saSiderMenu: 'sa-leader-hazards', saTopMenu: 'leader-result' },
       },
+      {
+        path: 'risks',
+        name: 'SaLeaderRiskSourceManage',
+        component: () => import('@/views/sa-roles/OrgRiskSourceManage.vue'),
+        meta: { title: '安全评估风险源管理', saRole: 'leader', saSiderMenu: 'sa-leader-risks', saTopMenu: 'leader-result' },
+      },
     ],
   },
   // 报告校对人：安全评估管理（校对/详情/附件）+ 隐患管理（详情）
@@ -622,6 +647,12 @@ const routes = [
         name: 'CheckerHazardManage',
         component: () => import('@/views/sa-roles/CheckerHazardManage.vue'),
         meta: { title: '安全评估隐患管理', saRole: 'checker', saSiderMenu: 'checker-hazards', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'risks',
+        name: 'CheckerRiskSourceManage',
+        component: () => import('@/views/sa-roles/OrgRiskSourceManage.vue'),
+        meta: { title: '安全评估风险源管理', saRole: 'checker', saSiderMenu: 'checker-risks', saTopMenu: 'sa-result' },
       },
     ],
   },
@@ -655,6 +686,12 @@ const routes = [
         component: () => import('@/views/sa-roles/AuditorHazardManage.vue'),
         meta: { title: '安全评估隐患管理', saRole: 'auditor', saSiderMenu: 'auditor-hazards', saTopMenu: 'sa-result' },
       },
+      {
+        path: 'risks',
+        name: 'AuditorRiskSourceManage',
+        component: () => import('@/views/sa-roles/OrgRiskSourceManage.vue'),
+        meta: { title: '安全评估风险源管理', saRole: 'auditor', saSiderMenu: 'auditor-risks', saTopMenu: 'sa-result' },
+      },
     ],
   },
   // 养护单位（评估主体关联的设施养护单位）：安全评估管理（详情/附件/导出，仅审核通过结果）+ 隐患管理（整改填报/确认隐患/隐患转发入口占位）
@@ -686,6 +723,12 @@ const routes = [
         name: 'MaintainerHazardManage',
         component: () => import('@/views/sa-roles/MaintainerHazardManage.vue'),
         meta: { title: '安全评估隐患管理', saRole: 'maintainer', saSiderMenu: 'maintainer-hazards', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'risks',
+        name: 'MaintainerRiskSourceManage',
+        component: () => import('@/views/sa-roles/MaintainerRiskSourceManage.vue'),
+        meta: { title: '安全评估风险源管理', saRole: 'maintainer', saSiderMenu: 'maintainer-risks', saTopMenu: 'sa-result' },
       },
     ],
   },

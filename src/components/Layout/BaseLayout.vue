@@ -213,6 +213,9 @@ watch(
     } else if (path.includes('sa-record-hazards')) {
       siderSelectedKeys.value = ['sa-record-hazards']
       openKeys.value = ['sa-record-group']
+    } else if (path.includes('sa-record-risksource')) {
+      siderSelectedKeys.value = ['sa-record-risksource']
+      openKeys.value = ['sa-record-group']
     } else if (path.includes('sa-record-statistics')) {
       siderSelectedKeys.value = ['sa-record-statistics']
       openKeys.value = ['sa-record-group']
@@ -526,6 +529,7 @@ const saMenuItems = ref<MenuProps['items']>([
     children: [
       { key: 'sa-record-manage', label: '安全评估记录管理' },
       { key: 'sa-record-hazards', label: '安全评估隐患管理' },
+      { key: 'sa-record-risksource', label: '安全评估风险源管理' },
       { key: 'sa-record-statistics', label: '安全评估统计' },
     ],
   },
@@ -726,6 +730,8 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/sa-record-manage')
   } else if (info.key === 'sa-record-hazards') {
     router.push('/sa-record-hazards')
+  } else if (info.key === 'sa-record-risksource') {
+    router.push('/sa-record-risksource')
   } else if (info.key === 'sa-record-statistics') {
     router.push('/sa-record-statistics')
   } else if (info.key === 'sa-config') {

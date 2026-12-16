@@ -558,6 +558,50 @@ export function ensureDetailCompile(task: SaTaskRow | undefined): CompileState |
   return loadCompileOf(task)
 }
 
+// 风险源归集行（安全评估风险源管理列表）：任务上下文 + 主体信息 + 单条风险源标注
+export interface RsRow {
+  key: string
+  taskId: number
+  unitName: string        // 委托单位
+  region: string          // 所属地区
+  year: string            // 安全评估年份
+  orgName: string         // 安评机构名称
+  subject: string         // 评估主体（设施名）
+  facilityType: string    // 设施类型（城市道路/城市桥梁/人行天桥/城市隧道/人行地道）
+  big: string[]           // 风险源大类（多选）
+  small: string[]         // 风险源小类（多选）
+  note: string            // 备注
+  lng: number
+  lat: number
+}
+
+// 风险源归集：与隐患管理同口径（审核通过任务），编制内容设施主体的全部风险源标注逐条展平
+// 某主体的全部标注（同 uid 列表）随行附出，供详情弹窗地图查看使用
+export function collectRiskSources(tasks: SaTaskRow[]): { rows: RsRow[]; marksOf: Record<string, RiskMark[]> } {
+  const rows: RsRow[] = []
+  const marksOf: Record<string, RiskMark[]> = {}
+  tasks.filter(t => t.status === '审核通过').forEach(t => {
+    const compile = loadCompileOf(t)
+    if (!compile) return
+    compile.subjects.forEach(s => {
+      if (s.evalType !== '设施安全评估') return
+      const marks = compile.risks[s.uid] || []
+      if (!marks.length) return
+      const marksKey = `${t.id}|${s.uid}`
+      marksOf[marksKey] = marks
+      marks.forEach(m => {
+        rows.push({
+          key: `${t.id}|${s.uid}|${m.id}`,
+          taskId: t.id, unitName: t.unitName, region: t.region || '', year: t.year, orgName: t.orgName,
+          subject: s.subject, facilityType: s.sheetKey, big: m.big, small: m.small, note: m.note || '',
+          lng: m.lng, lat: m.lat,
+        })
+      })
+    })
+  })
+  return { rows, marksOf }
+}
+
 // 整改时限（根据检查项整改期限核定：按计划实施→待确认；自定义天数→当天+days；立即整改→+7天；无期限→按等级推算）
 export function deadlineForItem(it?: { level: string; dl?: { type: string; days?: number } }): { deadline: string; overdue: '是' | '否'; planBased: boolean } {
   if (it?.dl?.type === '按计划实施') return { deadline: '按计划实施', overdue: '否', planBased: true }
