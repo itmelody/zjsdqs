@@ -56,59 +56,58 @@
       </template>
     </a-table>
 
-    <!-- 风险源详情弹窗（隐患详情同款风格：蓝字标题+短下划线；双列字段 + 大类/小类分行 + 地图查看） -->
-    <a-modal v-model:open="detailVisible" width="680px" :footer="null" class="rs-detail-modal">
+    <!-- 风险源详情弹窗（隐患详情同款风格：蓝字标题+短下划线；左栏字段+大类/小类/备注，右栏内嵌只读地图） -->
+    <a-modal v-model:open="detailVisible" width="1040px" :footer="null" class="rs-detail-modal">
       <template #title>
         <div class="hd-title">风险源详情<div class="hd-title-line"></div></div>
       </template>
       <div v-if="current" class="rs-detail">
         <div class="dz-title">{{ current.subject }}</div>
-        <div class="dz-pair">
-          <div class="dz-item"><span class="dz-label">设施类型</span><span class="dz-value">{{ current.facilityType }}</span></div>
-          <div class="dz-item"><span class="dz-label">安全评估年份</span><span class="dz-value">{{ current.year }}</span></div>
-        </div>
-        <div class="dz-pair">
-          <div class="dz-item"><span class="dz-label">委托单位</span><span class="dz-value">{{ current.unitName }}</span></div>
-          <div class="dz-item"><span class="dz-label">所属地区</span><span class="dz-value">{{ current.region || '—' }}</span></div>
-        </div>
-        <div class="dz-pair">
-          <div class="dz-item"><span class="dz-label">安评机构名称</span><span class="dz-value">{{ current.orgName }}</span></div>
-        </div>
-        <div class="rs-block">
-          <div class="rs-block-label">风险源大类：</div>
-          <div class="rs-lines">
-            <div v-for="(b, i) in current.big" :key="i">{{ b }}{{ i < current.big.length - 1 ? '；' : '' }}</div>
+        <!-- 左右双栏：左=主体上下文字段与大类/小类/备注，右=内嵌只读地图（设施线路+全部风险源标注） -->
+        <div class="rs-detail-cols">
+          <div class="rs-info-col">
+            <div class="dz-pair">
+              <div class="dz-item"><span class="dz-label">设施类型</span><span class="dz-value">{{ current.facilityType }}</span></div>
+              <div class="dz-item"><span class="dz-label">安全评估年份</span><span class="dz-value">{{ current.year }}</span></div>
+            </div>
+            <div class="dz-pair">
+              <div class="dz-item"><span class="dz-label">委托单位</span><span class="dz-value">{{ current.unitName }}</span></div>
+              <div class="dz-item"><span class="dz-label">所属地区</span><span class="dz-value">{{ current.region || '—' }}</span></div>
+            </div>
+            <div class="dz-pair">
+              <div class="dz-item"><span class="dz-label">安评机构名称</span><span class="dz-value">{{ current.orgName }}</span></div>
+            </div>
+            <div class="rs-block">
+              <div class="rs-block-label">风险源大类：</div>
+              <div class="rs-lines">
+                <div v-for="(b, i) in current.big" :key="i">{{ b }}{{ i < current.big.length - 1 ? '；' : '' }}</div>
+              </div>
+            </div>
+            <div class="rs-block">
+              <div class="rs-block-label">风险源小类：</div>
+              <div class="rs-lines">
+                <div v-for="(sm, i) in current.small" :key="i">{{ sm }}{{ i < current.small.length - 1 ? '；' : '' }}</div>
+              </div>
+            </div>
+            <div class="rs-block">
+              <div class="rs-block-label">备注：</div>
+              <div class="rs-lines dz-value">{{ current.note || '—' }}</div>
+            </div>
           </div>
-        </div>
-        <div class="rs-block">
-          <div class="rs-block-label">风险源小类：</div>
-          <div class="rs-lines">
-            <div v-for="(sm, i) in current.small" :key="i">{{ sm }}{{ i < current.small.length - 1 ? '；' : '' }}</div>
+          <div class="rs-map-col">
+            <RiskMapEmbedded
+              :subject="current.subject"
+              :region="current.region"
+              :facility-type="current.facilityType"
+              :marks="currentMarks"
+            />
           </div>
-        </div>
-        <div class="rs-block">
-          <div class="rs-block-label">备注：</div>
-          <div class="rs-lines dz-value">{{ current.note || '—' }}</div>
-        </div>
-        <div class="rs-map-entry">
-          <a-button type="primary" @click="openMap">地图查看</a-button>
         </div>
       </div>
       <div class="rs-detail-footer">
         <a-button @click="detailVisible = false">关 闭</a-button>
       </div>
     </a-modal>
-
-    <!-- 地图查看弹窗（只读：设施线路 + 该主体全部风险源标注） -->
-    <RiskMapModal
-      :open="mapVisible"
-      :subject="current?.subject || ''"
-      :region="current?.region || ''"
-      :facility-type="current?.facilityType || ''"
-      :marks="currentMarks"
-      :read-only="true"
-      @close="mapVisible = false"
-    />
   </div>
 </template>
 
@@ -118,7 +117,7 @@ import { Modal } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { collectRiskSources, maintainerOfUnit, type RsRow } from '@/utils/saHazardData'
 import { loadRiskConfig, evalUnitOfCategory, type RiskMark } from '@/utils/saRiskSourceData'
-import RiskMapModal from './RiskMapModal.vue'
+import RiskMapEmbedded from './RiskMapEmbedded.vue'
 
 defineOptions({ name: 'RiskSourceManageList' })
 
@@ -201,7 +200,7 @@ function resetSearch() {
   sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, big: undefined }
 }
 
-// ===== 详情弹窗（点行「详情」打开：主体上下文 + 大类/小类/备注 + 地图查看入口） =====
+// ===== 详情弹窗（点行「详情」打开：主体上下文 + 大类/小类/备注 + 内嵌只读地图） =====
 const detailVisible = ref(false)
 const current = ref<RsRow | null>(null)
 function openDetail(r: RsRow) {
@@ -209,14 +208,12 @@ function openDetail(r: RsRow) {
   detailVisible.value = true
 }
 
-// 地图查看：该主体的全部风险源标注（同任务同主体）
-const mapVisible = ref(false)
+// 内嵌地图数据：该主体的全部风险源标注（同任务同主体）
 const currentMarks = computed<RiskMark[]>(() => {
   if (!current.value) return []
   const marksKey = `${current.value.taskId}|${current.value.facilityType}||${current.value.subject}`
   return collected.value.marksOf[marksKey] || []
 })
-function openMap() { mapVisible.value = true }
 </script>
 
 <style scoped lang="scss">
@@ -240,6 +237,8 @@ function openMap() { mapVisible.value = true }
 .rs-block { display: flex; gap: 8px; margin-top: 12px; align-items: flex-start; }
 .rs-block-label { flex-shrink: 0; color: rgba(0, 0, 0, 0.5); }
 .rs-lines { flex: 1; min-width: 0; color: rgba(0, 0, 0, 0.85); line-height: 22px; word-break: break-all; }
-.rs-map-entry { margin-top: 16px; }
+// 详情双栏：左信息右地图（地图 400px 高，左栏与地图顶部对齐）
+.rs-detail-cols { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(380px, 6fr); gap: 20px; align-items: stretch; }
+.rs-map-col { min-width: 0; }
 .rs-detail-footer { display: flex; justify-content: center; margin-top: 20px; }
 </style>
