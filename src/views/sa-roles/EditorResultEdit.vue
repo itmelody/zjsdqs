@@ -529,6 +529,12 @@
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'index'">{{ riskIdxOf(record as RiskMark) }}</template>
+          <!-- 小类逐条编号分行展示（附录B条目长，全文可见） -->
+          <template v-else-if="column.key === 'small'">
+            <div class="rl-small-list">
+              <div v-for="(s, i) in (record as RiskMark).small" :key="i">{{ i + 1 }}. {{ s }}</div>
+            </div>
+          </template>
           <template v-else-if="column.key === 'op'">
             <a @click="openRiskListMap">地图查看</a>
             <a v-if="!readOnly" style="margin-left: 10px; color: #ff4d4f" @click="removeRiskMarkFromList((record as RiskMark).id)">删除</a>
@@ -546,7 +552,7 @@
       :facility-type="riskMapRow?.sheetKey || ''"
       :marks="riskMapRow ? (state.risks[riskMapRow.uid] || []) : []"
       :read-only="readOnly"
-      @close="riskMapVisible = false"
+      @close="onRiskMapClose"
       @add="onRiskAdd"
       @update="onRiskUpdate"
       @delete="onRiskDelete"
@@ -926,7 +932,17 @@ const riskMapVisible = ref(false)
 const riskMapRow = ref<SubjectRow | null>(null)
 function isFacilityRow(r: SubjectRow): boolean { return r.evalType === '设施安全评估' }
 function riskCount(r: SubjectRow): number { return (state.value.risks[r.uid] || []).length }
-function openRiskMap(r: SubjectRow) { riskMapRow.value = r; riskMapVisible.value = true }
+function openRiskMap(r: SubjectRow) { riskMapRow.value = r; riskMapFromList.value = false; riskMapVisible.value = true }
+// 地图查看来源：重要风险源列表（关闭地图后回到列表弹窗）
+const riskMapFromList = ref(false)
+// 地图关闭：从列表进入的 → 重新打开列表；否则直接关闭
+function onRiskMapClose() {
+  riskMapVisible.value = false
+  if (riskMapFromList.value && riskListRow.value) {
+    riskMapFromList.value = false
+    riskListVisible.value = true
+  }
+}
 // 地图弹窗提交：入编制状态并持久化（markers 经 marks 联动重画）
 function onRiskAdd(m: Omit<RiskMark, 'id'>) {
   const row = riskMapRow.value
@@ -961,6 +977,7 @@ function openRiskListMap() {
   if (!riskListRow.value) return
   riskListVisible.value = false
   openRiskMap(riskListRow.value)
+  riskMapFromList.value = true
 }
 function removeRiskMarkFromList(id: number) {
   const row = riskListRow.value
@@ -978,9 +995,8 @@ const riskListCols = [
   { title: '序号', key: 'index', width: 62, align: 'center' as const },
   { title: '风险源大类', dataIndex: 'big', key: 'big', width: 170, ellipsis: true,
     customRender: ({ text }: { text: string[] }) => (text || []).join('、') },
-  { title: '风险源小类', dataIndex: 'small', key: 'small', ellipsis: true,
-    customRender: ({ text }: { text: string[] }) => (text || []).join('；') },
-  { title: '备注', dataIndex: 'note', key: 'note', width: 210, ellipsis: true },
+  { title: '风险源小类', dataIndex: 'small', key: 'small', width: 330 },
+  { title: '备注', dataIndex: 'note', key: 'note', width: 200, ellipsis: true },
   { title: '操作', key: 'op', width: 150, align: 'center' as const },
 ]
 
@@ -1704,6 +1720,10 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .risk-list-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13.5px; color: rgba(0, 0, 0, 0.75);
   .rl-type { color: rgba(0, 0, 0, 0.45); }
   .rl-count { margin-left: auto; b { color: #e6a23c; font-size: 15px; } } }
+// 列表小类列：逐条编号分行（全文可见）
+.rl-small-list { color: rgba(0, 0, 0, 0.65); line-height: 21px;
+  div + div { margin-top: 2px; }
+  div { word-break: break-all; } }
 // 隐患详情弹窗：蓝字标题+短下划线（污水同款）、筛选行、底部居中关闭
 .hd-title { font-size: 16px; font-weight: 600; color: #1677ff; line-height: 1.2; padding-top: 2px;
   .hd-title-line { width: 64px; height: 3px; background: #1677ff; border-radius: 2px; margin-top: 6px; } }
