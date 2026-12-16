@@ -17,23 +17,28 @@
             <a-radio value="否">否</a-radio>
           </a-radio-group>
         </a-col>
-        <a-col v-if="role === 'maintainer'"><a-checkbox v-model:checked="sForm.overdueConfirm">超期未确认时限</a-checkbox></a-col>
-        <a-col v-if="role === 'maintainer'"><a-checkbox v-model:checked="sForm.supervised">督办隐患</a-checkbox></a-col>
+        <!-- 快筛（污水截图同款）：养护端=督办隐患/超期未确认时限；政府端=待我整改/督办隐患/超期未确认时限 -->
+        <a-col v-if="role === 'government'"><a-checkbox v-model:checked="sForm.mine">待我整改</a-checkbox></a-col>
+        <a-col v-if="role === 'maintainer' || role === 'government'"><a-checkbox v-model:checked="sForm.supervised">督办隐患</a-checkbox></a-col>
+        <a-col v-if="role === 'maintainer' || role === 'government'"><a-checkbox v-model:checked="sForm.overdueConfirm">超期未确认时限</a-checkbox></a-col>
         <a-col><a-button type="primary" @click="() => {}">搜索</a-button><a-button style="margin-left: 8px" @click="resetSearch">重置</a-button></a-col>
       </a-row>
     </div>
 
-    <!-- 操作行：左=待确认提示（养护端米黄条+去确认）/待审核提示（编制人端，污水同款米黄条），右=下载按钮（仅养护端） -->
+    <!-- 操作行（污水截图同款）：左=导出按钮（橙色，仅政府端）+待确认提示（米黄条+去确认）/待审核提示（编制人端），右=安评隐患整改时限、整改要求下载（养护/政府端） -->
     <div class="tip-row">
-      <div v-if="role === 'maintainer' && pendingConfirmRows.length" class="confirm-tip">
-        <span class="confirm-tip-text">{{ pendingConfirmRows.length }}条隐患需确认整改时限</span>
-        <a-button type="primary" class="confirm-tip-btn" @click="openConfirm(pendingConfirmRows[0])">去确认</a-button>
+      <div class="tip-left">
+        <a-button v-if="role === 'government'" class="export-btn" @click="exportHazardList">导出</a-button>
+        <div v-if="(role === 'maintainer' || role === 'government') && pendingConfirmRows.length" class="confirm-tip">
+          <span class="confirm-tip-text">{{ pendingConfirmRows.length }}条隐患需确认整改时限</span>
+          <a-button type="primary" class="confirm-tip-btn" @click="openConfirm(pendingConfirmRows[0])">去确认</a-button>
+        </div>
+        <!-- 编制人端：待审核（待审验收填单位整改填报）提示条 -->
+        <div v-else-if="role === 'editor' && pendingAuditRows.length" class="confirm-tip">
+          <span class="confirm-tip-text">{{ pendingAuditRows.length }}条隐患结果待审核</span>
+        </div>
       </div>
-      <!-- 编制人端：待审核（待审验收收单位整改填报）提示条 -->
-      <div v-else-if="role === 'editor' && pendingAuditRows.length" class="confirm-tip">
-        <span class="confirm-tip-text">{{ pendingAuditRows.length }}条隐患结果待审核</span>
-      </div>
-      <a-button v-if="role === 'maintainer'" class="download-btn" @click="downloadRequirement"><DownloadOutlined /> 安评隐患整改时限、整改要求下载</a-button>
+      <a-button v-if="role === 'maintainer' || role === 'government'" class="download-btn" @click="downloadRequirement"><DownloadOutlined /> 安评隐患整改时限、整改要求下载</a-button>
     </div>
 
     <!-- 隐患列表：审核通过任务的隐患逐条归集（一行一隐患） -->
@@ -71,8 +76,25 @@
           <span>{{ (record as HzRow).forwarded?.officer || '' }}</span>
         </template>
         <template v-else-if="column.key === 'action'">
+          <!-- 政府端：确认隐患（无隐患转发）；养护单位转发来的隐患（转发对象=设施管理单位责任人）可整改填报；待确认=红框提示+确认隐患 -->
+          <template v-if="role === 'government'">
+            <template v-if="(record as HzRow).fix">
+              <a class="act-link" style="margin-left: 0" @click="openFixDetail(record as HzRow)">详情</a>
+            </template>
+            <template v-else-if="(record as HzRow).planBased && (record as HzRow).confirm?.choice !== '设置时限'">
+              <div class="confirm-deadline-box">请在{{ confirmDeadlineOf(record as HzRow) }}之前确认整改时限</div>
+              <a class="act-link" style="margin-left: 0; display: block" @click="openConfirm(record as HzRow)">确认隐患</a>
+            </template>
+            <template v-else-if="(record as HzRow).confirm?.choice === '设置时限'">
+              <a class="act-link" style="margin-left: 0" @click="openPlanDetailOf(record as HzRow)">整改计划详情</a>
+              <a class="act-link" @click="openFix(record as HzRow)">整改填报</a>
+            </template>
+            <!-- 转发来的隐患：整改填报（填报单位=转发到的设施管理单位） -->
+            <a v-else-if="(record as HzRow).forwarded" class="act-link" style="margin-left: 0" @click="openFix(record as HzRow)">整改填报</a>
+            <a v-else style="color: #1677ff; font-weight: 500" @click="openDetail(record as HzRow)">详情</a>
+          </template>
           <!-- 养护单位端：已提交整改填报 → 只剩「详情」（只读回显整改内容，等编制人审核）；未提交按确认状态流转 -->
-          <template v-if="role === 'maintainer'">
+          <template v-else-if="role === 'maintainer'">
             <template v-if="(record as HzRow).fix">
               <a class="act-link" style="margin-left: 0" @click="openFixDetail(record as HzRow)">详情</a>
             </template>
@@ -127,7 +149,7 @@
     <HazardFixModal
       :open="fixVisible || fixDetailVisible"
       :row="currentFix"
-      :fix-unit="maintainerUnit || ''"
+      :fix-unit="fixUnitOf"
       :readonly="fixDetailVisible"
       @close="fixVisible = false; fixDetailVisible = false"
       @submitted="onFixSubmitted"
@@ -145,6 +167,7 @@
     <HazardConfirmModal
       :open="confirmVisible"
       :rows="confirmRows"
+      :no-forward="role === 'government'"
       @close="confirmVisible = false"
       @saved="onConfirmSaved"
     />
@@ -197,6 +220,15 @@
               </template>
             </div>
           </div>
+          <!-- 审核（整改结果审核后显示）：审核人员/时间/结果/意见反馈（驳回意见=退回重新整改的说明） -->
+          <div v-if="current.audit" class="dz-node">
+            <div class="dz-node-name">审核</div>
+            <div class="dz-node-body">
+              <div class="dz-line-row"><span class="dz-label">审核人员：</span><span class="dz-value">{{ current.reporter || '—' }}</span><span class="dz-gap"></span><span class="dz-label">审核时间：</span><span class="dz-value">{{ current.audit.time }}</span></div>
+              <div class="dz-line-row"><span class="dz-label">审核结果：</span><span :class="['status-tag', current.audit.choice === '通过' ? 's-done' : 's-reject']">{{ current.audit.choice === '通过' ? '通过' : '审核驳回（退回重新整改）' }}</span></div>
+              <div class="dz-line-row"><span class="dz-label">意见反馈：</span><span class="dz-value">{{ current.audit.note || '—' }}</span></div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="hz-detail-footer">
@@ -211,7 +243,7 @@ import { ref, computed, h } from 'vue'
 import { Modal, message } from 'ant-design-vue'
 import { DownloadOutlined } from '@ant-design/icons-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
-import { collectHazards, maintainerOfUnit, loadHazardFixes, applyFixes, loadHazardForwards, applyForwards, loadHazardConfirms, applyConfirms, loadHazardAudits, applyAudits, type HzRow, type HazardFix, type HazardForward } from '@/utils/saHazardData'
+import { collectHazards, maintainerOfUnit, loadHazardFixes, applyFixes, loadHazardForwards, applyForwards, loadHazardConfirms, applyConfirms, loadHazardAudits, applyAudits, loadHazardSupervised, applySupervised, type HzRow, type HazardFix, type HazardForward } from '@/utils/saHazardData'
 import HazardFixModal from './HazardFixModal.vue'
 import HazardForwardModal from './HazardForwardModal.vue'
 import HazardConfirmModal from './HazardConfirmModal.vue'
@@ -221,17 +253,17 @@ import { HAZARD_LEVELS } from '@/utils/saChecklistData'
 
 defineOptions({ name: 'HazardManageList' })
 
-// maintainer 为养护单位端：须传 maintainerUnit（当前登录养护单位，按评估主体→设施养护单位映射过滤数据），操作列附确认隐患/隐患转发/整改填报入口
-const props = defineProps<{ role: 'editor' | 'checker' | 'auditor' | 'maintainer'; maintainerUnit?: string }>()
+// maintainer 为养护单位端：须传 maintainerUnit（当前登录养护单位，按评估主体→设施养护单位映射过滤数据）；government 为政府端查看视角（全量+确认隐患，无转发）
+const props = defineProps<{ role: 'editor' | 'checker' | 'auditor' | 'maintainer' | 'government'; maintainerUnit?: string }>()
 
 const CURRENT_ORG = '浙江省安全评估有限公司'
 const store = useSaTasksStore()
 
 const YEAR_OPTIONS = ['2024', '2025', '2026']
-const STATUS_OPTIONS = ['待整改', '整改中', '已整改', '待审核', '审核通过']
-const STATUS_CLASS: Record<string, string> = { 待整改: 'wait', 整改中: 'doing', 已整改: 'done0', 待审核: 'verify', 审核通过: 'done' }
+const STATUS_OPTIONS = ['待整改', '待审核', '审核驳回', '审核通过']
+const STATUS_CLASS: Record<string, string> = { 待整改: 'wait', 待审核: 'verify', 审核驳回: 'reject', 审核通过: 'done' }
 
-const sForm = ref({ unitName: '', subject: '', region: '', orgName: '', year: undefined as string | undefined, level: undefined as string | undefined, overdue: undefined as string | undefined, status: undefined as string | undefined, forward: undefined as string | undefined, overdueConfirm: false, supervised: false })
+const sForm = ref({ unitName: '', subject: '', region: '', orgName: '', year: undefined as string | undefined, level: undefined as string | undefined, overdue: undefined as string | undefined, status: undefined as string | undefined, forward: undefined as string | undefined, mine: false, overdueConfirm: false, supervised: false })
 
 const columns = computed(() => {
   const base = [
@@ -249,13 +281,13 @@ const columns = computed(() => {
   { title: '整改时限', dataIndex: 'deadline', key: 'deadline', width: 110, align: 'center' as const },
   { title: '是否超期未整改', dataIndex: 'overdue', key: 'overdue', width: 110, align: 'center' as const },
   // 转发相关三列：仅养护单位端显示（安评机构及各角色端不展示）
-  ...(props.role === 'maintainer' ? [
+  ...(props.role === 'maintainer' || props.role === 'government' ? [
     { title: '是否转发', key: 'forwarded', width: 80, align: 'center' as const },
     { title: '转发对象', key: 'forwardOfficer', width: 90 },
     { title: '是否督办', key: 'supervised', width: 80, align: 'center' as const },
   ] : []),
   { title: '备注', dataIndex: 'remark', key: 'remark', width: 130, ellipsis: true, customRender: ({ record }: { record: HzRow }) => record.remark || '—' },
-  { title: '操作', key: 'action', width: props.role === 'maintainer' ? 250 : props.role === 'editor' ? 130 : 70, fixed: 'right' as const, align: 'center' as const },
+  { title: '操作', key: 'action', width: props.role === 'maintainer' ? 250 : props.role === 'government' ? 200 : props.role === 'editor' ? 130 : 70, fixed: 'right' as const, align: 'center' as const },
   ]
   return base
 })
@@ -266,12 +298,15 @@ const fixes = ref<Record<string, HazardFix>>(loadHazardFixes())
 const forwards = ref<Record<string, HazardForward>>(loadHazardForwards())
 const confirms = ref<Record<string, import('@/utils/saHazardData').HazardConfirm>>(loadHazardConfirms())
 const audits = ref<Record<string, import('@/utils/saHazardData').HazardAudit>>(loadHazardAudits())
+const supervisedMarks = ref<Record<string, import('@/utils/saHazardData').HazardSupervised>>(loadHazardSupervised())
 const allRows = computed<HzRow[]>(() => {
-  // maintainerUnit='__GOV_ALL__' 为政府端查看视角：全量任务（不限养护单位）
-  const scopedTasks = props.role === 'maintainer'
-    ? (props.maintainerUnit === '__GOV_ALL__' ? store.tasks.filter(t => t.status === '审核通过') : store.tasks.filter(t => maintainerOfUnit(t.unitName) === props.maintainerUnit))
-    : store.tasks.filter(t => t.orgName === CURRENT_ORG)
-  return applyAudits(applyConfirms(applyForwards(applyFixes(collectHazards(scopedTasks, (fileName) => {
+  // maintainerUnit='__GOV_ALL__' 为全量视角（政府端）：全部审核通过任务（不限养护单位）
+  const scopedTasks = (props.role === 'maintainer' || props.role === 'government') && props.maintainerUnit === '__GOV_ALL__'
+    ? store.tasks.filter(t => t.status === '审核通过')
+    : props.role === 'maintainer'
+      ? store.tasks.filter(t => maintainerOfUnit(t.unitName) === props.maintainerUnit)
+      : store.tasks.filter(t => t.orgName === CURRENT_ORG)
+  return applyAudits(applyConfirms(applyForwards(applySupervised(applyFixes(collectHazards(scopedTasks, (fileName) => {
     for (const t of scopedTasks) {
       try {
         const raw = window.localStorage.getItem(`stdqs-sa-compile2-${t.id}`)
@@ -282,7 +317,7 @@ const allRows = computed<HzRow[]>(() => {
       } catch { /* 忽略 */ }
     }
     return undefined
-  }), fixes.value), forwards.value), confirms.value), audits.value)
+  }), fixes.value), supervisedMarks.value), forwards.value), confirms.value), audits.value, fixes.value)
 })
 
 const filteredRows = computed(() => allRows.value.filter(r => {
@@ -295,6 +330,8 @@ const filteredRows = computed(() => allRows.value.filter(r => {
   if (sForm.value.overdue && r.overdue !== sForm.value.overdue) return false
   if (sForm.value.status && r.status !== sForm.value.status) return false
   if (sForm.value.forward && (r.forwarded ? '是' : '否') !== sForm.value.forward) return false
+  // 待我整改（政府端全量视角）：尚未提交整改填报的隐患（含转发承接与待确认时限）
+  if (sForm.value.mine && r.fix) return false
   if (sForm.value.overdueConfirm && r.overdueConfirm !== '是') return false
   if (sForm.value.supervised && r.supervised !== '是') return false
   return true
@@ -313,6 +350,33 @@ function confirmDeadlineOf(r: HzRow): string {
   return `${base.getFullYear()}-${p(base.getMonth() + 1)}-${p(base.getDate())}`
 }
 
+// CSV 下载（BOM 防乱码+逗号引号转义，均按当前筛选结果导出）
+function downloadCsv(header: string[], rows: string[][], filename: string, toastText: string) {
+  const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  const csv = '\ufeff' + [header, ...rows].map(row => row.map(esc).join(',')).join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(a.href)
+  message.success({ content: toastText, class: 'sa-hint-toast' })
+}
+
+// 导出（污水截图同款橙色按钮，政府端）：导出当前筛选的隐患列表
+function exportHazardList() {
+  if (!filteredRows.value.length) {
+    message.warning({ content: '当前筛选条件下无可导出的隐患数据', class: 'sa-hint-toast' })
+    return
+  }
+  const header = ['序号', '委托单位', '评估主体', '所属地区', '安评机构名称', '安全评估年份', '评估单元', '隐患等级', '状态', '存在的隐患问题', '整改意见与建议', '整改时限', '是否超期未整改', '是否转发', '转发对象', '是否督办', '备注']
+  const rows = filteredRows.value.map((r, i) => [
+    String(i + 1), r.unitName, r.subject, r.region || '', r.orgName, r.year, r.unit, r.level, r.status, r.desc, r.advice,
+    r.deadline, r.overdue, r.forwarded ? '是' : '否', r.forwarded?.officer || '', r.supervised, r.remark || '',
+  ])
+  downloadCsv(header, rows, `安全评估隐患管理(${props.maintainerUnit && props.maintainerUnit !== '__GOV_ALL__' ? props.maintainerUnit : '全部'}).csv`, '安全评估隐患管理列表已导出')
+}
+
 // 安评隐患整改时限、整改要求下载（列表当前数据导出：隐患+时限+要求，含整改计划/转发信息）
 function downloadRequirement() {
   const header = ['序号', '委托单位', '评估主体', '所属地区', '安评机构名称', '安全评估年份', '评估单元', '隐患等级', '存在的隐患问题', '整改意见与建议', '整改时限', '是否超期未整改', '上报人员', '上报时间', '转发对象', '整改状态']
@@ -321,15 +385,7 @@ function downloadRequirement() {
     r.deadline, r.overdue, r.reporter || '', r.reportTime || '',
     r.forwarded ? r.forwarded.officer : '', r.status,
   ])
-  const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
-  const csv = '\ufeff' + [header, ...rows].map(row => row.map(esc).join(',')).join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = `安评隐患整改时限、整改要求(${props.role === 'maintainer' ? '本养护单位' : '本机构'}).csv`
-  a.click()
-  URL.revokeObjectURL(a.href)
-  message.success({ content: '安评隐患整改时限、整改要求已下载', class: 'sa-hint-toast' })
+  downloadCsv(header, rows, `安评隐患整改时限、整改要求(${props.role === 'maintainer' ? '本养护单位' : '全部'}).csv`, '安评隐患整改时限、整改要求已下载')
 }
 
 const detailVisible = ref(false)
@@ -344,7 +400,11 @@ function previewFixPhoto(url: string) {
   Modal.info({ title: '整改后照片', width: 720, content: h('img', { src: url, style: { width: '100%', borderRadius: '4px' } }) })
 }
 
-// ===== 整改填报（养护单位端：详情展示与整改填报合并弹窗；提交后转只读详情） =====
+// 整改填报单位：养护端=登录养护单位；政府端=转发到的设施管理单位（养护单位转发给管理单位责任人，由其整改）
+const fixUnitOf = computed(() => {
+  if (props.role === 'government') return currentFix.value?.forwarded?.unit || currentFix.value?.unitName || ''
+  return props.maintainerUnit || ''
+})
 const fixVisible = ref(false)
 const fixDetailVisible = ref(false)
 const currentFix = ref<HzRow | null>(null)
@@ -397,7 +457,7 @@ function onForwardSubmitted() {
   forwardVisible.value = false
 }
 function levelColor(lv: string): string { return lv === '重大隐患' ? '#f5222d' : lv === '较大隐患' ? '#fa8c16' : '#1677ff' }
-function resetSearch() { sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, level: undefined, overdue: undefined, status: undefined, forward: undefined, overdueConfirm: false, supervised: false } }
+function resetSearch() { sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, level: undefined, overdue: undefined, status: undefined, forward: undefined, mine: false, overdueConfirm: false, supervised: false } }
 
 // 养护单位操作占位（本轮仅入口展示，逻辑待后续开发说明）：点击提示建设中
 function hintTodo(action: string) {
@@ -408,8 +468,11 @@ function hintTodo(action: string) {
 <style scoped lang="scss">
 .hazard-manage-page { background: #fff; padding: 20px; border-radius: 8px; }
 .search-bar { margin-bottom: 16px; padding: 16px; background: #fafafa; border-radius: 4px; .search-label { font-size: 14px; color: rgba(0, 0, 0, 0.85); margin-right: 4px; } }
-// 操作行：左=待确认提示（米黄条）·右=安评隐患整改时限、整改要求下载
+// 操作行：左=导出按钮（橙色，政府端）+待确认提示（米黄条）·右=安评隐患整改时限、整改要求下载（养护/政府端）
 .tip-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.tip-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.export-btn { background: #e6a23c; border-color: #e6a23c; color: #fff; font-weight: 500;
+  &:hover { background: #f0a94e; border-color: #f0a94e; } }
 .download-btn { background: #1677ff; border-color: #1677ff; color: #fff; font-weight: 500;
   &:hover { background: #4096ff; border-color: #4096ff; } }
 // 待确认隐患提示条（污水同款：米黄底+橙字+橙色去确认按钮）
@@ -423,10 +486,9 @@ function hintTodo(action: string) {
 .confirm-deadline-box { display: inline-block; padding: 2px 8px; border: 1px solid #f5222d; border-radius: 4px; font-size: 12px; color: rgba(0, 0, 0, 0.85); line-height: 1.7; margin-bottom: 6px; white-space: nowrap; }
 .status-tag { display: inline-block; padding: 1px 10px; border-radius: 4px; font-size: 12px;
   &.s-wait { color: #fa8c16; background: #fff7e6; }
-  &.s-doing { color: #1677ff; background: #e6f4ff; }
-  &.s-done0 { color: #13c2c2; background: #e6fffb; }
   &.s-verify { color: #d48806; background: #fdf6ec; }
-  &.s-done { color: #52c41a; background: #f6ffed; } }
+  &.s-done { color: #52c41a; background: #f6ffed; }
+  &.s-reject { color: #f5222d; background: #fff1f0; } }
 // 隐患详情弹窗（污水同款）：蓝字标题+短下划线、概要双列短字段、蓝圆点虚线时间线、底部居中关闭
 .hd-title { font-size: 16px; font-weight: 600; color: #1677ff; line-height: 1.2; padding-top: 2px;
   .hd-title-line { width: 64px; height: 3px; background: #1677ff; border-radius: 2px; margin-top: 6px; } }

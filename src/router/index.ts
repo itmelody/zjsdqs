@@ -416,6 +416,12 @@ const routes = [
         component: () => import('@/views/sa/SaRecordHazardsPage.vue'),
         meta: { title: '安全评估隐患管理' },
       },
+      {
+        path: 'sa-record-statistics',
+        name: 'SaRecordStatistics',
+        component: () => import('@/views/sa/SaRecordStatisticsPage.vue'),
+        meta: { title: '安全评估统计' },
+      },
     ],
   },
   // 企业端（安全评估单位）

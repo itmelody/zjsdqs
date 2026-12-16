@@ -37,7 +37,7 @@
         <div class="dz-node">
           <div class="dz-node-name">整改</div>
           <div class="dz-node-body">
-            <div class="dz-line-row"><span class="dz-label">当前状态：</span><span :class="['status-tag', `s-${STATUS_CLASS[row.fix ? '待审核' : statusBefore]}`]">{{ row.fix ? '待审核' : statusBefore }}</span></div>
+            <div class="dz-line-row"><span class="dz-label">当前状态：</span><span :class="['status-tag', `s-${STATUS_CLASS[row.status] || 'wait'}`]">{{ row.status }}</span></div>
             <!-- 填报表单（单列通栏，必填红星；按污水整改弹窗逐项对齐）；已提交（readonly）→ 只读回显，等编制人审核 -->
             <template v-if="!readonly">
               <div class="fix-form">
@@ -73,6 +73,15 @@
             </template>
           </div>
         </div>
+          <!-- 审核（整改结果审核后显示）：审核人员/时间/结果/意见反馈；驳回后重新填报时也展示驳回意见供补正 -->
+        <div v-if="row.audit" class="dz-node">
+          <div class="dz-node-name">审核</div>
+          <div class="dz-node-body">
+            <div class="dz-line-row"><span class="dz-label">审核人员：</span><span class="dz-value">{{ row.reporter || '—' }}</span><span class="dz-gap"></span><span class="dz-label">审核时间：</span><span class="dz-value">{{ row.audit.time }}</span></div>
+            <div class="dz-line-row"><span class="dz-label">审核结果：</span><span :class="['status-tag', row.audit.choice === '通过' ? 's-done' : 's-reject']">{{ row.audit.choice === '通过' ? '通过' : '审核驳回（退回重新整改）' }}</span></div>
+            <div class="dz-line-row"><span class="dz-label">意见反馈：</span><span class="dz-value">{{ row.audit.note || '—' }}</span></div>
+          </div>
+        </div>
       </div>
     </div>
     <div class="hz-fix-footer">
@@ -96,9 +105,7 @@ defineOptions({ name: 'HazardFixModal' })
 const props = defineProps<{ open: boolean; row: HzRow | null; fixUnit: string; readonly?: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'submitted'): void }>()
 
-const STATUS_CLASS: Record<string, string> = { 待整改: 'wait', 整改中: 'doing', 已整改: 'done0', 待审核: 'verify', 审核通过: 'done' }
-// 未提交过时的当前状态展示（归集默认待整改；重新打开弹窗回显已提交内容仍可修改重报）
-const statusBefore = '待整改'
+const STATUS_CLASS: Record<string, string> = { 待整改: 'wait', 待审核: 'verify', 审核通过: 'done', 审核驳回: 'reject' }
 
 const fixForm = ref<{ desc: string }>({ desc: '' })
 const uploadItems = ref<UploadFile[]>([])
@@ -221,10 +228,9 @@ function levelColor(lv: string): string { return lv === '重大隐患' ? '#f5222
 .upload-entry { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .status-tag { display: inline-block; padding: 1px 10px; border-radius: 4px; font-size: 12px;
   &.s-wait { color: #fa8c16; background: #fff7e6; }
-  &.s-doing { color: #1677ff; background: #e6f4ff; }
-  &.s-done0 { color: #13c2c2; background: #e6fffb; }
   &.s-verify { color: #d48806; background: #fdf6ec; }
-  &.s-done { color: #52c41a; background: #f6ffed; } }
+  &.s-done { color: #52c41a; background: #f6ffed; }
+  &.s-reject { color: #f5222d; background: #fff1f0; } }
 .hz-fix-footer { display: flex; justify-content: center; margin-top: 20px; }
 .sa-hint-toast .ant-message-notice-content { background: #fffbe6 !important; }
 :deep(.ant-upload.ant-upload-select-picture-card) { width: 84px; height: 100px; }

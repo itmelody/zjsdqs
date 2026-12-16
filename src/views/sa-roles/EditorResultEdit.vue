@@ -660,11 +660,22 @@ function buildSeedCompile(): CompileState | null {
     : level === '较大隐患'
       ? '建议限期落实整改并同步完善台账记录，整改完成前加强跟踪复核。'
       : '建议列入本年度养护维修计划限期整改，整改完成前加强日常巡查。'
-  const markSeed = (answers: SheetAnswer[], list: ChecklistItem[], level: string) => {
-    const i = list.findIndex(it => it.level === level)
+  const markSeed = (answers: SheetAnswer[], list: ChecklistItem[], level: string): number => {
+    // 优先取整改期限为「按计划实施」的检查项（与 saHazardData.buildSeedCompileFor 同步：演示确认时限链路）
+    const planIdx = list.findIndex(it => it.level === level && it.dl?.type === '按计划实施')
+    const i = planIdx >= 0 ? planIdx : list.findIndex(it => it.level === level)
     if (i >= 0) {
       const it = list[i]
       answers[i] = { has: '是', note: seedNote(it), advice: seedAdvice(it.level), photo: imgSeed(demoFileName(), PHOTO_POOL, si) }
+    }
+    return i
+  }
+  // 附加第2条（仅设施主体，与 buildSeedCompileFor 同步）：一般·非按计划实施（演示整改填报/隐患转发可操作行）
+  const markSeedExtra = (answers: SheetAnswer[], list: ChecklistItem[], usedIdx: number, siSeq: number) => {
+    const i = list.findIndex((it, k) => k !== usedIdx && it.level === '一般隐患' && it.dl?.type !== '按计划实施')
+    if (i >= 0) {
+      const it = list[i]
+      answers[i] = { has: '是', note: seedNote(it), advice: seedAdvice(it.level), photo: imgSeed(demoFileName(), PHOTO_POOL, siSeq + 2) }
     }
   }
   const presentTypes = FACILITY_TYPE_ORDER.filter(ty => (t.targets || []).some(n => typeOf(n) === ty))
@@ -679,7 +690,8 @@ function buildSeedCompile(): CompileState | null {
     subs.forEach(s => {
       const list = CHECKLIST_OF[s.sheetKey] || []
       const answers: SheetAnswer[] = list.map(() => ({ has: '否', note: '', advice: '', photo: '' }))
-      markSeed(answers, list, si === 0 ? '较大隐患' : si === 1 ? '重大隐患' : '一般隐患')
+      const usedIdx = markSeed(answers, list, si === 0 ? '较大隐患' : si === 1 ? '重大隐患' : '一般隐患')
+      if (k !== 'mgmt') markSeedExtra(answers, list, usedIdx, si)
       st.sheets[s.uid] = answers
       st.sheetEdited[s.uid] = true
       st.sheetOff[s.uid] = []

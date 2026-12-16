@@ -27,7 +27,7 @@
               <!-- 三个确认方式横排（污水同款）；选中隐患转发 → 直接触发转发弹窗（与操作列「隐患转发」同款，档案联动唯一责任人） -->
               <a-radio-group v-model:value="choices[record.key].choice" @change="(e: any) => onChoiceChange(record.key, e)">
                 <a-radio value="本次不确认">本次不确认</a-radio>
-                <a-radio value="隐患转发">隐患转发</a-radio>
+                <a-radio v-if="!noForward" value="隐患转发">隐患转发</a-radio>
                 <a-radio value="设置时限">设置时限</a-radio>
               </a-radio-group>
               <!-- 选中设置时限 → 上传整改计划（污水同款蓝按钮）；已提交可查看详情/重新上传 -->
@@ -121,7 +121,7 @@ import { saveHazardConfirms, loadHazardForwards, type HzRow, type RectifyPlan, t
 import HazardForwardModal from './HazardForwardModal.vue'
 import HazardPlanDetailModal from './HazardPlanDetailModal.vue'
 
-const props = defineProps<{ open: boolean; rows: HzRow[] }>()
+const props = defineProps<{ open: boolean; rows: HzRow[]; noForward?: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved'): void; (e: 'forwarded'): void }>()
 
 // 演示项目库（与评估设施关联的在建/计划养护工程）

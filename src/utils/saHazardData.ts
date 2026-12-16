@@ -25,7 +25,7 @@ export interface HzRow {
   imgSrc?: string       // 预览图（演示资产映射）
   deadline: string      // 整改时限（YYYY-MM-DD）
   overdue: '是' | '否'  // 是否超期未整改
-  status: string        // 状态（待整改 / 整改中 / 已整改 / 待审核 / 审核通过）
+  status: string        // 状态（待整改 / 待审核 / 审核通过 / 审核驳回）
   fromExtra: boolean    // 是否检查范围外隐患
   reporter?: string     // 上报人员（报告编制人）
   reportTime?: string   // 上报时间（送审时间）
@@ -33,6 +33,7 @@ export interface HzRow {
   forwarded?: HazardForward  // 转发信息（养护单位转发至设施管理单位责任人后携带）
   planBased?: boolean        // 检查项整改期限为「按计划实施」（待养护单位确认整改时限）
   confirm?: HazardConfirm    // 整改时限确认结果（养护单位确认后携带）
+  audit?: HazardAudit        // 最近一次审核结果（通过/驳回后携带，详情流程展示）
   supervised: '是' | '否'      // 是否督办（政府端督办操作，当前默认否）
   overdueConfirm: '是' | '否'  // 是否超期未确认时限（转发后责任人未按期确认，当前默认否）
 }
@@ -45,14 +46,21 @@ export interface HazardFix {
   submitTime: string // 提交时间（YYYY-MM-DD HH:mm:ss）
 }
 
+// localStorage 对象存储读取（内部工具；损坏/缺失时回退空对象）
+function readStore<T extends object>(key: string): T {
+  try {
+    const raw = window.localStorage.getItem(key)
+    const o = raw ? JSON.parse(raw) : null
+    return o && typeof o === 'object' ? (o as T) : ({} as T)
+  } catch { return {} as T }
+}
+
 // 整改结果持久化（键=HzRow.key，跨端共享：养护单位端填报、编制人端审核读取）
 const HAZARD_FIX_KEY = 'stdqs-sa-hazard-fix-v1'
+// 各 load 读取前统一确保演示种子就绪（ensureHazardDemoSeeds 为函数声明，模块内可提前调用）
 export function loadHazardFixes(): Record<string, HazardFix> {
-  try {
-    const raw = window.localStorage.getItem(HAZARD_FIX_KEY)
-    const o = raw ? JSON.parse(raw) : null
-    return o && typeof o === 'object' ? o : {}
-  } catch { return {} }
+  ensureHazardDemoSeeds()
+  return readStore<Record<string, HazardFix>>(HAZARD_FIX_KEY)
 }
 export function saveHazardFix(key: string, fix: HazardFix): void {
   try {
@@ -77,11 +85,8 @@ export interface HazardAudit {
 }
 const HAZARD_AUDIT_KEY = 'stdqs-sa-hazard-audit-v1'
 export function loadHazardAudits(): Record<string, HazardAudit> {
-  try {
-    const raw = window.localStorage.getItem(HAZARD_AUDIT_KEY)
-    const o = raw ? JSON.parse(raw) : null
-    return o && typeof o === 'object' ? o : {}
-  } catch { return {} }
+  ensureHazardDemoSeeds()
+  return readStore<Record<string, HazardAudit>>(HAZARD_AUDIT_KEY)
 }
 export function saveHazardAudit(key: string, audit: HazardAudit): void {
   try {
@@ -100,11 +105,14 @@ export function removeHazardFix(key: string): void {
     }
   } catch { /* 忽略 */ }
 }
-// 合并审核结果：通过 → 状态审核通过（整改闭环）
-export function applyAudits(rows: HzRow[], audits: Record<string, HazardAudit>): HzRow[] {
+// 合并审核结果：通过 → 状态审核通过（整改闭环）；驳回 → 未重新提交时状态已驳回；重新提交后回待审核
+// （驳回流程记录始终保留在 audit 字段，整改详情填报页回显驳回意见供养护单位补正）
+export function applyAudits(rows: HzRow[], audits: Record<string, HazardAudit>, fixes: Record<string, HazardFix>): HzRow[] {
   return rows.map(r => {
     const a = audits[r.key]
-    return a && a.choice === '通过' ? { ...r, status: '审核通过' } : r
+    if (!a) return r
+    if (a.choice === '通过') return { ...r, status: '审核通过', audit: a }
+    return { ...r, status: fixes[r.key] ? '待审核' : '审核驳回', audit: a }
   })
 }
 
@@ -119,11 +127,8 @@ export interface HazardForward {
 }
 const HAZARD_FORWARD_KEY = 'stdqs-sa-hazard-forward-v1'
 export function loadHazardForwards(): Record<string, HazardForward> {
-  try {
-    const raw = window.localStorage.getItem(HAZARD_FORWARD_KEY)
-    const o = raw ? JSON.parse(raw) : null
-    return o && typeof o === 'object' ? o : {}
-  } catch { return {} }
+  ensureHazardDemoSeeds()
+  return readStore<Record<string, HazardForward>>(HAZARD_FORWARD_KEY)
 }
 export function saveHazardForward(key: string, fwd: HazardForward): void {
   try {
@@ -157,11 +162,8 @@ export interface HazardConfirm {
 }
 const HAZARD_CONFIRM_KEY = 'stdqs-sa-hazard-confirm-v1'
 export function loadHazardConfirms(): Record<string, HazardConfirm> {
-  try {
-    const raw = window.localStorage.getItem(HAZARD_CONFIRM_KEY)
-    const o = raw ? JSON.parse(raw) : null
-    return o && typeof o === 'object' ? o : {}
-  } catch { return {} }
+  ensureHazardDemoSeeds()
+  return readStore<Record<string, HazardConfirm>>(HAZARD_CONFIRM_KEY)
 }
 export function saveHazardConfirms(items: Record<string, HazardConfirm>): void {
   try {
@@ -182,6 +184,18 @@ export function applyConfirms(rows: HzRow[], confirms: Record<string, HazardConf
     }
     return { ...r, confirm: c }
   })
+}
+
+// 隐患督办标记（是否督办=是；政府端督办责令整改的操作入口待后续开发，演示期由种子预置一条督办数据）
+export interface HazardSupervised { time: string }
+const HAZARD_SUPERVISED_KEY = 'stdqs-sa-hazard-supervised-v1'
+export function loadHazardSupervised(): Record<string, HazardSupervised> {
+  ensureHazardDemoSeeds()
+  return readStore<Record<string, HazardSupervised>>(HAZARD_SUPERVISED_KEY)
+}
+// 合并督办标记：有记录 → 是否督办=是
+export function applySupervised(rows: HzRow[], sup: Record<string, HazardSupervised>): HzRow[] {
+  return rows.map(r => (sup[r.key] ? { ...r, supervised: '是' } : r))
 }
 
 // ===== 隐患转发责任人：与档案管理数据联动 =====
@@ -290,6 +304,7 @@ const SEED_NOTE = (it: ChecklistItem) => it.method.includes('现场')
   : `经查阅台账资料核实，${it.desc}，已向管养单位现场反馈确认。`
 
 // 演示种子编制内容（规则与 EditorResultEdit.buildSeedCompile 一致：mgmt 较大+范围外1条；首个设施主体重大；其余各1条一般）
+// 每设施主体附加第2条「是」项（一般·非按计划实施：演示隐患管理整改填报/转发入口）
 export function buildSeedCompileFor(task: SaTaskRow): CompileState {
   const st: CompileState = { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, figures: [[], [], [], []], images: {} }
   const checkerSeeds = ['林建国', '孙志强', '马文斌', '韩雪梅']
@@ -314,6 +329,16 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
         const ph = nowStamp()
         st.images[ph] = PHOTO_POOL[si % 4]
         answers[idx] = { has: '是', note: SEED_NOTE(it), advice: SEED_ADVICE(it.level), photo: ph }
+      }
+      // 附加第2条（仅设施主体）：一般·非按计划实施（跳过已用项；演示整改填报/隐患转发可操作行）
+      if (k !== 'mgmt') {
+        const i2 = list.findIndex((it, i) => i !== idx && it.level === '一般隐患' && it.dl?.type !== '按计划实施')
+        if (i2 >= 0) {
+          const it2 = list[i2]
+          const ph2 = nowStamp()
+          st.images[ph2] = PHOTO_POOL[(si + 2) % 4]
+          answers[i2] = { has: '是', note: SEED_NOTE(it2), advice: SEED_ADVICE(it2.level), photo: ph2 }
+        }
       }
       st.sheets[s.uid] = answers
       st.sheetEdited[s.uid] = true
@@ -394,7 +419,7 @@ export function collectHazards(tasks: SaTaskRow[], imgResolver?: (fileName: stri
   return rows
 }
 
-function rowOf(t: SaTaskRow, subject: string, sheetKey: string, level: string, desc: string, advice: string, photo: string, compile: CompileState, dl: { deadline: string; overdue: '是' | '否'; planBased?: boolean }, imgResolver: ((f: string) => string | undefined) | undefined, fromExtra: boolean): HzRow {
+function rowOf(t: SaTaskRow, subject: string, sheetKey: string, level: string, desc: string, advice: string, photo: string, compile: CompileState, dl: { deadline: string; overdue: string; planBased?: boolean }, imgResolver: ((f: string) => string | undefined) | undefined, fromExtra: boolean): HzRow {
   const unit = sheetKey === 'mgmt' ? '安全管理' : sheetKey
   const facilityType = sheetKey === 'mgmt' ? '安全管理' : bigCat(sheetKey)
   const img = photo && imgResolver ? imgResolver(photo) : undefined
@@ -411,4 +436,107 @@ function rowOf(t: SaTaskRow, subject: string, sheetKey: string, level: string, d
     supervised: '否', overdueConfirm: '否',
     reporter: t.editorName || '', reportTime: t.submitTime || '',
   }
+}
+
+// ============================================================
+// 演示种子：隐患整改填报/转发/确认/审核预置数据（任务14·余杭，与 buildSeedCompileFor 生成的隐患 key 对齐）
+// 场景覆盖：审核通过闭环 / 待审核 / 转发管理单位后填报 / 政府督办 / 设置时限整改计划 / 按计划实施待确认
+// 幂等：模块级标记防高频重入 + localStorage 标记仅首次写入（merge 不覆盖已有操作）；标记随 stdqs-sa-* 清理流程一并清除
+// v2：每设施主体新增第2条隐患（可填报/可转发），种子扩充后标记升级，旧标清除后重新补齐
+// v3：新增2条审核驳回演练数据（审核驳回状态+驳回意见）；通过条目补充审核意见；状态口径：待整改/待审核/审核通过/审核驳回
+// ============================================================
+const HAZARD_DEMO_SEED_FLAG = 'stdqs-sa-hazard-demo-seeded-v3'
+let demoSeedTried = false
+export function ensureHazardDemoSeeds(): void {
+  if (demoSeedTried) return
+  demoSeedTried = true
+  try {
+    if (window.localStorage.getItem(HAZARD_DEMO_SEED_FLAG)) return
+    const day = 86400000
+    const stamp = (offsetDays: number, hm: string) => {
+      const d = new Date(Date.now() - offsetDays * day)
+      return `${fmt(d)} ${hm}`
+    }
+    const MAINT = '杭州市余杭市政养护有限公司'
+    const MGMT = '余杭区市政设施管理中心'
+    const k = (subject: string, desc: string, extra = '') => `14|${subject}|${extra}|${desc}`.slice(0, 120)
+
+    // 整改填报：迎宾大道（审核通过）、临平山隧道（待审核）、资质证书（待审核）、应急物资（转发管理单位后填报→待审核）
+    const fixes = readStore<Record<string, HazardFix>>(HAZARD_FIX_KEY)
+    const put = (key: string, desc: string, photo: string, unit: string, days: number, hm: string) => {
+      if (!fixes[key]) fixes[key] = { desc, photos: [photo], unit, submitTime: stamp(days, hm) }
+    }
+    put(k('迎宾大道', '不明原因开裂、塌陷、冒水'),
+      '已对塌陷冒水段实施注浆处治并重铺沥青面层，处治后连续三天加密观测无新增变形，复检合格。',
+      PHOTO_POOL[0], MAINT, 5, '10:24:57')
+    put(k('临平山隧道', '护坡或挡墙泄水孔堵塞，边沟淤塞，可能影响行车安全'),
+      '已完成洞口护坡泄水孔疏通与边沟清淤，同步设置挡墙截水沟，雨后复查排水通畅。',
+      PHOTO_POOL[2], MAINT, 2, '15:41:23')
+    put(k(MAINT, '养护单位相应资质证书或安全生产许可证不在有效期内'),
+      '安全生产许可证已完成续期换证（有效期三年），已同步更新从业人员台账并报机构备案。',
+      PHOTO_POOL[3], MAINT, 2, '09:18:46')
+    put(k(MAINT, '应急物资台账与实物不符，部分防汛物资已超过保质期', 'x0'),
+      '已完成防汛物资全面盘点，补充沙袋200只、抽水泵2台，超期物资全部更换并建立季度核查机制。',
+      PHOTO_POOL[1], MGMT, 1, '14:36:12')
+
+    // 转发：应急物资隐患由养护单位转发至设施管理单位责任人（档案联动）；
+    // + 临平大桥泄水管隐患转发（未填报 → 演示政府端承接转发隐患的整改填报）
+    const forwards = readStore<Record<string, HazardForward>>(HAZARD_FORWARD_KEY)
+    const fwdKey = k(MAINT, '应急物资台账与实物不符，部分防汛物资已超过保质期', 'x0')
+    if (!forwards[fwdKey]) {
+      forwards[fwdKey] = {
+        officer: '李强', contact: '0571-88500002', dept: MGMT,
+        orgPath: orgPathOf(MGMT, '杭州市余杭区'), unit: MGMT, time: stamp(4, '11:05:38'),
+      }
+    }
+    const bridgeOfficer = officerOfHazard({ subject: '临平大桥', unit: '城市桥梁', unitName: '余杭区市政设施管理中心', region: '杭州市余杭区' })
+    if (bridgeOfficer) {
+      const pipeKey = k('临平大桥', '泄水管直径过小导致桥面雨水不能及时排走而形成积水')
+      if (!forwards[pipeKey]) {
+        forwards[pipeKey] = {
+          officer: bridgeOfficer.name, contact: bridgeOfficer.contact, dept: bridgeOfficer.unit,
+          orgPath: bridgeOfficer.orgPath, unit: bridgeOfficer.unit, time: stamp(3, '09:52:17'),
+        }
+      }
+    }
+
+    // 确认时限（设置时限+整改计划）：临平大桥栏杆间距隐患（按计划实施第1条）→ 演示整改计划详情/整改填报链路
+    const confirms = readStore<Record<string, HazardConfirm>>(HAZARD_CONFIRM_KEY)
+    const railKey = k('临平大桥', '栏杆竖直构件间的最大净间距大于110mm')
+    if (!confirms[railKey]) {
+      confirms[railKey] = {
+        choice: '设置时限',
+        plan: {
+          desc: '按2026年度栏杆专项整治计划实施：先行安装临时警示带与防坠网，同步委托原设计单位出具改造方案，分批更换不满足净距要求的栏杆竖杆，完成后组织专项验收销号。',
+          files: [],
+          days: 45,
+          contact: '陈建国', contactPhone: '0571-88501002',
+          resp: bridgeOfficer?.name || '沈国强', respPhone: bridgeOfficer?.contact || '0571-86220045',
+          project: '2026年度余杭区道桥隧设施维修工程',
+        },
+        time: stamp(6, '10:18:44'),
+      }
+    }
+
+    // 审核：迎宾大道整改结果审核通过（闭环演示）；天桥栏杆松动/隧道止水带被驳回（退回重新整改演示，详情可见驳回意见）
+    const audits = readStore<Record<string, HazardAudit>>(HAZARD_AUDIT_KEY)
+    const putAudit = (key: string, choice: '通过' | '驳回', note: string, days: number, hm: string) => {
+      if (!audits[key]) audits[key] = { choice, note, time: stamp(days, hm) }
+    }
+    putAudit(k('迎宾大道', '不明原因开裂、塌陷、冒水'), '通过', '已按要求完成注浆处治并重铺面层，复测无新增变形，同意该隐患销号。', 3, '16:52:09')
+    putAudit(k('世纪大道人行天桥', '栏杆构件存在松动错位等'), '驳回', '仅更换了松动构件，未附紧固件扭矩复检记录，且整改照片未覆盖全桥两侧，请补充完整后重新提交。', 2, '14:05:33')
+    putAudit(k('临平山隧道', '接缝处止水带外露，可能影响行车安全'), '驳回', '整改照片仅体现止水带复位，未见接缝渗水处理效果及止水带材料合格证明，请按整改要求完善后重新提交。', 1, '10:47:21')
+
+    // 督办：临平山隧道泄水孔堵塞隐患督办中完成整改（待审核销号，演示「督办隐患」筛选与是否督办列）
+    const supervised = readStore<Record<string, HazardSupervised>>(HAZARD_SUPERVISED_KEY)
+    const supKey = k('临平山隧道', '护坡或挡墙泄水孔堵塞，边沟淤塞，可能影响行车安全')
+    if (!supervised[supKey]) supervised[supKey] = { time: stamp(2, '10:12:36') }
+
+    window.localStorage.setItem(HAZARD_FIX_KEY, JSON.stringify(fixes))
+    window.localStorage.setItem(HAZARD_FORWARD_KEY, JSON.stringify(forwards))
+    window.localStorage.setItem(HAZARD_CONFIRM_KEY, JSON.stringify(confirms))
+    window.localStorage.setItem(HAZARD_AUDIT_KEY, JSON.stringify(audits))
+    window.localStorage.setItem(HAZARD_SUPERVISED_KEY, JSON.stringify(supervised))
+    window.localStorage.setItem(HAZARD_DEMO_SEED_FLAG, '1')
+  } catch { /* 存储异常时忽略，不影响页面运行 */ }
 }

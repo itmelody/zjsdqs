@@ -1,7 +1,7 @@
 <template>
-  <!-- 政府端·安全评估隐患管理（先按政府查看视角：全部机构归集的隐患；后续按用户指示调整） -->
+  <!-- 政府端·安全评估隐患管理：全量归集视角，有确认隐患功能，无隐患转发 -->
   <div>
-    <HazardManageList role="maintainer" maintainer-unit="__GOV_ALL__" />
+    <HazardManageList role="government" maintainer-unit="__GOV_ALL__" />
   </div>
 </template>
 
