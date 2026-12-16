@@ -119,8 +119,8 @@
     <!-- 检查项编辑弹窗 -->
     <a-modal v-model:open="itemModalVisible" :title="itemEditMode === 'add' ? '新建检查内容' : '编辑检查内容'" width="620px" okText="确 定" cancelText="取 消" @ok="saveItem" @cancel="itemModalVisible = false">
       <a-form :label-col="{ span: 7 }" :wrapper-col="{ span: 16 }">
-        <a-form-item label="一级评估项目" required><a-input v-model:value="itemForm.group" placeholder="如：管理体系 / 桥面系 / 机电设施" /></a-form-item>
-        <a-form-item label="二级评估项目" required><a-input v-model:value="itemForm.item" placeholder="如：教育培训 / 桥面铺装 / 通风设施" /></a-form-item>
+        <a-form-item label="一级评估项目" required><a-input v-model:value="itemForm.group" placeholder="请输入一级评估项目" /></a-form-item>
+        <a-form-item label="二级评估项目" required><a-input v-model:value="itemForm.item" placeholder="请输入二级评估项目" /></a-form-item>
         <a-form-item label="隐患等级" required>
           <a-select v-model:value="itemForm.level" placeholder="请选择" style="width: 200px" allowClear>
             <a-select-option v-for="lv in HAZARD_LEVELS" :key="lv" :value="lv">{{ lv }}</a-select-option>
@@ -128,6 +128,9 @@
         </a-form-item>
         <a-form-item label="是否必查" required>
           <a-radio-group v-model:value="itemForm.mustCheck"><a-radio value="是">是</a-radio><a-radio value="否">否</a-radio></a-radio-group>
+        </a-form-item>
+        <a-form-item label="是否需要关联工程项目" required>
+          <a-radio-group v-model:value="itemForm.linkProject"><a-radio value="是">是</a-radio><a-radio value="否">否</a-radio></a-radio-group>
         </a-form-item>
         <a-form-item label="隐患问题描述" required><a-textarea v-model:value="itemForm.desc" placeholder="请输入隐患问题描述" :rows="3" /></a-form-item>
         <a-form-item label="建议整改措施"><a-textarea v-model:value="itemForm.advice" placeholder="请输入建议整改措施" :rows="3" /></a-form-item>
@@ -140,11 +143,6 @@
           <a-input v-if="itemForm.deadlineType === '自定义天数'" v-model:value="itemForm.deadlineDays" placeholder="请输入天数" :maxlength="3" style="width: 140px; margin-top: 6px">
             <template #suffix>天</template>
           </a-input>
-        </a-form-item>
-        <a-form-item label="检查方式" required>
-          <a-select v-model:value="itemForm.method" placeholder="请选择检查方式" allowClear>
-            <a-select-option v-for="m in METHODS" :key="m" :value="m">{{ m }}</a-select-option>
-          </a-select>
         </a-form-item>
       </a-form>
     </a-modal>
@@ -175,14 +173,12 @@ import type { ChecklistItem } from '@/utils/saChecklistData'
 
 // ===== 道桥隧导则口径：评估类型两级 =====
 const EVAL_TYPES = ['安全管理评估', '设施安全评估'] as const
-const METHODS = ['查阅资料', '人员访谈', '现场检查', '查阅检测报告', '分析监测数据', '查阅检测报告（或分析监测数据）'] as const
 
 // ===== 数据模型 =====
 interface SheetItem {
   itemId: number; group: string; item: string; level: string
-  mustCheck: '是' | '否'; desc: string; advice: string
+  mustCheck: '是' | '否'; linkProject: '是' | '否'; desc: string; advice: string
   deadlineType: '立即整改' | '按计划实施' | '自定义天数'; deadlineDays: string
-  method: string
 }
 interface CheckRow { checkId: number; evalType: string; unitName: string; sheetName: string; items: SheetItem[] }
 interface MaterialRow { matId: number; evalType: string; matName: string; required: '是' | '否' }
@@ -196,9 +192,9 @@ function toItems(list: ChecklistItem[]): SheetItem[] {
   return list.map(o => ({
     itemId: ++itemSeq, group: o.group, item: o.item, level: o.level,
     mustCheck: (o.level === '重大隐患' || o.level === '较大隐患') ? '是' as const : '否' as const,
+    linkProject: '否' as const,
     desc: o.desc, advice: '',
     deadlineType: o.dl.type, deadlineDays: o.dl.type === '自定义天数' && o.dl.days ? String(o.dl.days) : '',
-    method: o.method,
   }))
 }
 // 展示用：整改期限文本
@@ -254,11 +250,9 @@ const itemColumns = [
   { title: '一级评估项目', dataIndex: 'group', key: 'group', width: 120, customCell: (record: SheetItem, index: number) => ({ rowSpan: itemGroupSpan(record, index) }) },
   { title: '二级评估项目', dataIndex: 'item', key: 'item', width: 130 },
   { title: '隐患等级', key: 'level', width: 92 },
-  { title: '是否必查', key: 'mustCheck', width: 84, customRender: ({ record }: { record: SheetItem }) => record.mustCheck },
   { title: '隐患问题描述', dataIndex: 'desc', key: 'desc' },
   { title: '建议整改措施', dataIndex: 'advice', key: 'advice', width: 150, ellipsis: true },
   { title: '整改期限', key: 'deadline', width: 100, customRender: ({ record }: { record: SheetItem }) => deadlineText(record) },
-  { title: '检查方式', dataIndex: 'method', key: 'method', width: 175 },
   { title: '操作', key: 'action', width: 200, fixed: 'right' as const },
 ]
 const unitCols = [
@@ -412,24 +406,21 @@ const itemEditMode = ref<'add' | 'edit'>('add')
 const itemEditIndex = ref(-1)
 interface ItemFormState {
   group: string; item: string; level: string
-  mustCheck: '是' | '否'; desc: string; advice: string
+  mustCheck: '是' | '否'; linkProject: '是' | '否'; desc: string; advice: string
   deadlineType: '立即整改' | '按计划实施' | '自定义天数' | undefined; deadlineDays: string
-  method: string
 }
-const itemForm = ref<ItemFormState>({ group: '', item: '', level: undefined as unknown as string, mustCheck: '是', desc: '', advice: '', deadlineType: undefined, deadlineDays: '', method: '' })
+const itemForm = ref<ItemFormState>({ group: '', item: '', level: undefined as unknown as string, mustCheck: '是', linkProject: '否', desc: '', advice: '', deadlineType: undefined, deadlineDays: '' })
 function openItemModal(mode: 'add' | 'edit', record?: SheetItem, index?: number) {
   itemEditMode.value = mode
   if (mode === 'add') {
     itemEditIndex.value = -1
-    const last = sheetForm.value.items[sheetForm.value.items.length - 1]
-    itemForm.value = { group: last ? last.group : '', item: '', level: undefined as unknown as string, mustCheck: '是', desc: '', advice: '', deadlineType: undefined, deadlineDays: '', method: '' }
+    itemForm.value = { group: '', item: '', level: undefined as unknown as string, mustCheck: '是', linkProject: '否', desc: '', advice: '', deadlineType: undefined, deadlineDays: '' }
   } else if (record && index !== undefined) {
     itemEditIndex.value = index
     itemForm.value = {
       group: record.group, item: record.item, level: record.level,
-      mustCheck: record.mustCheck, desc: record.desc, advice: record.advice,
+      mustCheck: record.mustCheck, linkProject: record.linkProject, desc: record.desc, advice: record.advice,
       deadlineType: record.deadlineType, deadlineDays: record.deadlineDays,
-      method: record.method,
     }
   }
   itemModalVisible.value = true
@@ -442,7 +433,6 @@ function saveItem() {
   if (!f.desc.trim()) { Modal.warning({ title: '提示', content: '请输入隐患问题描述。' }); return }
   if (!f.deadlineType) { Modal.warning({ title: '提示', content: '请选择整改期限。' }); return }
   if (f.deadlineType === '自定义天数' && !/^\d+$/.test(f.deadlineDays.trim())) { Modal.warning({ title: '提示', content: '自定义天数请输入正整数天数。' }); return }
-  if (!f.method) { Modal.warning({ title: '提示', content: '请选择检查方式。' }); return }
   const payload = { ...f, group: f.group.trim(), item: f.item.trim(), desc: f.desc.trim(), advice: f.advice.trim(), deadlineDays: f.deadlineDays.trim() }
   if (itemEditMode.value === 'add') {
     sheetForm.value.items.push({ itemId: ++itemSeq, ...payload })
@@ -468,7 +458,7 @@ function removeItem(index: number) {
   Modal.confirm({ title: '删除确认', content: '确定删除该检查内容吗？', onOk() { sheetForm.value.items.splice(index, 1) } })
 }
 function batchImport() { Modal.info({ title: '批量导入', content: '请先下载导入模板，按模板格式填写后上传（演示环境）。' }) }
-function downloadTemplate() { Modal.info({ title: '下载导入模板', content: '导入模板：一级评估项目 / 二级评估项目 / 隐患等级 / 隐患问题描述 / 检查方式 / 整改期限（演示环境）。' }) }
+function downloadTemplate() { Modal.info({ title: '下载导入模板', content: '导入模板：一级评估项目 / 二级评估项目 / 隐患等级 / 是否必查 / 是否需要关联工程项目 / 隐患问题描述 / 整改期限（演示环境）。' }) }
 
 // ===== 材料附件 =====
 const materialModalVisible = ref(false)

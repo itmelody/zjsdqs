@@ -32,13 +32,13 @@
           <a v-if="(record as SaTaskRow).status === '待认领'" style="color: #1677ff; font-weight: 500" @click="doClaim(record as SaTaskRow)">认领</a>
           <a v-if="canEdit(record as SaTaskRow)" style="margin-right: 8px; color: #1677ff; font-weight: 500" @click="goEdit(record as SaTaskRow)">{{ (record as SaTaskRow).status === '驳回' ? '重新编制' : '编制' }}</a>
           <a v-if="canDetail(record as SaTaskRow)" style="margin-right: 8px" @click="goEdit(record as SaTaskRow)">详情</a>
-          <a v-if="(record as SaTaskRow).status === '审核通过' && (record as SaTaskRow).reportUploaded === '是'" @click="viewReport">查看安评报告附件</a>
+          <a v-if="(record as SaTaskRow).status === '审核通过' && (record as SaTaskRow).reportUploaded === '是'" @click="viewReport(record as SaTaskRow)">查看安评报告附件</a>
         </template>
       </template>
     </a-table>
 
-    <!-- 评估对象明细弹窗（树状：大类→设施类型→设施，节点带总数，默认全展开；:key 按目标行重挂载，避免二次打开时展开态丢失） -->
-    <a-modal v-model:open="targetsVisible" :title="targetsTitle" width="560px" :footer="null">
+    <!-- 评估对象明细弹窗（树状：大类→设施类型→设施，节点带总数，默认全展开；:key 按目标行重挂载，避免二次打开时展开态丢失；内容超出固定高度后滚动） -->
+    <a-modal v-model:open="targetsVisible" :title="targetsTitle" width="560px" :footer="null" :body-style="{ maxHeight: '60vh', overflowY: 'auto' }">
       <a-tree
         v-if="targetsTreeData.length"
         :key="currentTarget?.id"
@@ -89,7 +89,8 @@
 <script setup lang="ts">
 import { ref, computed, h } from 'vue'
 import { useRouter } from 'vue-router'
-import { Modal } from 'ant-design-vue'
+import { Modal, message } from 'ant-design-vue'
+import { downloadSaReport } from '@/utils/saReportDoc'
 import { ExclamationCircleFilled } from '@ant-design/icons-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import type { SaTaskRow } from '@/stores/saTasks'
@@ -199,7 +200,15 @@ function goEdit(t: SaTaskRow) {
   router.push({ path: `/sa-editor/result/edit`, query: { id: String(t.id), mode } })
 }
 
-function viewReport() { Modal.info({ title: '评估报告附件', content: '查看安评报告附件（演示环境）。' }) }
+function viewReport(t: SaTaskRow) {
+  // 生成并下载安评报告 Word
+  message.loading({ content: '正在生成安评报告…', class: 'sa-hint-toast' })
+  downloadSaReport(t).then(name => {
+    message.success({ content: `安评报告已生成并下载：${name}`, class: 'sa-hint-toast' })
+  }).catch(() => {
+    message.warning({ content: '报告生成失败，请重试。', class: 'sa-hint-toast' })
+  })
+}
 
 // ===== 评估对象明细（树状：大类→设施类型→设施，节点带总数，与政府端同款） =====
 const targetsVisible = ref(false)

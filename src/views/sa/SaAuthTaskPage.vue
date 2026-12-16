@@ -37,7 +37,7 @@
         </template>
         <template v-if="column.key === 'action'">
           <a style="margin-right: 8px" v-if="(record as TaskRow).status === '审核通过' || (record as TaskRow).status === '驳回'" @click="goDetail(record as TaskRow)">详情</a>
-          <a style="margin-right: 8px" v-if="(record as TaskRow).reportUploaded === '是' && (record as TaskRow).status === '审核通过'" @click="viewReport">查看安评报告附件</a>
+          <a style="margin-right: 8px" v-if="(record as TaskRow).reportUploaded === '是' && (record as TaskRow).status === '审核通过'" @click="viewReport(record as TaskRow)">查看安评报告附件</a>
           <a style="color: #ff4d4f" v-if="(record as TaskRow).status === '待认领'" @click="handleVoid(record as TaskRow)">作废</a>
         </template>
       </template>
@@ -128,8 +128,8 @@
       </div>
     </a-modal>
 
-    <!-- 评估对象明细弹窗（树状分层展示，节点带总数，默认全部展开；:key 按目标行强制重挂载，避免二次打开时展开态丢失） -->
-    <a-modal v-model:open="targetsVisible" :title="targetsModalTitle" width="560px" :footer="null">
+    <!-- 评估对象明细弹窗（树状分层展示，节点带总数，默认全部展开；:key 按目标行强制重挂载，避免二次打开时展开态丢失；内容超出固定高度后滚动） -->
+    <a-modal v-model:open="targetsVisible" :title="targetsModalTitle" width="560px" :footer="null" :body-style="{ maxHeight: '60vh', overflowY: 'auto' }">
       <a-tree
         v-if="targetsTreeData.length"
         :key="currentTargetRow?.id"
@@ -149,7 +149,8 @@
 <script setup lang="ts">
 import { ref, computed, watch, h } from 'vue'
 import { PlusOutlined, ExclamationCircleFilled, SearchOutlined } from '@ant-design/icons-vue'
-import { Modal } from 'ant-design-vue'
+import { Modal, message } from 'ant-design-vue'
+import { downloadSaReport } from '@/utils/saReportDoc'
 import { mockRoads } from '@/utils/mockRoadData'
 import { mockBridges } from '@/utils/mockData'
 import { mockTunnels } from '@/utils/mockTunnelData'
@@ -184,13 +185,23 @@ const FACILITY_TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '�
 const SHORT_TYPE: Record<string, string> = { 城市道路: '道路', 城市桥梁: '桥梁', 人行天桥: '天桥', 城市隧道: '隧道', 人行地道: '地道', 下穿通道: '下穿' }
 // 设施名→类型反查（供列表明细弹窗）
 const FACILITY_TYPE_OF = new Map(FACILITY_POOL.map(f => [f.name, f.type]))
+// 池外设施名称回退分类（与编制/校对端 typeOf 同口径）：演示任务评估对象可含档案池外设施；
+// 池内设施仍以档案类型优先，回退仅对池外名字生效
+function nameTypeOf(name: string): string {
+  if (name.includes('地道') || name.includes('下穿通道')) return '人行地道'
+  if (name.includes('天桥')) return '人行天桥'
+  if (name.includes('隧道')) return '城市隧道'
+  if (name.includes('桥')) return '城市桥梁'
+  return '城市道路'
+}
+const typeOfName = (name: string): string => FACILITY_TYPE_OF.get(name) || nameTypeOf(name)
 // 大类归并口径（对齐三份导则）：人行天桥计入桥梁，人行地道/下穿通道计入隧道
 const FACILITY_CATEGORY: Record<string, string> = { 城市道路: '道路', 城市桥梁: '桥梁', 人行天桥: '桥梁', 城市隧道: '隧道', 人行地道: '隧道', 下穿通道: '隧道' }
 // 列表「评估对象」列按大类细分数：如「2条道路、1条桥梁、1条隧道」
 function targetsSummary(r: TaskRow): string {
   const cnt = new Map<string, number>()
   r.targets.forEach(name => {
-    const cat = FACILITY_CATEGORY[FACILITY_TYPE_OF.get(name) || ''] || '其他'
+    const cat = FACILITY_CATEGORY[typeOfName(name)] || '其他'
     cnt.set(cat, (cnt.get(cat) || 0) + 1)
   })
   return ['道路', '桥梁', '隧道', '其他'].filter(c => cnt.has(c)).map(c => `${cnt.get(c)}条${c}`).join('、') || '0条'
@@ -214,7 +225,7 @@ function buildTree(names: string[], keyword = ''): TreeNode[] {
   const matched = kw ? names.filter(n => n.includes(kw)) : names
   return TREE_LAYERS.map(({ cat, subs }) => {
     const children = subs.map(sub => {
-      const leafs = matched.filter(n => FACILITY_TYPE_OF.get(n) === sub).map(n => ({ key: n, title: n, isLeaf: true }))
+      const leafs = matched.filter(n => typeOfName(n) === sub).map(n => ({ key: n, title: n, isLeaf: true }))
       return leafs.length ? { key: `__sub__${sub}`, title: sub, children: leafs, count: leafs.length } : null
     }).filter(Boolean) as TreeNode[]
     // 大类总数 = 各小类叶子数之和
@@ -403,7 +414,15 @@ function submitForm() {
   saTasksStore.addTask({ unitName: f.unitName, targets: [...f.targets], year: f.year, status: '待认领', orgName: f.orgName, reportUploaded: '否', remark: f.remark, creator: '王敏', createTime })
   modalVisible.value = false
 }
-function viewReport() { Modal.info({ title: '评估报告附件', content: '查看安评报告附件（演示环境）。' }) }
+function viewReport(r: TaskRow) {
+  // 生成并下载安评报告 Word（各角色对审核通过任务均可查看下载）
+  message.loading({ content: '正在生成安评报告…', class: 'sa-hint-toast' })
+  downloadSaReport(r).then(name => {
+    message.success({ content: `安评报告已生成并下载：${name}`, class: 'sa-hint-toast' })
+  }).catch(() => {
+    message.warning({ content: '报告生成失败，请重试。', class: 'sa-hint-toast' })
+  })
+}
 
 // ===== 评估对象明细弹窗（树状：大类→设施类型→设施，节点带总数，默认全展开） =====
 const targetsVisible = ref(false)
@@ -423,7 +442,7 @@ const targetsTreeData = computed(() => {
   const targets = currentTargetRow.value?.targets || []
   const groups = new Map<string, Map<string, string[]>>()
   targets.forEach(name => {
-    const type = FACILITY_TYPE_OF.get(name) || '—'
+    const type = typeOfName(name)
     const cat = bigCategoryOf(type)
     if (!groups.has(cat)) groups.set(cat, new Map())
     if (!groups.get(cat)!.has(type)) groups.get(cat)!.set(type, [])

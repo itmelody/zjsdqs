@@ -7,6 +7,9 @@
         <span class="edit-title">{{ readOnly ? '安全评估管理详情' : '安全评估管理（编制）' }}</span>
       </div>
       <div v-if="!readOnly" class="head-actions">
+        <!-- 演示专用一键填报/清除（勿开发为正式功能）：未完成时一键填满全部必填项；填报后常驻切换为清除，点击恢复未编制初始态 -->
+        <a-button v-if="!compileDone" class="btn-demo-fill" @click="oneClickFill">一键填报（这是演示按钮，勿开发）</a-button>
+        <a-button v-else class="btn-demo-fill btn-demo-clear" @click="oneClickClear">清除（这是演示按钮，勿开发）</a-button>
         <!-- 提交校核状态按钮（污水系统同款）：未完成置灰但可点击，点击给出未填写项提示；完成后变蓝可提交 -->
         <a-button v-if="!compileDone" class="btn-unfinish" @click="hintUnfinished">未完成编制，不可提交校核</a-button>
         <a-button v-else class="btn-finish" @click="openFinish">已完成编制，提交校核</a-button>
@@ -84,21 +87,25 @@
           <div class="mat-sec-title">评估对象基本概况</div>
           <div class="mat-row">
             <a class="mat-link" @click="goSurvey('view')">评估对象基本情况表单</a>
-            <a-button type="primary" size="small" class="mat-btn" @click="goSurvey('edit')">编制表单</a-button>
+            <a-button v-if="!readOnly" type="primary" size="small" class="mat-btn" @click="goSurvey('edit')">编制表单</a-button>
           </div>
         </div>
 
-        <!-- 附图信息（污水同款：单列纵排、文字在上、按钮自适应宽左对齐；上传后可预览） -->
+        <!-- 附图信息（单列纵排、文字在上；已上传文件卡片样式对齐线上系统：文档图标+文件名+红色删除，与上传按钮同行并排） -->
         <div class="mat-sec">
           <div class="mat-sec-title">附图信息</div>
           <div class="fig-upload-group">
-            <div class="fig-upload-item" v-for="fig in figureItems" :key="fig.name">
+            <div class="fig-upload-item" v-for="(fig, fi) in figureItems" :key="fig.name">
               <div class="fig-label">{{ fig.name }}</div>
-              <template v-if="!readOnly">
-                <button v-if="!fig.files" class="fig-btn" @click="uploadFigure(fig)">点击上传</button>
-                <a v-else class="fig-link" @click="previewFigure(fig)">已上传（{{ fig.files }}张），点击预览</a>
-              </template>
-              <a v-else class="fig-link" @click="previewFigure(fig)">{{ fig.files ? `已上传（${fig.files}张），点击预览` : '未上传' }}</a>
+              <div class="fig-files-row">
+                <button v-if="!readOnly" class="fig-btn" @click="uploadFigure(fi)">点击上传</button>
+                <div v-for="(f, idx) in fig.files" :key="f" class="fig-file-card">
+                  <FileTextOutlined class="ffc-icon" />
+                  <a class="ffc-name" @click="previewFigureFile(f)">{{ f }}</a>
+                  <a v-if="!readOnly" class="ffc-del" @click="removeFigure(fi, idx)">删除</a>
+                </div>
+                <span v-if="readOnly && !fig.files.length" class="fig-link">未上传</span>
+              </div>
             </div>
           </div>
         </div>
@@ -132,7 +139,7 @@
         <!-- 隐患合计（初始即显示，污水同款：米黄底橙框、数字红色） -->
         <div class="hazard-stat-bar">
           <span class="stat-label">隐患合计：</span>
-          <span class="stat-right">总隐患数 <b>{{ hazardTotal }}</b><span class="stat-sep">|</span>重大隐患数 <b>{{ hazardMajor }}</b></span>
+          <span class="stat-right">总隐患数 <b class="hz-num-link" @click="openHazardDetail()">{{ hazardTotal }}</b><span class="stat-sep">|</span>重大隐患数 <b class="hz-num-link" @click="openHazardDetail(undefined, '重大隐患')">{{ hazardMajor }}</b></span>
         </div>
         <!-- 按评估类型分组：子单元 / 评估主体 / 编制内容 / 总分/得分 / 总隐患数/重大隐患数 -->
         <div v-for="g in groupRows" :key="g.type" class="subject-group">
@@ -163,22 +170,61 @@
               <template v-else-if="column.key === 'content'">
                 <div class="content-cell">
                   <span v-if="!state.sheetEdited[record.uid]" class="not-compiled-tag">未编制</span>
-                  <span class="content-text">检查表</span>
-                  <EditOutlined class="op-icon edit" @click="openSheet(record)" />
+                  <!-- 查看模式：无编辑按钮，「检查表」蓝色可点打开只读弹窗；编制模式：图标入口不变 -->
+                  <span v-if="readOnly" class="content-link" @click="openSheet(record)">检查表</span>
+                  <template v-else>
+                    <span class="content-text">检查表</span>
+                    <EditOutlined class="op-icon edit" @click="openSheet(record)" />
+                  </template>
                 </div>
               </template>
               <template v-else-if="column.key === 'hazards'">
-                <div class="hazard-cell"><span class="hazard-red">{{ hz(record).total }}/{{ hz(record).major }}</span></div>
+                <div class="hazard-cell"><a class="hazard-red hz-num-link" @click="openHazardDetail(record)">{{ hz(record).total }}/{{ hz(record).major }}</a></div>
               </template>
             </template>
           </a-table>
         </div>
       </div>
+
+      <!-- 审核信息（提交校核后显示：送审→校对→审核 节点进度，污水同款蓝色圆勾） -->
+      <div v-if="task.submitTime" class="card-block">
+        <div class="block-title audit-title">审核信息</div>
+        <div class="audit-node">
+          <CheckCircleFilled class="audit-icon" />
+          <div class="audit-text">
+            <div class="audit-name">送审</div>
+            <div class="audit-desc">送审人员：{{ task.editorName }}　送审时间：{{ task.submitTime }}</div>
+          </div>
+        </div>
+        <div v-if="task.checkerName" class="audit-node">
+          <CheckCircleFilled class="audit-icon" />
+          <div class="audit-text">
+            <div class="audit-name">校对</div>
+            <div class="audit-desc">校对人员：{{ task.checkerName }}　校对结果：<span :class="resultClass(task.checkResult)">{{ task.checkResult || '' }}</span>　校对时间：{{ task.checkTime || '' }}</div>
+            <div v-if="task.checkOpinion" class="audit-desc">校对意见：{{ task.checkOpinion }}</div>
+          </div>
+        </div>
+        <div v-if="task.auditorName" class="audit-node">
+          <CheckCircleFilled class="audit-icon" />
+          <div class="audit-text">
+            <div class="audit-name">审核</div>
+            <div class="audit-desc">审核人员：{{ task.auditorName }}　审核结果：<span :class="resultClass(task.auditResult)">{{ task.auditResult || '' }}</span>　审核时间：{{ task.auditTime || '' }}</div>
+            <div v-if="task.auditOpinion" class="audit-desc">审核意见：{{ task.auditOpinion }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 校对/审核模式操作区（污水同款：详情页底部「取 消/提交审核结果」居中） -->
+      <div v-if="checkMode || auditMode" class="check-footer">
+        <a-button @click="goBack">取 消</a-button>
+        <a-button v-if="checkMode" type="primary" style="margin-left: 12px" @click="openCheckModal">提交审核结果</a-button>
+        <a-button v-else type="primary" style="margin-left: 12px" @click="openAuditModal">提交审核结果</a-button>
+      </div>
     </template>
     <div v-else class="slot-box"><a-empty description="任务不存在或已被作废" /></div>
 
-    <!-- 评估对象明细弹窗（树状：大类→设施类型→设施，与政府端/列表页同款；:key 按任务重挂载保证展开态） -->
-    <a-modal v-model:open="targetsVisible" :title="targetsTitle" width="560px" :footer="null">
+    <!-- 评估对象明细弹窗（树状：大类→设施类型→设施，与政府端/列表页同款；:key 按任务重挂载保证展开态；内容超出固定高度后滚动） -->
+    <a-modal v-model:open="targetsVisible" :title="targetsTitle" width="560px" :footer="null" :body-style="{ maxHeight: '60vh', overflowY: 'auto' }">
       <a-tree
         v-if="targetsTreeData.length"
         :key="task?.id"
@@ -193,8 +239,15 @@
       <div v-else style="text-align: center; color: #999; padding: 24px 0">暂无评估对象</div>
     </a-modal>
 
-    <!-- 评分表编制弹窗（逐条勾选是否产生隐患 + 情况说明） -->
-    <a-modal v-model:open="sheetVisible" :title="sheetModalTitle" width="1120px" :footer="null">
+    <!-- 编制检查表弹窗（污水同款：是否产生隐患下拉框 + 情况说明多行输入；关闭/叉掉回滚未保存内容） -->
+    <a-modal v-model:open="sheetVisible" title="编制检查表" width="1200px" :footer="null" @cancel="cancelSheet">
+      <div class="sheet-head-line">
+        <div>
+          <span>检查表</span>
+          <span class="sh-unfilled">{{ sheetUnfilled }}项未填</span>
+        </div>
+        <a-button v-if="!readOnly" type="primary" size="small" @click="openAdjust">调整检查项</a-button>
+      </div>
       <a-table
         :data-source="sheetRows"
         :columns="sheetCols"
@@ -204,26 +257,101 @@
         row-key="__idx"
         :scroll="{ y: 440 }"
       >
+        <template #headerCell="{ column, title }">
+          <template v-if="column.key === 'has'"><span><span style="color: #f5222d">*</span>{{ title }}</span></template>
+        </template>
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'has'">
-            <a-radio-group v-if="!readOnly" v-model:value="record.ans.has">
-              <a-radio value="是">是</a-radio>
-              <a-radio value="否">否</a-radio>
-            </a-radio-group>
+            <a-select v-if="!readOnly" v-model:value="record.ans.has" size="small" style="width: 100%" placeholder="请选择">
+              <a-select-option value="是">是</a-select-option>
+              <a-select-option value="否">否</a-select-option>
+            </a-select>
             <span v-else :style="record.ans.has === '是' ? 'color: #f5222d; font-weight: 500' : ''">{{ record.ans.has || '—' }}</span>
           </template>
           <template v-else-if="column.key === 'note'">
-            <a-input v-if="!readOnly" v-model:value="record.ans.note" size="small" :placeholder="record.ans.has === '是' ? '请填写情况说明及整改建议' : '请输入情况说明'" />
+            <a-textarea v-if="!readOnly" v-model:value="record.ans.note" :rows="2" placeholder="请输入" />
             <span v-else>{{ record.ans.note || '—' }}</span>
+          </template>
+        </template>
+      </a-table>
+      <div class="hazard-section-title">
+        <span>隐患与整改意见表</span>
+        <a-button v-if="!readOnly" type="primary" size="small" @click="addExtraHazard">添加检查范围外的隐患</a-button>
+      </div>
+      <a-table
+        :data-source="hazardRows"
+        :columns="hazardCols"
+        :pagination="false"
+        size="small"
+        bordered
+        row-key="key"
+        class="hazard-sheet-table"
+        :locale="{ emptyText: '暂无数据' }"
+      >
+        <template #headerCell="{ column, title }">
+          <template v-if="column.key === 'desc' || column.key === 'advice' || column.key === 'photo'"><span><span style="color: #f5222d">*</span>{{ title }}</span></template>
+        </template>
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'level'">
+            <a-select v-if="!readOnly && record.kind === 'extra'" v-model:value="record.src.level" size="small" style="width: 100%" placeholder="请选择">
+              <a-select-option v-for="lv in HAZARD_LEVELS" :key="lv" :value="lv">{{ lv }}</a-select-option>
+            </a-select>
+            <span v-else>{{ record.level || '—' }}</span>
+          </template>
+          <template v-else-if="column.key === 'desc'">
+            <a-textarea v-if="!readOnly && record.kind === 'extra'" v-model:value="record.src.desc" :rows="2" placeholder="请输入" />
+            <span v-else>{{ record.desc || '—' }}</span>
+          </template>
+          <template v-else-if="column.key === 'advice'">
+            <a-textarea v-if="!readOnly && record.kind === 'check'" v-model:value="record.ans.advice" :rows="2" placeholder="请输入" />
+            <a-textarea v-else-if="!readOnly" v-model:value="record.src.advice" :rows="2" placeholder="请输入" />
+            <span v-else>{{ record.advice || '—' }}</span>
+          </template>
+          <template v-else-if="column.key === 'photo'">
+            <template v-if="record.photo">
+              <a class="hz-photo-link" @click="previewHazardPhoto(record)">{{ record.photo }}</a>
+              <CloseCircleFilled v-if="!readOnly" class="hz-photo-del" @click="clearHazardPhoto(record)" />
+            </template>
+          </template>
+          <template v-else-if="column.key === 'op'">
+            <div v-if="!readOnly" class="hz-ops">
+              <a-upload :show-upload-list="false" :before-upload="f => setHazardPhoto(record, f)"><a class="hz-op-link">上传</a></a-upload>
+              <a v-if="record.kind === 'extra'" class="hz-op-link" @click="removeExtraHazard(record)">删除此项</a>
+            </div>
           </template>
         </template>
       </a-table>
       <div class="sheet-footer">
         <template v-if="!readOnly">
-          <a-button v-if="!readOnly" @click="cancelSheet">取 消</a-button>
+          <a-button @click="cancelSheet">关 闭</a-button>
+          <a-button type="primary" style="margin-left: 12px" @click="saveSheetDraft">草 稿</a-button>
           <a-button type="primary" style="margin-left: 12px" @click="saveSheet">保 存</a-button>
         </template>
         <a-button v-else @click="sheetVisible = false">关 闭</a-button>
+      </div>
+    </a-modal>
+
+    <!-- 检查项调整弹窗（污水同款：必查项固定不可关闭；非必查项可手动关闭，关闭后该检查项从检查表移除） -->
+    <a-modal v-model:open="adjustVisible" title="检查项调整" width="1200px" :footer="null" @cancel="cancelAdjust">
+      <a-table
+        :data-source="adjustRows"
+        :columns="adjustCols"
+        :pagination="false"
+        size="small"
+        bordered
+        row-key="idx"
+        :scroll="{ y: 440 }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'switch'">
+            <a-switch v-if="!record.must" size="small" :checked="!adjustTemp.includes(record.idx)" @change="checked => toggleAdjust(record.idx, checked)" />
+            <span v-else></span>
+          </template>
+        </template>
+      </a-table>
+      <div class="sheet-footer">
+        <a-button @click="cancelAdjust">关 闭</a-button>
+        <a-button type="primary" style="margin-left: 12px" @click="saveAdjust">保 存</a-button>
       </div>
     </a-modal>
 
@@ -238,21 +366,128 @@
       </a-table>
     </a-modal>
 
-    <!-- 编辑评估主体弹窗（检查人多选） -->
-    <a-modal v-model:open="subjectEditVisible" title="编辑评估主体" width="440px" okText="确 定" cancelText="取 消" @ok="saveSubjectEdit">
+    <!-- 编辑评估主体弹窗（污水同款：子单元只读展示块 + 检查人逐人下拉可增删） -->
+    <a-modal v-model:open="subjectEditVisible" title="编辑评估主体" width="440px" :footer="null">
+      <div class="subj-unit-block">子单元：{{ subjectEditRow?.sheetName }}</div>
       <div class="finish-tip">主体：{{ subjectEditRow?.subject }}</div>
       <div class="finish-tip">编制人：{{ subjectEditRow?.editor }}</div>
-      <a-select v-model:value="subjectEditCheckers" mode="multiple" style="width: 100%" placeholder="请选择检查人（可多选）">
-        <a-select-option v-for="s in checkerStaffOptions" :key="s.name" :value="s.name">{{ s.name }}（{{ s.titleLevel }}）</a-select-option>
-      </a-select>
+      <div class="checker-field">
+        <span class="checker-label"><span style="color: #f5222d">*</span> 检查人：</span>
+        <div class="checker-rows">
+          <div v-for="(ck, i) in subjectEditCheckers" :key="i" class="checker-row">
+            <a-select v-model:value="subjectEditCheckers[i]" style="flex: 1" placeholder="请选择">
+              <a-select-option v-for="s in checkerStaffOptions" :key="s.name" :value="s.name">{{ s.name }}（{{ s.titleLevel }}）</a-select-option>
+            </a-select>
+            <a-button v-if="i === 0" type="primary" @click="addCheckerRow">添加</a-button>
+            <a-button v-else class="checker-del" @click="removeCheckerRow(i)">删除</a-button>
+          </div>
+        </div>
+      </div>
+      <div class="subject-edit-footer">
+        <a-button type="primary" @click="saveSubjectEdit">确 定</a-button>
+        <a-button style="margin-left: 12px" @click="subjectEditVisible = false">取 消</a-button>
+      </div>
     </a-modal>
 
-    <!-- 完成编制：选校核人弹窗 -->
-    <a-modal v-model:open="finishVisible" title="完成编制" width="440px" okText="确 定" cancelText="取 消" @ok="confirmFinish">
+    <!-- 完成编制：选校核人弹窗（污水同款：校对人卡片展示，姓名+手机号，点击选中） -->
+    <a-modal v-model:open="finishVisible" title="完成编制" width="440px" :footer="null">
       <div class="finish-tip">提交后任务将进入校对环节，请选择报告校对人：</div>
-      <a-select v-model:value="finishChecker" style="width: 100%" placeholder="请选择报告校核人">
-        <a-select-option v-for="s in checkerOptions" :key="s.name" :value="s.name">{{ s.name }}（{{ s.titleLevel }}）</a-select-option>
-      </a-select>
+      <div class="checker-cards">
+        <div
+          v-for="s in checkerOptions"
+          :key="s.name"
+          class="checker-card"
+          :class="{ selected: finishChecker === s.name }"
+          @click="finishChecker = s.name"
+        >
+          <span class="cc-name">{{ s.name }}</span>
+          <span class="cc-phone">{{ s.phone }}</span>
+        </div>
+      </div>
+      <div class="subject-edit-footer">
+        <a-button type="primary" @click="confirmFinish">确 定</a-button>
+        <a-button style="margin-left: 12px" @click="finishVisible = false">取 消</a-button>
+      </div>
+    </a-modal>
+
+    <!-- 校对：审核意见弹窗（污水同款：通过→选审核人员；驳回→填写意见反馈退回编制人） -->
+    <a-modal v-model:open="checkModalVisible" title="审核意见" width="440px" :footer="null">
+      <a-form :label-col="{ style: { width: '84px' } }" :wrapper-col="{ flex: 'auto' }" label-align="left">
+        <a-form-item label="审核意见" required>
+          <a-radio-group v-model:value="checkChoice">
+            <a-radio value="通过">通过</a-radio>
+            <a-radio value="驳回">驳回</a-radio>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item v-if="checkChoice === '通过'" label="审核人员" required>
+          <a-select v-model:value="checkAuditor" placeholder="请选择" style="width: 100%">
+            <a-select-option v-for="s in auditorOptions" :key="s.name" :value="s.name">{{ s.name }}（{{ s.titleLevel }}）</a-select-option>
+          </a-select>
+        </a-form-item>
+        <a-form-item v-else label="意见反馈" required>
+          <a-textarea v-model:value="checkOpinionText" :rows="3" placeholder="请输入" />
+        </a-form-item>
+      </a-form>
+      <div class="subject-edit-footer">
+        <a-button type="primary" @click="submitCheckResult">确 定</a-button>
+        <a-button style="margin-left: 12px" @click="checkModalVisible = false">取 消</a-button>
+      </div>
+    </a-modal>
+
+    <!-- 审核：审核意见弹窗（污水同款：通过无附加字段；驳回→必填意见反馈退回编制人） -->
+    <a-modal v-model:open="auditModalVisible" title="审核意见" width="440px" :footer="null">
+      <a-form :label-col="{ style: { width: '84px' } }" :wrapper-col="{ flex: 'auto' }" label-align="left">
+        <a-form-item label="审核意见" required>
+          <a-radio-group v-model:value="auditChoice">
+            <a-radio value="通过">通过</a-radio>
+            <a-radio value="驳回">驳回</a-radio>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item v-if="auditChoice === '驳回'" label="意见反馈" required>
+          <a-textarea v-model:value="auditOpinionText" :rows="3" placeholder="请输入" />
+        </a-form-item>
+      </a-form>
+      <div class="subject-edit-footer">
+        <a-button type="primary" @click="submitAuditResult">确 定</a-button>
+        <a-button style="margin-left: 12px" @click="auditModalVisible = false">取 消</a-button>
+      </div>
+    </a-modal>
+
+    <!-- 隐患详情弹窗（污水同款：等级/主体筛选 + 7 列表格 + 分页 + 底部关闭；点击隐患合计或主体行数值打开） -->
+    <a-modal v-model:open="hazardDetailVisible" width="1080px" :footer="null" class="hazard-detail-modal">
+      <template #title>
+        <div class="hd-title">隐患详情<div class="hd-title-line"></div></div>
+      </template>
+      <div class="hd-search">
+        <span class="hd-label">隐患等级：</span>
+        <a-select v-model:value="hdLevel" placeholder="请选择" style="width: 140px" allowClear>
+          <a-select-option v-for="lv in HAZARD_LEVELS" :key="lv" :value="lv">{{ lv }}</a-select-option>
+        </a-select>
+        <span class="hd-label" style="margin-left: 16px">隐患主体：</span>
+        <a-input v-model:value="hdSubject" placeholder="请输入" style="width: 180px" @press-enter="hdSearched = { L: hdLevel, S: hdSubject }" />
+        <a-button type="primary" style="margin-left: 16px" @click="hdSearched = { L: hdLevel, S: hdSubject }">搜 索</a-button>
+        <a-button style="margin-left: 8px" @click="hdReset">重 置</a-button>
+      </div>
+      <a-table
+        :data-source="hdSearchedRows"
+        :columns="hdCols"
+        :pagination="{ pageSize: 10, showSizeChanger: true, showTotal: (t: number) => `共${t}条`, showQuickJumper: true }"
+        size="middle"
+        row-key="key"
+        :scroll="{ x: 'max-content' }"
+        :locale="{ emptyText: '暂无隐患' }"
+      >
+        <template #bodyCell="{ column, record, index }">
+          <template v-if="column.key === 'index'">{{ hdIndexOf(record as HdRow, index as number) }}</template>
+          <template v-else-if="column.key === 'level'">
+            <span :style="{ color: levelColor((record as HdRow).level), fontWeight: 500 }">{{ (record as HdRow).level }}</span>
+          </template>
+          <template v-else-if="column.key === 'target'">{{ (record as HdRow).target || '—' }}</template>
+        </template>
+      </a-table>
+      <div class="hd-footer">
+        <a-button @click="hazardDetailVisible = false">关 闭</a-button>
+      </div>
     </a-modal>
   </div>
 </template>
@@ -260,13 +495,23 @@
 <script setup lang="ts">
 import { ref, computed, h } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeftOutlined, ExclamationCircleFilled, EditOutlined, DeleteOutlined } from '@ant-design/icons-vue'
+import { ArrowLeftOutlined, ExclamationCircleFilled, EditOutlined, DeleteOutlined, CloseCircleFilled, CheckCircleFilled, FileTextOutlined } from '@ant-design/icons-vue'
 import { Modal, message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { staffOfRole } from '@/utils/saStaffData'
 import type { ChecklistItem } from '@/utils/saChecklistData'
+// 演示图片资产：现场检查照片（生成图）+ 附图分布图（自绘工程示意），供一键填报的文件名映射为可预览真实图
+import photoRoadCrack from '@/assets/sa-photos/photo-road-crack.jpg'
+import photoBridgeJoint from '@/assets/sa-photos/photo-bridge-joint.jpg'
+import photoTunnelLeak from '@/assets/sa-photos/photo-tunnel-leak.jpg'
+import photoWarehouse from '@/assets/sa-photos/photo-warehouse.jpg'
+import figRoad from '@/assets/sa-figures/fig-road.svg'
+import figBridge from '@/assets/sa-figures/fig-bridge.svg'
+import figTunnel from '@/assets/sa-figures/fig-tunnel.svg'
+import figKeyFacility from '@/assets/sa-figures/fig-key-facility.svg'
 import {
   SAFETY_MGMT_CHECKLIST,
+  HAZARD_LEVELS,
   ROAD_CHECKLIST,
   BRIDGE_CHECKLIST,
   PEDESTRIAN_BRIDGE_CHECKLIST,
@@ -283,7 +528,10 @@ const router = useRouter()
 const store = useSaTasksStore()
 
 const taskId = Number(route.query.id || 0)
-const readOnly = route.query.mode === 'view'
+// 校对/审核模式（校对人端/审核人端）：内容同只读展示，页面底部开放「提交审核结果」
+const checkMode = route.query.mode === 'check'
+const auditMode = route.query.mode === 'audit'
+const readOnly = route.query.mode === 'view' || checkMode || auditMode
 const task = computed(() => store.tasks.find(t => t.id === taskId))
 
 // ===== 基础信息表单（回显任务流转字段；未填的评估期限默认近3年） =====
@@ -300,24 +548,13 @@ const leaderOptions = staffOfRole(CURRENT_ORG, '项目负责人').filter(s => s.
 const checkerOptions = staffOfRole(CURRENT_ORG, '报告校核')
 
 // ===== 材料信息（参考污水系统：基本概况表单独立页 + 附图上传 + 附件管理） =====
-// 基本概况：统称链接（查看）/编制表单按钮（编制）→ 独立路由页
+// 基本概况：统称链接（查看）/编制表单按钮（编制）→ 独立路由页（按当前角色端跳转避免身份漂移；back 记录详情原始模式，返回时恢复）
 function goSurvey(mode: 'view' | 'edit') {
-  router.push(`/sa-editor/result/survey?id=${taskId}&mode=${mode}`)
+  const saRole = route.meta.saRole as string
+  const root = saRole === 'checker' ? '/sa-checker' : saRole === 'auditor' ? '/sa-auditor' : saRole === 'maintainer' ? '/sa-maintainer' : '/sa-editor'
+  router.push({ path: `${root}/result/survey`, query: { id: String(taskId), mode, back: String(route.query.mode || 'edit') } })
 }
-// 附图：隐患分布图（大按钮上传，最多 5 张；上传后预览）
-const figureItems = ref([
-  { name: '城市道路隐患分布图（格式支持jpg/png）', files: 0 },
-  { name: '城市桥梁（含人行天桥）隐患分布图', files: 0 },
-  { name: '城市隧道（含人行地道）隐患分布图', files: 0 },
-  { name: '重点设施平面布置图及隐患分布图', files: 0 },
-])
-function uploadFigure(fig: { name: string; files: number }) {
-  fig.files = fig.files || 2
-  message.success({ content: '上传成功，最多可上传5张图片。', class: 'sa-hint-toast' })
-}
-function previewFigure(fig: { name: string }) {
-  Modal.info({ title: fig.name, content: '（演示环境）展示隐患分布图预览。' })
-}
+// 附图/附件见编制状态段（figureItems 依赖 state.figures，定义于 persistCompile 之后）
 function previewFile(rec: { type: string }) {
   Modal.info({ title: rec.type, content: '（演示环境）预览附件内容。' })
 }
@@ -370,28 +607,131 @@ const MAINTAINER_OF_UNIT: Record<string, string> = {
   '定海区市政设施管理中心': '舟山市宏远养护工程有限公司',
   '安吉县市政管理处': '浙江安吉城市建设养护有限公司',
   '湖州市南太湖新区滨湖街道办事处': '湖州南太湖市政养护有限公司',
+  '嘉兴市市政设施管理中心': '嘉兴市桥梁养护公司',
+  '温州市市政设施管理中心': '温州市市政工程有限公司',
+  '余杭区市政设施管理中心': '杭州市余杭市政养护有限公司',
 }
 // 子单元表按政府端口径：安全管理评估，设施安全评估按任务涉及的设施类型逐表列出（顺序同政府端）
 const FACILITY_TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '城市隧道', '人行地道']
 
-interface SheetAnswer { has: '' | '是' | '否'; note: string }
+interface SheetAnswer { has: '' | '是' | '否'; note: string; advice: string; photo: string }
+interface ExtraHazard { hid: number; level: string; desc: string; advice: string; photo: string }
 interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: string; sheetName: string; subject: string; checkers: string[]; editor: string }
-interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean> }
+interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; figures: string[][]; images: Record<string, string> }
 
 // 编制信息状态（localStorage 按任务持久化；默认全部未启用，与污水一致）
 const COMPILE_KEY = `stdqs-sa-compile2-${taskId}`
-function defaultCompileState(): CompileState { return { enabled: {}, subjects: [], sheets: {}, sheetEdited: {} } }
+function defaultCompileState(): CompileState { return { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, figures: [[], [], [], []], images: {} } }
 function loadCompile(): CompileState {
   try {
     const raw = window.localStorage.getItem(COMPILE_KEY)
     if (!raw) return defaultCompileState()
     const o = JSON.parse(raw)
-    return o && Array.isArray(o.subjects) ? o : defaultCompileState()
+    if (o && Array.isArray(o.subjects)) {
+      if (!o.sheetOff || typeof o.sheetOff !== 'object') o.sheetOff = {}
+      if (!o.hazards || typeof o.hazards !== 'object') o.hazards = {}
+      if (!Array.isArray(o.figures) || o.figures.length !== 4) o.figures = [[], [], [], []]
+      if (!o.images || typeof o.images !== 'object') o.images = {}
+      Object.values(o.sheets || {}).forEach(arr => (arr as SheetAnswer[]).forEach(a => { if (!a.advice) a.advice = ''; if (!a.photo) a.photo = '' }))
+      return o
+    }
+    return defaultCompileState()
   } catch { return defaultCompileState() }
 }
 const state = ref<CompileState>(loadCompile())
 function persistCompile() {
   try { window.localStorage.setItem(COMPILE_KEY, JSON.stringify(state.value)) } catch { /* 忽略 */ }
+}
+
+// ===== 编制内容种子（送审后状态的任务：12 待校核 / 13 待审核 / 14 审核通过）=====
+// 首次打开且无本机编制数据时程序化构建：检查表全「否」+ 指定隐患位（mgmt 较大、每设施一般、首桥重大、范围外1条）
+// + 检查人分配 + 附图与图片映射，详情页（编制人/校对人/审核人）均可看完整编制内容
+const SEED_COMPILE_TASK_IDS = [12, 13, 14]
+function buildSeedCompile(): CompileState | null {
+  const t = store.tasks.find(x => x.id === taskId)
+  if (!t || !SEED_COMPILE_TASK_IDS.includes(taskId)) return null
+  const st = defaultCompileState()
+  const imgSeed = (name: string, pool: string[], i: number) => { st.images[name] = pool[i % pool.length]; return name }
+  const seedNote = (it: ChecklistItem) => it.method.includes('现场')
+    ? `经现场检查发现，${it.desc}，已拍照留档并当场告知管养单位。`
+    : `经查阅台账资料核实，${it.desc}，已向管养单位现场反馈确认。`
+  const seedAdvice = (level: string) => level === '重大隐患'
+    ? '建议立即设置警示隔离措施并组织处置，15日内完成整改闭环，整改期间加密巡查频次。'
+    : level === '较大隐患'
+      ? '建议限期落实整改并同步完善台账记录，整改完成前加强跟踪复核。'
+      : '建议列入本年度养护维修计划限期整改，整改完成前加强日常巡查。'
+  const markSeed = (answers: SheetAnswer[], list: ChecklistItem[], level: string) => {
+    const i = list.findIndex(it => it.level === level)
+    if (i >= 0) {
+      const it = list[i]
+      answers[i] = { has: '是', note: seedNote(it), advice: seedAdvice(it.level), photo: imgSeed(demoFileName(), PHOTO_POOL, si) }
+    }
+  }
+  const presentTypes = FACILITY_TYPE_ORDER.filter(ty => (t.targets || []).some(n => typeOf(n) === ty))
+  const keys = ['mgmt', ...presentTypes]
+  keys.forEach(k => { st.enabled[k] = true })
+  const checkers = checkerStaffOptions.map(s => s.name).filter(n => n !== '郑辉')
+  let si = 0
+  keys.forEach(k => {
+    const subs: SubjectRow[] = k === 'mgmt'
+      ? [subjectRow('mgmt', MAINTAINER_OF_UNIT[t.unitName] || t.unitName)]
+      : t.targets.filter(n => typeOf(n) === k).map(n => subjectRow(k, n))
+    subs.forEach(s => {
+      const list = CHECKLIST_OF[s.sheetKey] || []
+      const answers: SheetAnswer[] = list.map(() => ({ has: '否', note: '', advice: '', photo: '' }))
+      markSeed(answers, list, si === 0 ? '较大隐患' : si === 1 ? '重大隐患' : '一般隐患')
+      st.sheets[s.uid] = answers
+      st.sheetEdited[s.uid] = true
+      st.sheetOff[s.uid] = []
+      st.hazards[s.uid] = si === 0 ? [{ hid: ++hazardSeq, level: '一般隐患', desc: '应急物资台账与实物不符，部分防汛物资已超过保质期', advice: '建议一个月内完成应急物资盘点与补充，并建立季度核查机制', photo: imgSeed(demoFileName(), PHOTO_POOL, 3) }] : []
+      s.checkers = checkers.length ? [checkers[si % checkers.length]] : []
+      st.subjects.push(s)
+      si++
+    })
+  })
+  st.figures = FIGURE_NAMES.map((_, i) => Array.from({ length: 2 }, () => imgSeed(demoFileName(), FIGURE_POOL, i)))
+  return st
+}
+
+// ===== 附图信息（固定四类图，已上传文件随编制状态持久化；文件名按线上真实上传命名：时间戳+随机数） =====
+const FIGURE_NAMES = [
+  '城市道路隐患分布图（格式支持jpg/png）',
+  '城市桥梁（含人行天桥）隐患分布图',
+  '城市隧道（含人行地道）隐患分布图',
+  '重点设施平面布置图及隐患分布图',
+]
+// 演示图片池：附图按类型固定对应；现场照片轮换分配（文件名与展示一致为时间戳风格，预览时按映射出图）
+const FIGURE_POOL: string[] = [figRoad, figBridge, figTunnel, figKeyFacility]
+const PHOTO_POOL: string[] = [photoRoadCrack, photoBridgeJoint, photoTunnelLeak, photoWarehouse]
+let demoPhotoSeq = 0
+function allocDemoImage(pool: string[], idx?: number): string {
+  const name = demoFileName()
+  state.value.images[name] = pool[idx !== undefined ? idx % pool.length : demoPhotoSeq++ % pool.length]
+  return name
+}
+const figureItems = computed(() => FIGURE_NAMES.map((name, i) => ({ name, files: state.value.figures[i] || [] })))
+function demoFileName(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${Math.floor(1000 + Math.random() * 9000)}.png`
+}
+function uploadFigure(fi: number) {
+  const files = state.value.figures[fi] || (state.value.figures[fi] = [])
+  if (files.length >= 5) { message.warning({ content: '最多可上传5张图片。', class: 'sa-hint-toast' }); return }
+  files.push(demoFileName())
+  persistCompile()
+  message.success({ content: '上传成功，最多可上传5张图片。', class: 'sa-hint-toast' })
+}
+function removeFigure(fi: number, idx: number) {
+  ;(state.value.figures[fi] || []).splice(idx, 1)
+  persistCompile()
+}
+// 附图文件名点击预览（演示映射随编制状态持久化，校对/审核端同样可看）
+function previewFigureFile(name: string) {
+  const figTitle = figureItems.value.find(x => x.files.includes(name))?.name || '附图预览'
+  const url = state.value.images[name]
+  if (url) Modal.info({ title: figTitle, width: 700, content: h('img', { src: url, style: { width: '100%', borderRadius: '4px' } }) })
+  else Modal.info({ title: figTitle, content: h('p', `附件：${name}（本次会话未上传图片内容，重新上传后可预览）`) })
 }
 
 // 检查人候选（本单位现场检查人员）
@@ -459,7 +799,7 @@ function saveConfig() {
       state.value.subjects.push(...defaultSubjects(r.key))
     }
     if (!on && wasOn) {
-      state.value.subjects.filter(s => s.sheetKey === r.key).forEach(s => { delete state.value.sheets[s.uid]; delete state.value.sheetEdited[s.uid] })
+      state.value.subjects.filter(s => s.sheetKey === r.key).forEach(s => { delete state.value.sheets[s.uid]; delete state.value.sheetEdited[s.uid]; delete state.value.sheetOff[s.uid]; delete state.value.hazards[s.uid] })
       state.value.subjects = state.value.subjects.filter(s => s.sheetKey !== r.key)
     }
   })
@@ -468,12 +808,18 @@ function saveConfig() {
 }
 
 // ===== 主体分组表（按评估类型分组：安全管理评估 → 设施安全评估，与政府端口径一致） =====
-// 分组内按表名排序，使同名子单元相邻；unitSpan 用于子单元列纵向合并
+// 分组内按设施类型固定顺序排列（城市道路→城市桥梁→人行天桥→城市隧道→人行地道），
+// 同类型主体自然相邻供子单元列纵向合并；unitSpan 用于子单元列纵向合并
 const groupRows = computed(() => [
   { type: '安全管理评估', rows: state.value.subjects.filter(s => s.evalType === '安全管理评估') },
   { type: '设施安全评估', rows: state.value.subjects.filter(s => s.evalType === '设施安全评估') },
 ].filter(g => g.rows.length).map(g => {
-  const rows = [...g.rows].sort((a, b) => a.sheetName.localeCompare(b.sheetName, 'zh'))
+  // sheetKey 按设施类型固定顺序取序（安全管理不在序列内，置后不影响单行组）
+  const rows = [...g.rows].sort((a, b) => {
+    const ai = FACILITY_TYPE_ORDER.indexOf(a.sheetKey)
+    const bi = FACILITY_TYPE_ORDER.indexOf(b.sheetKey)
+    return (ai < 0 ? FACILITY_TYPE_ORDER.length : ai) - (bi < 0 ? FACILITY_TYPE_ORDER.length : bi)
+  })
   const unitSpan: number[] = []
   let i = 0
   while (i < rows.length) {
@@ -501,63 +847,126 @@ function gIdx(r: SubjectRow): number {
 function hz(r: SubjectRow): { total: number; major: number } {
   const list = CHECKLIST_OF[r.sheetKey] || []
   const answers = state.value.sheets[r.uid] || []
+  const off = new Set(state.value.sheetOff[r.uid] || [])
   let total = 0
   let major = 0
   answers.forEach((a, i) => {
-    if (a.has !== '是') return
+    if (off.has(i) || a.has !== '是') return
     total++
     if (list[i]?.level === '重大隐患') major++
   })
+  // 检查范围外的隐患也计入总数，重大隐患按分类计入（污水同款口径）
+  ;(state.value.hazards[r.uid] || []).forEach(x => { total++; if (x.level === '重大隐患') major++ })
   return { total, major }
 }
 const hazardTotal = computed(() => state.value.subjects.reduce((n, s) => n + hz(s).total, 0))
 const hazardMajor = computed(() => state.value.subjects.reduce((n, s) => n + hz(s).major, 0))
 
-// ===== 编辑评估主体（检查人选人） =====
+// ===== 隐患详情弹窗（污水同款）：点击隐患合计/主体行数值打开，等级+主体筛选，逐条列出隐患（检查项「是」+ 范围外） =====
+interface HdRow { key: string; subj: string; level: string; target: string; desc: string; advice: string; unit: string; photo: string }
+const hdAllRows = computed<HdRow[]>(() => {
+  const rows: HdRow[] = []
+  state.value.subjects.forEach(s => {
+    const list = CHECKLIST_OF[s.sheetKey] || []
+    const answers = state.value.sheets[s.uid] || []
+    const off = new Set(state.value.sheetOff[s.uid] || [])
+    answers.forEach((a, i) => {
+      if (off.has(i) || a.has !== '是') return
+      rows.push({ key: `${s.uid}|c${i}`, subj: s.subject, level: list[i]?.level || '一般隐患', target: '', desc: list[i]?.desc || '', advice: a.advice, unit: SHEET_META[s.sheetKey]?.unit || '', photo: a.photo })
+    })
+    ;(state.value.hazards[s.uid] || []).forEach(x => {
+      rows.push({ key: `${s.uid}|x${x.hid}`, subj: s.subject, level: x.level, target: '', desc: x.desc, advice: x.advice, unit: SHEET_META[s.sheetKey]?.unit || '', photo: x.photo })
+    })
+  })
+  return rows
+})
+const hazardDetailVisible = ref(false)
+const hdLevel = ref<string | undefined>(undefined)
+const hdSubject = ref('')
+const hdSearched = ref<{ L: string | undefined; S: string }>({ L: undefined, S: '' })
+// 打开弹窗：可预筛选主体（行数值点击 → 该主体）与等级（合计条重大隐患数点击 → 重大隐患）
+function openHazardDetail(subject?: SubjectRow, level?: string) {
+  hdLevel.value = level || undefined
+  hdSubject.value = subject ? subject.subject : ''
+  hdSearched.value = { L: hdLevel.value, S: hdSubject.value }
+  hazardDetailVisible.value = true
+}
+// 隐患主体筛选：精确匹配（如筛选「中环南路」不会带出「中环南路人行天桥」等名字包含的其他主体）
+const hdSearchedRows = computed(() => hdAllRows.value.filter(r =>
+  (!hdSearched.value.L || r.level === hdSearched.value.L) && (!hdSearched.value.S?.trim() || r.subj === hdSearched.value.S.trim())))
+function hdIndexOf(_r: HdRow, pageIdx: number): number { return pageIdx + 1 }
+function hdReset() {
+  hdLevel.value = undefined
+  hdSubject.value = ''
+  hdSearched.value = { L: undefined, S: '' }
+}
+// 等级颜色（与隐患表口径一致：重大红、较大橙、一般灰蓝）
+function levelColor(lv: string): string {
+  return lv === '重大隐患' ? '#f5222d' : lv === '较大隐患' ? '#fa8c16' : '#1677ff'
+}
+// 列宽按污水截图比例：序号/隐患主体/等级/关联隐患对象/隐患问题(最宽)/整改意见/评估单元
+const hdCols = [
+  { title: '序号', key: 'index', width: 62, align: 'center' as const },
+  { title: '隐患主体', dataIndex: 'subj', key: 'subj', width: 150, align: 'center' as const, ellipsis: true },
+  { title: '隐患等级', key: 'level', width: 96, align: 'center' as const },
+  { title: '关联隐患对象', key: 'target', width: 110, align: 'center' as const },
+  { title: '存在的隐患问题', dataIndex: 'desc', key: 'desc', align: 'center' as const },
+  { title: '整改意见与建议', dataIndex: 'advice', key: 'advice', width: 250, align: 'center' as const },
+  { title: '评估单元', dataIndex: 'unit', key: 'unit', width: 100, align: 'center' as const },
+]
+
+// ===== 编辑评估主体（污水同款：检查人逐人一行可增删，首行添加、后续行删除） =====
 const subjectEditVisible = ref(false)
 const subjectEditRow = ref<SubjectRow | null>(null)
 const subjectEditCheckers = ref<string[]>([])
 function openEditSubject(r: SubjectRow) {
   subjectEditRow.value = r
-  subjectEditCheckers.value = [...r.checkers]
+  subjectEditCheckers.value = r.checkers.length ? [...r.checkers] : ['']
   subjectEditVisible.value = true
 }
+function addCheckerRow() { subjectEditCheckers.value.push('') }
+function removeCheckerRow(i: number) { subjectEditCheckers.value.splice(i, 1) }
 function saveSubjectEdit() {
-  if (subjectEditRow.value) subjectEditRow.value.checkers = [...subjectEditCheckers.value]
+  if (subjectEditCheckers.value.some(s => !s)) { message.warning({ content: '请选择检查人！', class: 'sa-hint-toast' }); return }
+  const names = [...subjectEditCheckers.value]
+  if (new Set(names).size !== names.length) { message.warning({ content: '检查人不能重复！', class: 'sa-hint-toast' }); return }
+  if (subjectEditRow.value) subjectEditRow.value.checkers = names
   persistCompile()
   subjectEditVisible.value = false
 }
 
-// ===== 删除排查表（×删除/垃圾桶，已编制内容同步清空） =====
+// ===== 删除排查表（×删除，污水同款：始终弹「消息提醒」确认，确认后同步清空编制内容） =====
 function removeSubjectRow(r: SubjectRow) {
-  const doRemove = () => {
-    state.value.subjects = state.value.subjects.filter(s => s.uid !== r.uid)
-    delete state.value.sheets[r.uid]
-    delete state.value.sheetEdited[r.uid]
-    persistCompile()
-  }
-  if (state.value.sheetEdited[r.uid] || (state.value.sheets[r.uid] || []).some(a => a.has)) {
-    Modal.confirm({
-      title: '消息提醒',
-      icon: h(ExclamationCircleFilled, { style: { color: '#fa8c16' } }),
-      content: `删除排查表将同步清空「${r.subject}」已编制的内容，是否确认删除？`,
-      okText: '确定', cancelText: '取消',
-      onOk: doRemove,
-    })
-  } else { doRemove() }
+  Modal.confirm({
+    title: '消息提醒',
+    icon: h(ExclamationCircleFilled, { style: { color: '#fa8c16' } }),
+    content: '删除排查表后所有的编制内容将同步删除，且无法恢复，请确认删除信息。',
+    okText: '确定', cancelText: '取消',
+    onOk() {
+      state.value.subjects = state.value.subjects.filter(s => s.uid !== r.uid)
+      delete state.value.sheets[r.uid]
+      delete state.value.sheetEdited[r.uid]
+      delete state.value.sheetOff[r.uid]
+      delete state.value.hazards[r.uid]
+      persistCompile()
+    },
+  })
 }
 
-// ===== 评分表弹窗（按主体逐条：是否产生隐患 + 情况说明；取消回滚未保存勾选） =====
+// ===== 编制检查表弹窗（污水同款：标题统一「编制检查表」，关闭回滚未保存内容） =====
 const sheetVisible = ref(false)
 const currentSheet = ref<SubjectRow | null>(null)
-const sheetModalTitle = computed(() => currentSheet.value ? `${currentSheet.value.sheetName}（${currentSheet.value.subject}）` : '评分表')
+// 未填计数（是否产生隐患未选择的条数，展示在弹窗表格上方红色提示）
+const sheetUnfilled = computed(() => sheetRows.value.filter(r => !r.ans.has).length)
 const sheetSnapshot = ref<SheetAnswer[]>([])
+const offSnapshot = ref<number[]>([])
 function openSheet(row: SubjectRow) {
   const list = CHECKLIST_OF[row.sheetKey] || []
   if (!state.value.sheets[row.uid] || state.value.sheets[row.uid].length !== list.length) {
-    state.value.sheets[row.uid] = list.map(() => ({ has: '', note: '' }))
+    state.value.sheets[row.uid] = list.map(() => ({ has: '', note: '', advice: '', photo: '' }))
   }
   sheetSnapshot.value = state.value.sheets[row.uid].map(a => ({ ...a }))
+  offSnapshot.value = [...(state.value.sheetOff[row.uid] || [])]
   currentSheet.value = row
   sheetVisible.value = true
 }
@@ -565,22 +974,25 @@ function cancelSheet() {
   if (currentSheet.value && state.value.sheets[currentSheet.value.uid]) {
     state.value.sheets[currentSheet.value.uid] = sheetSnapshot.value.map(a => ({ ...a }))
   }
+  if (currentSheet.value) state.value.sheetOff[currentSheet.value.uid] = [...offSnapshot.value]
+  adjustVisible.value = false
   sheetVisible.value = false
 }
 // 弹窗行（含答案引用 + 一级项目合并 span）
-interface SheetRow { __idx: number; group: string; item: string; desc: string; method: string; level: string; ans: SheetAnswer; groupSpan: number }
+interface SheetRow { __idx: number; group: string; item: string; desc: string; level: string; ans: SheetAnswer; groupSpan: number }
 const sheetRows = computed<SheetRow[]>(() => {
   const row = currentSheet.value
   if (!row) return []
   const list = CHECKLIST_OF[row.sheetKey] || []
   if (!state.value.sheets[row.uid] || state.value.sheets[row.uid].length !== list.length) {
-    state.value.sheets[row.uid] = list.map(() => ({ has: '', note: '' }))
+    state.value.sheets[row.uid] = list.map(() => ({ has: '', note: '', advice: '', photo: '' }))
   }
   const answers = state.value.sheets[row.uid] || []
+  const off = new Set(state.value.sheetOff[row.uid] || [])
   return list.map((it, i) => ({
-    __idx: i, group: it.group, item: it.item, desc: it.desc, method: it.method, level: it.level,
+    __idx: i, group: it.group, item: it.item, desc: it.desc, level: it.level,
     ans: answers[i] || { has: '', note: '' }, groupSpan: 0,
-  }))
+  })).filter((r, i) => !off.has(i))
 })
 // 计算弹窗内一级评估项目合并 span
 const sheetCols = computed(() => {
@@ -594,25 +1006,150 @@ const sheetCols = computed(() => {
     i = j
   }
   return [
-    { title: '一级评估项目', dataIndex: 'group', key: 'group', width: 100, customCell: (r: SheetRow) => ({ rowSpan: r.groupSpan }) },
-    { title: '二级评估项目', dataIndex: 'item', key: 'item', width: 110 },
-    { title: '检查内容', dataIndex: 'desc', key: 'desc' },
-    { title: '检查方式', dataIndex: 'method', key: 'method', width: 100 },
-    { title: '隐患等级', dataIndex: 'level', key: 'level', width: 90 },
-    { title: '是否产生隐患', key: 'has', width: 120 },
-    { title: '情况说明', key: 'note', width: 200 },
+    { title: '一级评估项目', dataIndex: 'group', key: 'group', width: 192, align: 'center', customCell: (r: SheetRow) => ({ rowSpan: r.groupSpan }) },
+    { title: '二级评估项目', dataIndex: 'item', key: 'item', width: 192, align: 'center' },
+    { title: '隐患问题分类', dataIndex: 'level', key: 'level', width: 192, align: 'center' },
+    { title: '隐患问题描述', dataIndex: 'desc', key: 'desc', width: 192, align: 'center' },
+    { title: '是否产生隐患', key: 'has', width: 192, align: 'center' },
+    { title: '情况说明', key: 'note', align: 'center' },
   ]
+  // 列结构按污水线上实测对齐（el-dialog 1200px、6 列均分各≈16.7%、表头与内容全部居中）：
+  // 不再展示检查方式，检查内容→隐患问题描述、隐患等级→隐患问题分类，情况说明列自适应占余量
 })
-// 保存评分表：产生隐患的条目必须填写情况说明
-function saveSheet() {
+// 草稿：不校验直接保存当前进度（已编制状态，可随时续编）
+function saveSheetDraft() {
   const row = currentSheet.value
   if (!row) return
-  const answers = state.value.sheets[row.uid] || []
-  const missing = answers.some(a => a.has === '是' && !a.note.trim())
-  if (missing) { message.warning({ content: '存在产生隐患的条目未填写情况说明！', class: 'sa-hint-toast' }); return }
   state.value.sheetEdited[row.uid] = true
   persistCompile()
   sheetVisible.value = false
+}
+// 保存：是否产生隐患逐项必填，产生隐患的条目必须填写情况说明（污水同款）
+function saveSheet() {
+  const row = currentSheet.value
+  if (!row) return
+  const off = new Set(state.value.sheetOff[row.uid] || [])
+  const visible = (state.value.sheets[row.uid] || []).filter((_, i) => !off.has(i))
+  const unfilled = visible.filter(a => !a.has).length
+  if (unfilled > 0) { message.warning({ content: `检查表还有${unfilled}项未填，请逐项选择是否产生隐患！`, class: 'sa-hint-toast' }); return }
+  const missing = visible.some(a => a.has === '是' && !a.note.trim())
+  if (missing) { message.warning({ content: '存在产生隐患的条目未填写情况说明！', class: 'sa-hint-toast' }); return }
+  // 隐患与整改意见表：选「是」的检查项必须填写整改意见和建议（污水同款）
+  const missingAdvice = visible.some(a => a.has === '是' && !a.advice.trim())
+  if (missingAdvice) { message.warning({ content: '存在产生隐患的检查项未填写整改意见和建议！', class: 'sa-hint-toast' }); return }
+  const extras = state.value.hazards[row.uid] || []
+  if (extras.some(x => !x.level || !x.desc.trim() || !x.advice.trim())) { message.warning({ content: '检查范围外的隐患信息填写不完整，请补全隐患问题分类、存在的隐患问题及整改意见！', class: 'sa-hint-toast' }); return }
+  state.value.sheetEdited[row.uid] = true
+  persistCompile()
+  sheetVisible.value = false
+}
+
+// ===== 检查项调整弹窗（污水同款：必查=重大/较大隐患项固定检查、不显示开关；非必查项可手动关闭，关闭后从检查表移除） =====
+const adjustVisible = ref(false)
+const adjustTemp = ref<number[]>([])
+interface AdjustRow { idx: number; group: string; item: string; desc: string; must: boolean }
+const adjustRows = computed<AdjustRow[]>(() => {
+  const row = currentSheet.value
+  if (!row) return []
+  const list = CHECKLIST_OF[row.sheetKey] || []
+  return list.map((it, i) => ({ idx: i, group: it.group, item: it.item, desc: it.desc, must: it.level === '重大隐患' || it.level === '较大隐患' }))
+})
+const adjustCols = computed(() => {
+  const rows = adjustRows.value
+  const spans: number[] = []
+  let i = 0
+  while (i < rows.length) {
+    let j = i
+    while (j < rows.length && rows[j].group === rows[i].group) j++
+    spans[i] = j - i
+    for (let k = i + 1; k < j; k++) spans[k] = 0
+    i = j
+  }
+  return [
+    { title: '一级评估项目', dataIndex: 'group', key: 'group', width: 288, align: 'center', customCell: (r: AdjustRow) => ({ rowSpan: spans[r.idx] ?? 1 }) },
+    { title: '二级评估项目', dataIndex: 'item', key: 'item', width: 288, align: 'center' },
+    { title: '隐患问题描述', dataIndex: 'desc', key: 'desc', align: 'center' },
+    { title: '是否检查', key: 'switch', width: 288, align: 'center' },
+  ]
+  // 4 列近均分对齐污水（1200px 弹窗实测各列约282px），隐患问题描述列自适应占余量
+})
+function openAdjust() {
+  adjustTemp.value = [...(state.value.sheetOff[currentSheet.value?.uid || ''] || [])]
+  adjustVisible.value = true
+}
+function cancelAdjust() { adjustVisible.value = false }
+function saveAdjust() {
+  if (currentSheet.value) state.value.sheetOff[currentSheet.value.uid] = [...adjustTemp.value]
+  adjustVisible.value = false
+}
+function toggleAdjust(idx: number, on: boolean) {
+  adjustTemp.value = adjustTemp.value.filter(i => i !== idx)
+  if (!on) adjustTemp.value.push(idx)
+}
+
+// ===== 隐患与整改意见表（污水同款：检查项选「是」自动生成行并须填写整改意见；可添加检查范围外的隐患） =====
+interface HazardRow { seq: number; kind: 'check' | 'extra'; key: string; level: string; desc: string; advice: string; photo: string; hid: number; ans?: SheetAnswer; src?: ExtraHazard }
+let hazardSeq = 1
+const hazardRows = computed<HazardRow[]>(() => {
+  const row = currentSheet.value
+  if (!row) return []
+  const list = CHECKLIST_OF[row.sheetKey] || []
+  const answers = state.value.sheets[row.uid] || []
+  const off = new Set(state.value.sheetOff[row.uid] || [])
+  const rows: HazardRow[] = []
+  let seq = 0
+  list.forEach((it, i) => {
+    if (off.has(i)) return
+    const a = answers[i]
+    if (a && a.has === '是') rows.push({ seq: ++seq, kind: 'check', key: `c${i}`, level: it.level, desc: it.desc, advice: a.advice, photo: a.photo, hid: 0, ans: a })
+  })
+  ;(state.value.hazards[row.uid] || []).forEach(x => {
+    rows.push({ seq: ++seq, kind: 'extra', key: `x${x.hid}`, level: x.level, desc: x.desc, advice: x.advice, photo: x.photo, hid: x.hid, src: x })
+  })
+  return rows
+})
+// 列宽按污水实测：序号55/分类·问题·建议·附件各231/操作150，全列居中，问题列自适应占余量
+const hazardCols = [
+  { title: '序号', dataIndex: 'seq', key: 'seq', width: 56, align: 'center' },
+  { title: '隐患问题分类', key: 'level', width: 228, align: 'center' },
+  { title: '存在的隐患问题', key: 'desc', align: 'center' },
+  { title: '整改意见和建议', key: 'advice', width: 228, align: 'center' },
+  { title: '附件（照片）', key: 'photo', width: 228, align: 'center' },
+  { title: '操作', key: 'op', width: 148, align: 'center' },
+]
+// 附件照片：文件名入本地状态，图片内容存会话内存（避免 localStorage 膨胀），点击文件名可预览
+const photoPreviewMap: Record<string, string> = {}
+function hazardPhotoKey(r: HazardRow): string { return `${currentSheet.value?.uid || ''}||${r.key}` }
+function setHazardPhoto(r: HazardRow, f: File): boolean {
+  const name = f.name || '照片.png'
+  if (r.kind === 'check' && r.ans) r.ans.photo = name
+  else if (r.src) r.src.photo = name
+  const reader = new FileReader()
+  reader.onload = () => { if (typeof reader.result === 'string') photoPreviewMap[hazardPhotoKey(r)] = reader.result }
+  reader.readAsDataURL(f)
+  return false
+}
+function clearHazardPhoto(r: HazardRow) {
+  if (r.kind === 'check' && r.ans) r.ans.photo = ''
+  else if (r.src) r.src.photo = ''
+  delete photoPreviewMap[hazardPhotoKey(r)]
+}
+function previewHazardPhoto(r: HazardRow) {
+  // 预览优先级：本会话真实上传内容 → 演示映射图（一键填报登记，随编制状态持久化，校对/审核端同样可看）
+  const url = photoPreviewMap[hazardPhotoKey(r)] || state.value.images[r.photo]
+  if (url) Modal.info({ title: '附件预览', width: 640, content: h('img', { src: url, style: { width: '100%', borderRadius: '4px' } }) })
+  else Modal.info({ title: '附件预览', content: h('p', `附件：${r.photo}（本次会话未上传图片内容，重新上传后可预览）`) })
+}
+function addExtraHazard() {
+  const uid = currentSheet.value?.uid
+  if (!uid) return
+  if (!state.value.hazards[uid]) state.value.hazards[uid] = []
+  state.value.hazards[uid].push({ hid: ++hazardSeq, level: '', desc: '', advice: '', photo: '' })
+}
+function removeExtraHazard(r: HazardRow) {
+  const uid = currentSheet.value?.uid
+  if (!uid || !r.src) return
+  state.value.hazards[uid] = (state.value.hazards[uid] || []).filter(x => x.hid !== r.hid)
 }
 
 // ===== 评估对象明细（树状：大类→设施类型→设施，与政府端/列表页同款） =====
@@ -660,10 +1197,13 @@ function targetTypeText(t: { targets: string[] }): string {
   return types.length ? types.join('/') : ''
 }
 
-// 编制完成度：基础信息必填齐全（材料信息/编制信息为占位区块，填实后纳入 task.materialsDone / task.sheetsDone 判定）
+// 编制完成度：基础信息必填齐全 + 编制信息至少一个评估主体且全部检查表已编制（材料信息为演示占位，不阻断）
 const compileDone = computed(() => {
   const f = form.value
-  return !!(f.editorName && f.leaderName && f.evalStart && f.evalEnd && f.evalStart <= f.evalEnd)
+  const basicsOk = !!(f.editorName && f.leaderName && f.evalStart && f.evalEnd && f.evalStart <= f.evalEnd)
+  const subjects = state.value.subjects
+  const sheetsOk = subjects.length > 0 && subjects.every(s => !!state.value.sheetEdited[s.uid])
+  return basicsOk && sheetsOk
 })
 // 未完成时点击置灰按钮，给出第一处未填写项提示（toast 样式对齐污水系统：浅米黄底 + 橙色感叹号，专属类避免影响全局 message）
 function warnToast(text: string) {
@@ -675,6 +1215,113 @@ function hintUnfinished() {
   if (!f.leaderName) return warnToast('请选择项目负责人！')
   if (!f.evalStart || !f.evalEnd) return warnToast('请选择评估期限！')
   if (f.evalStart > f.evalEnd) return warnToast('评估期限起始日期不能晚于结束日期！')
+  const subjects = state.value.subjects
+  if (!subjects.length) return warnToast('请先在编制信息中开启检查表并配置评估主体！')
+  if (subjects.some(s => !state.value.sheetEdited[s.uid])) return warnToast('存在未完成编制的检查表，请逐个完成后再提交！')
+}
+
+// ===== 一键填报（演示专用按钮，勿开发为正式功能）：一键填满全部必填项，使状态按钮直接进入可提交校核态 =====
+// 覆盖：基础信息（项目负责人/评估期限）+ 编制表单「是否检查」全开并补齐默认主体 + 全部检查表按「否」编制完成 + 检查人默认分配；
+// 已填过的字段/已编制主体会被标准化覆盖（检查表统一重置为「否」无隐患）
+function oneClickFill() {
+  if (!task.value) return
+  const f = form.value
+  // 基础信息：编制人/项目负责人取候选首位（项目负责人已按导则口径过滤），评估期限默认近一年（一年前至今天）
+  if (!f.editorName) f.editorName = editorOptions[0]?.name || '郑辉'
+  if (!f.leaderName) f.leaderName = leaderOptions[0]?.name
+  if (!f.evalStart || !f.evalEnd) {
+    const p = (n: number) => String(n).padStart(2, '0')
+    const now = new Date()
+    const start = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate())
+    f.evalStart = `${start.getFullYear()}-${p(start.getMonth() + 1)}-${p(start.getDate())}`
+    f.evalEnd = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
+  }
+  // 编制表单：是否检查全部打开，缺的主体补默认（安全管理→养护单位；设施类→对应类型每条评估对象）
+  configRows.value.forEach(r => {
+    state.value.enabled[r.key] = true
+    if (!state.value.subjects.some(s => s.sheetKey === r.key)) state.value.subjects.push(...defaultSubjects(r.key))
+  })
+  // 全部检查表：默认逐项「否」，再按预算制造演示隐患（情况说明/整改意见/附件照片齐备）：
+  // 观感目标：总隐患数 30~50、重大隐患数 5~10（随主体规模自适应，大规模任务自动封顶，不同任务数据量稳定）
+  // 检查人：本单位现场检查人员轮流担任（排除报告编制人郑辉——编制与现场检查分离，数据更贴近实际）
+  const checkers = checkerStaffOptions.map(s => s.name).filter(n => n !== '郑辉')
+  const subs = state.value.subjects
+  const planTotal = Math.min(48, Math.max(32, Math.round(subs.length * 1.2)))
+  const planMajor = Math.min(8, Math.max(5, Math.round(subs.length * 0.18)))
+  const planBig = Math.max(4, Math.round((planTotal - planMajor) * 0.22))
+  const planNormal = Math.max(0, planTotal - planMajor - planBig - 2)
+  // 各等级主体散布序列（步长 7 拉开间距，序列不足时按主体顺序兜底补齐；等级间可叠加同一主体，同一主体多条隐患贴近真实）
+  const seqStep = (limit: number): number[] => {
+    const r: number[] = []
+    for (let si = 2; si < subs.length && r.length < limit; si += 7) r.push(si)
+    for (let si = 0; si < subs.length && r.length < limit; si++) if (!r.includes(si)) r.push(si)
+    return r
+  }
+  const majorSet = new Set(seqStep(planMajor))
+  const bigSet = new Set(seqStep(planBig).slice(0, planBig))
+  const normalOrder: number[] = []
+  for (let si = 1; si < subs.length; si += 2) normalOrder.push(si)
+  for (let si = 0; si < subs.length; si += 2) normalOrder.push(si)
+  const normalSet = new Set(normalOrder.slice(0, planNormal))
+  subs.forEach((s, si) => {
+    const list = CHECKLIST_OF[s.sheetKey] || []
+    const answers: SheetAnswer[] = list.map(() => ({ has: '否', note: '', advice: '', photo: '' }))
+    const used = new Set<number>()
+    const pick = (level: string) => list.findIndex((it, idx) => it.level === level && !used.has(idx))
+    const markHazard = (idx: number) => {
+      if (idx < 0) return
+      used.add(idx)
+      const it = list[idx]
+      answers[idx] = {
+        has: '是',
+        note: it.method.includes('现场')
+          ? `经现场检查发现，${it.desc}，已拍照留档并当场告知管养单位。`
+          : `经查阅台账资料核实，${it.desc}，已向管养单位现场反馈确认。`,
+        advice: it.level === '重大隐患'
+          ? '建议立即设置警示隔离措施并组织处置，15日内完成整改闭环，整改期间加密巡查频次。'
+          : it.level === '较大隐患'
+            ? '建议限期落实整改并同步完善台账记录，整改完成前加强跟踪复核。'
+            : '建议列入本年度养护维修计划限期整改，整改完成前加强日常巡查。',
+        photo: allocDemoImage(PHOTO_POOL),
+      }
+    }
+    if (normalSet.has(si)) markHazard(pick('一般隐患'))
+    if (bigSet.has(si)) markHazard(pick('较大隐患'))
+    if (majorSet.has(si)) markHazard(pick('重大隐患'))
+    state.value.sheets[s.uid] = answers
+    state.value.sheetEdited[s.uid] = true
+    state.value.sheetOff[s.uid] = []
+    // 检查范围外隐患（安全管理主体补 2 条，计入隐患合计）
+    state.value.hazards[s.uid] = si === 0
+      ? [
+        { hid: ++hazardSeq, level: '一般隐患', desc: '应急物资台账与实物不符，部分防汛物资已超过保质期', advice: '建议一个月内完成应急物资盘点与补充，并建立季度核查机制', photo: allocDemoImage(PHOTO_POOL, 3) },
+        { hid: ++hazardSeq, level: '一般隐患', desc: '应急演练记录归档不及时，部分演练影像资料缺失', advice: '建议补充完善本年度应急演练档案，做好影像资料同步归档', photo: allocDemoImage(PHOTO_POOL, 3) },
+      ]
+      : []
+    if (checkers.length) s.checkers = [checkers[si % checkers.length]]
+  })
+  // 附图信息：每类图预置演示文件（重点设施图 3 张，其余各 2 张；同类型对应同一张分布图，文件名登记可预览映射）
+  state.value.figures = FIGURE_NAMES.map((_, i) => Array.from({ length: i === 3 ? 3 : 2 }, () => allocDemoImage(FIGURE_POOL, i)))
+  persistCompile()
+  message.success({ content: '一键填报完成：必填项与演示隐患数据已全部填充，可直接提交校核。', class: 'sa-hint-toast' })
+}
+
+// 一键清除（演示按钮配套）：清空一键填报的全部内容，恢复未编制初始态（基础信息必填清空 + 编制信息全重置）
+function oneClickClear() {
+  const f = form.value
+  f.leaderName = undefined
+  f.evalStart = ''
+  f.evalEnd = ''
+  state.value.enabled = {}
+  state.value.subjects = []
+  state.value.sheets = {}
+  state.value.sheetEdited = {}
+  state.value.sheetOff = {}
+  state.value.hazards = {}
+  state.value.figures = [[], [], [], []]
+  state.value.images = {}
+  persistCompile()
+  message.success({ content: '已清除全部填报内容，恢复未编制初始状态。', class: 'sa-hint-toast' })
 }
 
 const finishVisible = ref(false)
@@ -691,15 +1338,96 @@ function openFinish() {
 function confirmFinish() {
   if (!finishChecker.value) { Modal.warning({ title: '提示', content: '请选择报告校核人。' }); return }
   if (!task.value) return
-  store.submitCheck(task.value.id, { ...form.value, checkerName: finishChecker.value })
+  store.submitCheck(task.value.id, { ...form.value, checkerName: finishChecker.value, submitTime: nowText() })
   finishVisible.value = false
   Modal.success({
-    title: '提交成功', content: `任务已提交校对（校核人：${finishChecker.value}），请在安全评估管理列表关注流转状态。`,
+    title: '提交成功', content: `任务已提交校对（校核人：${finishChecker.value}），已流转至校对人端，请在安全评估管理列表关注流转状态。`,
+    onOk() { goBack() },
+  })
+}
+// ===== 校对处理（校对人端 check 模式）：提交审核结果，弹窗交互对齐污水（通过→选审核人 / 驳回→意见反馈退回编制人） =====
+const auditorOptions = staffOfRole(CURRENT_ORG, '报告审核')
+const checkModalVisible = ref(false)
+const checkChoice = ref<'通过' | '驳回'>('通过')
+const checkAuditor = ref<string | undefined>(undefined)
+const checkOpinionText = ref('')
+function openCheckModal() {
+  checkChoice.value = '通过'
+  checkAuditor.value = task.value?.auditorName || undefined
+  checkOpinionText.value = ''
+  checkModalVisible.value = true
+}
+function submitCheckResult() {
+  if (!task.value) return
+  if (checkChoice.value === '通过' && !checkAuditor.value) return warnToast('请选择审核人员！')
+  if (checkChoice.value === '驳回' && !checkOpinionText.value.trim()) return warnToast('请填写意见反馈！')
+  store.checkTask(task.value.id, {
+    pass: checkChoice.value === '通过',
+    auditorName: checkAuditor.value,
+    opinion: checkOpinionText.value.trim(),
+    time: nowText(),
+  })
+  checkModalVisible.value = false
+  Modal.success({
+    title: '提交成功',
+    content: checkChoice.value === '通过'
+      ? `校对已通过，任务已提交审核（审核人：${checkAuditor.value}），请在安全评估管理列表关注流转状态。`
+      : '校对已驳回，任务已退回报告编制人重新编制，意见反馈已同步至编制端。',
     onOk() { goBack() },
   })
 }
 
-function goBack() { router.push('/sa-editor/result') }
+// ===== 审核处理（审核人端 audit 模式）：提交审核结果，弹窗交互对齐污水（通过无附加字段 / 驳回→意见反馈退回编制人） =====
+const auditModalVisible = ref(false)
+const auditChoice = ref<'通过' | '驳回'>('通过')
+const auditOpinionText = ref('')
+function openAuditModal() {
+  auditChoice.value = '通过'
+  auditOpinionText.value = ''
+  auditModalVisible.value = true
+}
+function submitAuditResult() {
+  if (!task.value) return
+  if (auditChoice.value === '驳回' && !auditOpinionText.value.trim()) return warnToast('请填写意见反馈！')
+  store.auditTask(task.value.id, {
+    pass: auditChoice.value === '通过',
+    opinion: auditOpinionText.value.trim(),
+    time: nowText(),
+  })
+  auditModalVisible.value = false
+  Modal.success({
+    title: '提交成功',
+    content: auditChoice.value === '通过'
+      ? '审核已通过，任务已完成三级签署并将安评报告归档，可在安全评估管理列表查看。'
+      : '审核已驳回，任务已退回报告编制人重新编制，意见反馈已同步至编制端。',
+    onOk() { goBack() },
+  })
+}
+
+// 当前时间（YYYY-MM-DD HH:mm:ss，送审时间记录）
+function nowText(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
+function goBack() {
+  const saRole = route.meta.saRole as string
+  const root = saRole === 'checker' ? '/sa-checker' : saRole === 'auditor' ? '/sa-auditor' : saRole === 'maintainer' ? '/sa-maintainer' : '/sa-editor'
+  const base = `${root}/result`
+  router.push(base)
+}
+
+// 审核信息结果颜色：通过绿、驳回红（其余灰黑）
+function resultClass(r?: string): string[] {
+  return r === '通过' ? ['audit-result', 'pass'] : r === '驳回' ? ['audit-result', 'reject'] : ['audit-result']
+}
+
+// 种子任务（12/13/14）首次打开无本机编制数据时填充演示编制内容（置于末尾避免 TDZ；填后持久化，后续编辑正常覆盖）
+if (!window.localStorage.getItem(COMPILE_KEY) && SEED_COMPILE_TASK_IDS.includes(taskId)) {
+  const seeded = buildSeedCompile()
+  if (seeded) { state.value = seeded; persistCompile() }
+}
 </script>
 
 <style scoped lang="scss">
@@ -709,6 +1437,12 @@ function goBack() { router.push('/sa-editor/result') }
   .edit-title { font-size: 16px; font-weight: 600; color: rgba(0, 0, 0, 0.85); } }
 // 提交校核状态按钮：未完成置灰但保持可点击（点击出未填写项提示）；完成后浅蓝底蓝字
 .head-actions {
+  // 演示专用一键填报：橙色虚线边框低调标识（非正式功能）
+  .btn-demo-fill { background: #fff; border: 1px dashed #e6a23c; color: #e6a23c; margin-right: 12px; cursor: pointer;
+    &:hover { background: #fdf6ec; border-color: #cf8a26; color: #cf8a26; } }
+  // 清除态：同款虚线边框，红色系标识清除语义
+  .btn-demo-clear { border-color: #ff7875; color: #ff7875;
+    &:hover { background: #fff1f0; border-color: #ff4d4f; color: #ff4d4f; } }
   .btn-unfinish { background: #f5f5f5; border-color: #f5f5f5; color: rgba(0, 0, 0, 0.35); cursor: pointer;
     &:hover { background: #f5f5f5; border-color: #f5f5f5; color: rgba(0, 0, 0, 0.45); } }
   .btn-finish { background: #e6f4ff; border-color: #91caff; color: #1677ff; font-weight: 500;
@@ -720,6 +1454,11 @@ function goBack() { router.push('/sa-editor/result') }
 .basic-form :deep(.ant-input-disabled) .ant-input-suffix { opacity: 1; }
 .range-sep { margin: 0 8px; color: rgba(0, 0, 0, 0.45); }
 .slot-box { padding: 48px 0; }
+// 校对模式操作区（污水同款：校对详情页底部按钮居中）
+// 审核模式操作区同上（check-footer 复用）
+.check-footer { display: flex; justify-content: center; margin-top: 16px; padding-top: 18px; border-top: 1px solid #f0f0f0; }
+// 审核信息结果颜色
+.audit-result { &.pass { color: #52c41a; font-weight: 500; } &.reject { color: #ff4d4f; font-weight: 500; } }
 // 材料信息：三段式（基本概况/附图/附件）
 .mat-sec { margin-bottom: 20px;
   &:last-child { margin-bottom: 4px; }
@@ -728,14 +1467,19 @@ function goBack() { router.push('/sa-editor/result') }
   .mat-label { font-size: 13.5px; color: rgba(0, 0, 0, 0.75); }
   .mat-link { color: #1677ff; font-size: 13.5px; }
   .mat-btn { min-width: 0; } }
-// 附图上传：单列纵排（污水同款）：文字在上、按钮自适应宽左对齐，靠留白区隔
+// 附图上传：单列纵排（污水同款）：文字在上；已上传文件卡片与上传按钮同行并排、留白均匀（样式对齐线上系统）
 .fig-upload-group { display: block; margin-bottom: 4px; }
 .fig-upload-item { margin-bottom: 14px;
   &:last-child { margin-bottom: 0; }
-  .fig-label { font-size: 13.5px; color: rgba(0, 0, 0, 0.75); margin-bottom: 6px; line-height: 1.5; }
+  .fig-label { font-size: 13.5px; color: rgba(0, 0, 0, 0.75); margin-bottom: 6px; line-height: 1.5; } }
+.fig-files-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
   .fig-btn { display: inline-block; width: auto; min-width: 140px; padding: 7px 28px; background: #4096ff; color: #fff; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer;
     &:hover { background: #69b1ff; }
     &:active { background: #1677ff; } }
+  .fig-file-card { display: inline-flex; align-items: center; gap: 6px; max-width: 360px; padding: 6px 12px; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px;
+    .ffc-icon { color: rgba(0, 0, 0, 0.45); font-size: 15px; flex-shrink: 0; }
+    .ffc-name { color: #1677ff; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    .ffc-del { color: #ff4d4f; font-size: 13px; cursor: pointer; flex-shrink: 0; } }
   .fig-link { display: inline-block; padding: 6px 14px; border: 1px dashed #91caff; border-radius: 8px; color: #1677ff; font-size: 13.5px; } }
 // 编制信息（污水同款）：标题行 + 隐患合计米黄底橙框长条 + 单元表 + 橙色编制表单按钮
 .compile-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
@@ -746,7 +1490,39 @@ function goBack() { router.push('/sa-editor/result') }
   b { color: #f5222d; font-size: 15px; padding: 0 2px; }
   .stat-sep { margin: 0 10px; color: rgba(0, 0, 0, 0.25); } }
 .compile-tip { margin-top: 6px; font-size: 12px; color: #999; line-height: 1.6; }
-.sheet-footer { display: flex; justify-content: flex-end; margin-top: 14px; }
+// 编制检查表弹窗：表格上方「检查表 N项未填」提示行（污水同款）
+.sheet-head-line { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13.5px; color: rgba(0, 0, 0, 0.85);
+  .sh-unfilled { margin-left: 8px; color: #f5222d; font-size: 12.5px; } }
+.sheet-footer { display: flex; justify-content: center; margin-top: 14px; }
+// 隐患与整改意见表（污水同款）
+.hazard-section-title { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 10px; font-size: 14px; font-weight: 600; color: rgba(0, 0, 0, 0.85); }
+.hz-photo-link { color: #1677ff; margin-right: 6px; }
+.hz-photo-del { color: #f5222d; cursor: pointer; }
+.hz-ops { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hz-op-link { color: #1677ff; }
+// 编辑评估主体弹窗（污水同款）
+.subj-unit-block { background: #f5f5f5; border-radius: 4px; padding: 8px 12px; margin-bottom: 12px; font-size: 13.5px; color: rgba(0, 0, 0, 0.65); }
+.checker-field { display: flex; align-items: flex-start; margin-top: 4px; }
+.checker-label { flex: 0 0 auto; padding: 5px 4px 0 0; font-size: 13.5px; color: rgba(0, 0, 0, 0.85); }
+.checker-rows { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.checker-row { display: flex; align-items: center; gap: 8px; }
+.checker-del { background: #ff7875; border-color: #ff7875; color: #fff; }
+.subject-edit-footer { display: flex; justify-content: center; margin-top: 18px; }
+// 审核信息（提交校核后进度节点，污水同款：蓝色圆勾 + 灰色说明行）
+.audit-title { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #f0f0f0; }
+.audit-node { display: flex; align-items: flex-start; gap: 10px;
+  & + .audit-node { margin-top: 18px; } }
+.audit-icon { color: #1677ff; font-size: 20px; margin-top: 2px; }
+.audit-text {
+  .audit-name { font-size: 14px; color: rgba(0, 0, 0, 0.85); }
+  .audit-desc { margin-top: 2px; font-size: 12.5px; color: rgba(0, 0, 0, 0.45); } }
+// 完成编制弹窗：校对人卡片（污水同款：白底圆角阴影，姓名左 + 手机号右，选中蓝色高亮）
+.checker-cards { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.checker-card { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #fff; border: 1px solid #f0f0f0; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); cursor: pointer;
+  .cc-name { font-size: 14.5px; font-weight: 500; color: rgba(0, 0, 0, 0.85); }
+  .cc-phone { font-size: 13px; color: rgba(0, 0, 0, 0.55); }
+  &:hover { border-color: #91caff; }
+  &.selected { border-color: #1677ff; background: #e6f4ff; } }
 // 编制信息分组表（污水同款）：分组标题 + 五列主体表
 .subject-group { margin-top: 14px;
   // 四列表头文字居中（污水同款）
@@ -760,14 +1536,26 @@ function goBack() { router.push('/sa-editor/result') }
 .subject-cell { line-height: 1.9; font-size: 13.5px;
   .subject-name { font-weight: 500; color: rgba(0, 0, 0, 0.85); margin-bottom: 2px; }
   .checker-line { color: rgba(0, 0, 0, 0.65); }
-  // 编辑/删除按钮靠右下：与编制人同行，右侧对齐
-  .subject-line { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  // 编制人左对齐，编辑/删除图标在同一行的右下角（污水同款）
+  .subject-line { display: flex; align-items: center; gap: 8px;
+    .op-icon.edit { margin-left: auto; } }
   .op-icon { cursor: pointer; font-size: 13px;
     &.edit { color: #1677ff; }
     &.del { color: #f5222d; } } }
 .hazard-red { color: #f5222d; font-weight: 500; }
 // 总隐患数/重大隐患数列：数值居中
 .hazard-cell { text-align: center; }
+// 隐患数值链接：红色数值加下划线悬停强调（主体行与合计条共用）
+.hz-num-link { color: #f5222d; cursor: pointer;
+  &:hover { text-decoration: underline; } }
+// 隐患详情弹窗：蓝字标题+短下划线（污水同款）、筛选行、底部居中关闭
+.hd-title { font-size: 16px; font-weight: 600; color: #1677ff; line-height: 1.2; padding-top: 2px;
+  .hd-title-line { width: 64px; height: 3px; background: #1677ff; border-radius: 2px; margin-top: 6px; } }
+.hd-search { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; margin-bottom: 14px;
+  .hd-label { font-size: 13.5px; color: rgba(0, 0, 0, 0.85); } }
+.hd-footer { display: flex; justify-content: center; margin-top: 16px; }
+// 查看模式「检查表」蓝色可点（无下划线，对齐污水）
+.content-link { color: #1677ff; font-weight: 500; cursor: pointer; }
 // 编制内容列（污水同款）：未编制标签 + 检查表 + 铅笔编辑图标，整体居中
 .content-cell { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px;
   .not-compiled-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #fff1f0; border: 1px solid #ffccc7; color: #f5222d; font-size: 12px; line-height: 1.6; }

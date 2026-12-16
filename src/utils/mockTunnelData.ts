@@ -1790,6 +1790,40 @@ const mockTunnels: TunnelItem[] = [
 
   },
 
+  {
+    // 临平山隧道（余杭区市政设施管理中心管养；2026年度安评任务评估对象，隐患转发责任人联动本档案）
+    key: '14',
+    region: '杭州市余杭区',
+    name: '临平山隧道',
+    type: '城市隧道',
+    cityClassification: '中隧道(500m<L≤1000m)',
+    buildTime: '2011-12-16',
+    isUnderground: false,
+    hasMonitorDevice: true,
+    hasMonitorFacility: true,
+    evalLevel: 'B',
+    evalYear: 2026,
+    dataComplete: true,
+    publishStatus: '已发布',
+    detectTime: '2026-05-10',
+    isOverdue: '未超期',
+    status: '在用',
+    liningType: '复合式衬砌',
+    hasMultiUnit: false,
+    industryUnit: '余杭区住房和城乡建设局',
+    industryPerson: '沈国强',
+    industryContact: '0571-86220044',
+    facilityManageUnit: '余杭区市政设施管理中心',
+    facilityManagePerson: '沈国强',
+    facilityManageContact: '0571-86220045',
+    facilityMaintainUnit: '杭州市余杭市政养护有限公司',
+    facilityMaintainPerson: '马春雷',
+    facilityMaintainContact: '0571-86220046',
+    policeUnit: '余杭区交警大队',
+    policeContact: '张慧超',
+    policeContactPhone: '0571-86220010',
+    tunnelLocation: '余杭区临平山北路段',
+  },
 ]
 
 // 模拟获取隧道列表

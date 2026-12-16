@@ -403,6 +403,19 @@ const routes = [
         component: () => import('@/views/sa/SaConfigPage.vue'),
         meta: { title: '安全评估配置管理' },
       },
+      // 安全评估记录管理（G端）：对四角色端的安评记录与隐患，政府侧查看视角
+      {
+        path: 'sa-record-manage',
+        name: 'SaRecordManage',
+        component: () => import('@/views/sa/SaRecordManagePage.vue'),
+        meta: { title: '安全评估记录管理' },
+      },
+      {
+        path: 'sa-record-hazards',
+        name: 'SaRecordHazards',
+        component: () => import('@/views/sa/SaRecordHazardsPage.vue'),
+        meta: { title: '安全评估隐患管理' },
+      },
     ],
   },
   // 企业端（安全评估单位）
@@ -497,6 +510,18 @@ const routes = [
         meta: { title: '安全评估管理', saRole: 'checker', saSiderMenu: 'checker-result', saTopMenu: 'sa-result' },
       },
       {
+        path: 'result/view',
+        name: 'CheckerResultView',
+        component: () => import('@/views/sa-roles/EditorResultEdit.vue'),
+        meta: { title: '安全评估管理详情', saRole: 'checker', saSiderMenu: 'checker-result', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'result/survey',
+        name: 'CheckerResultSurvey',
+        component: () => import('@/views/sa-roles/EditorSurveyForm.vue'),
+        meta: { title: '评估对象基本情况表单', saRole: 'checker', saSiderMenu: 'checker-result', saTopMenu: 'sa-result' },
+      },
+      {
         path: 'hazards',
         name: 'CheckerHazardManage',
         component: () => import('@/views/sa-roles/CheckerHazardManage.vue'),
@@ -517,10 +542,54 @@ const routes = [
         meta: { title: '安全评估管理', saRole: 'auditor', saSiderMenu: 'auditor-result', saTopMenu: 'sa-result' },
       },
       {
+        path: 'result/view',
+        name: 'AuditorResultView',
+        component: () => import('@/views/sa-roles/EditorResultEdit.vue'),
+        meta: { title: '安全评估管理详情', saRole: 'auditor', saSiderMenu: 'auditor-result', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'result/survey',
+        name: 'AuditorResultSurvey',
+        component: () => import('@/views/sa-roles/EditorSurveyForm.vue'),
+        meta: { title: '评估对象基本情况表单', saRole: 'auditor', saSiderMenu: 'auditor-result', saTopMenu: 'sa-result' },
+      },
+      {
         path: 'hazards',
         name: 'AuditorHazardManage',
         component: () => import('@/views/sa-roles/AuditorHazardManage.vue'),
         meta: { title: '安全评估隐患管理', saRole: 'auditor', saSiderMenu: 'auditor-hazards', saTopMenu: 'sa-result' },
+      },
+    ],
+  },
+  // 养护单位（评估主体关联的设施养护单位）：安全评估管理（详情/附件/导出，仅审核通过结果）+ 隐患管理（整改填报/确认隐患/隐患转发入口占位）
+  {
+    path: '/sa-maintainer',
+    component: SaRoleLayout,
+    redirect: '/sa-maintainer/result',
+    children: [
+      {
+        path: 'result',
+        name: 'MaintainerResultManage',
+        component: () => import('@/views/sa-roles/MaintainerResultManage.vue'),
+        meta: { title: '安全评估管理', saRole: 'maintainer', saSiderMenu: 'maintainer-result', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'result/view',
+        name: 'MaintainerResultView',
+        component: () => import('@/views/sa-roles/EditorResultEdit.vue'),
+        meta: { title: '安全评估管理详情', saRole: 'maintainer', saSiderMenu: 'maintainer-result', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'result/survey',
+        name: 'MaintainerResultSurvey',
+        component: () => import('@/views/sa-roles/EditorSurveyForm.vue'),
+        meta: { title: '评估对象基本情况表单', saRole: 'maintainer', saSiderMenu: 'maintainer-result', saTopMenu: 'sa-result' },
+      },
+      {
+        path: 'hazards',
+        name: 'MaintainerHazardManage',
+        component: () => import('@/views/sa-roles/MaintainerHazardManage.vue'),
+        meta: { title: '安全评估隐患管理', saRole: 'maintainer', saSiderMenu: 'maintainer-hazards', saTopMenu: 'sa-result' },
       },
     ],
   },

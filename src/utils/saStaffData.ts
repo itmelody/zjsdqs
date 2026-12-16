@@ -23,6 +23,10 @@ export const SA_STAFF_SEEDS: SaStaffRow[] = [
   // 不合规演示案例
   { id: 10, unitName: '浙江省安全评估有限公司', creditCode: '91330110MA2K4567XF', region: '杭州市余杭区', name: '赵磊', idCard: '33011019891205033X', birthDate: '1989-12-05', gender: '男', phone: '13800004015', education: '本科', roles: ['项目负责人'], quals: ['无'], professional: '桥梁工程', titleLevel: '工程师', qualImage: '', status: '启用' },
   { id: 11, unitName: '宁波市桥梁安全评估中心', creditCode: '91330203MA2T8899KB', region: '宁波市海曙区', name: '方晓丹', idCard: '330205199809156629', birthDate: '1998-09-15', gender: '女', phone: '13800005014', education: '本科', roles: ['现场检查'], quals: ['无'], professional: '其他专业', titleLevel: '助理工程师', qualImage: '', status: '启用' },
+  // 现场检查人员扩充（演示数据：专职检查人，供编制页「编辑评估主体-检查人」选择与分配）
+  { id: 12, unitName: '浙江省安全评估有限公司', creditCode: '91330110MA2K4567XF', region: '杭州市余杭区', name: '孙志强', idCard: '330110199003256230', birthDate: '1990-03-25', gender: '男', phone: '13800004016', education: '本科', roles: ['现场检查'], quals: ['无'], professional: '隧道工程', titleLevel: '工程师', qualImage: '', status: '启用' },
+  { id: 13, unitName: '浙江省安全评估有限公司', creditCode: '91330110MA2K4567XF', region: '杭州市余杭区', name: '马文斌', idCard: '330110199110083317', birthDate: '1991-10-08', gender: '男', phone: '13800004017', education: '本科', roles: ['现场检查'], quals: ['二级注册结构工程师'], professional: '道路工程', titleLevel: '工程师', qualImage: 'cert-ma.pdf.jpg', status: '启用' },
+  { id: 14, unitName: '浙江省安全评估有限公司', creditCode: '91330110MA2K4567XF', region: '杭州市余杭区', name: '韩雪梅', idCard: '330110199507124522', birthDate: '1995-07-12', gender: '女', phone: '13800004018', education: '本科', roles: ['现场检查'], quals: ['无'], professional: '桥梁工程', titleLevel: '助理工程师', qualImage: '', status: '启用' },
 ]
 
 /** 某机构的指定角色人员（导则 3.0.1 准入口径的角色名单，用于编制页选人） */

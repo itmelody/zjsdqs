@@ -111,18 +111,18 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
       },
     ],
   },
-  // 报告编制人：安全评估结果管理 → 安全评估管理 / 安全评估隐患管理
+  // 报告编制人：安全评估 → 安全评估管理 / 安全评估隐患管理
   editor: {
     appTitle: '报告编制人端',
     accountName: '郑辉',
     accountOrg: '浙江省安全评估有限公司',
     roleName: '报告编制人',
     topMenus: [
-      { key: 'sa-result', label: '安全评估结果管理', path: '/sa-editor/result' },
+      { key: 'sa-result', label: '安全评估', path: '/sa-editor/result' },
     ],
     siderMenus: [
       {
-        key: 'sa-result-group', label: '安全评估结果管理',
+        key: 'sa-result-group', label: '安全评估',
         children: [
           { key: 'editor-result', label: '安全评估管理', path: '/sa-editor/result' },
           { key: 'editor-hazards', label: '安全评估隐患管理', path: '/sa-editor/hazards' },
@@ -137,11 +137,11 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
     accountOrg: '浙江省安全评估有限公司',
     roleName: '报告校对人',
     topMenus: [
-      { key: 'sa-result', label: '安全评估结果管理', path: '/sa-checker/result' },
+      { key: 'sa-result', label: '安全评估', path: '/sa-checker/result' },
     ],
     siderMenus: [
       {
-        key: 'sa-result-group', label: '安全评估结果管理',
+        key: 'sa-result-group', label: '安全评估',
         children: [
           { key: 'checker-result', label: '安全评估管理', path: '/sa-checker/result' },
           { key: 'checker-hazards', label: '安全评估隐患管理', path: '/sa-checker/hazards' },
@@ -156,14 +156,32 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
     accountOrg: '浙江省安全评估有限公司',
     roleName: '报告审核人',
     topMenus: [
-      { key: 'sa-result', label: '安全评估结果管理', path: '/sa-auditor/result' },
+      { key: 'sa-result', label: '安全评估', path: '/sa-auditor/result' },
     ],
     siderMenus: [
       {
-        key: 'sa-result-group', label: '安全评估结果管理',
+        key: 'sa-result-group', label: '安全评估',
         children: [
           { key: 'auditor-result', label: '安全评估管理', path: '/sa-auditor/result' },
           { key: 'auditor-hazards', label: '安全评估隐患管理', path: '/sa-auditor/hazards' },
+        ],
+      },
+    ],
+  },
+  // 养护单位（存在隐患的评估主体所关联的设施养护单位）：安全评估管理（详情/附件/导出）+ 隐患管理（详情/确认隐患/隐患转发/整改填报）
+  maintainer: {
+    appTitle: '养护单位端',
+    accountName: '杭州市余杭市政养护有限公司',
+    roleName: '养护单位',
+    topMenus: [
+      { key: 'sa-result', label: '安全评估', path: '/sa-maintainer/result' },
+    ],
+    siderMenus: [
+      {
+        key: 'sa-result-group', label: '安全评估',
+        children: [
+          { key: 'maintainer-result', label: '安全评估管理', path: '/sa-maintainer/result' },
+          { key: 'maintainer-hazards', label: '安全评估隐患管理', path: '/sa-maintainer/hazards' },
         ],
       },
     ],
@@ -332,6 +350,11 @@ function goPortal() {
     margin: 4px 0;
     height: auto !important;
     line-height: 1.5;
+  }
+
+  // 分组内子栏目缩进更明显（与 BaseLayout 同款）
+  :deep(.ant-menu-submenu .ant-menu-item) {
+    padding: 12px 24px 12px 52px !important;
   }
 
   :deep(.ant-menu-item-selected) {

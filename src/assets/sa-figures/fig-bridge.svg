@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" font-family="'PingFang SC','Microsoft YaHei',sans-serif">
+  <rect width="900" height="640" fill="#fbfcfe"/>
+  <rect width="900" height="52" fill="#1f5fa9"/>
+  <text x="450" y="33" text-anchor="middle" font-size="20" fill="#ffffff" font-weight="600">城市桥梁（含人行天桥）隐患分布示意图</text>
+  <!-- 桥梁立面 -->
+  <g stroke="#9aa5b1" stroke-width="3" fill="none">
+    <path d="M80 240 H830"/>                       <!-- 桥面系 -->
+    <path d="M140 240 V380 M400 240 V380 M660 240 V380" /> <!-- 桥墩 -->
+    <path d="M110 380 H190 M370 380 H430 M630 380 H690" stroke-width="5"/> <!-- 承台 -->
+    <path d="M80 380 H830"/>                        <!-- 地面线 -->
+    <path d="M100 330 L160 250 M160 330 L220 250" stroke-width="2" opacity="0.7"/> <!-- 桁架装饰 -->
+    <path d="M560 330 L700 250 M620 330 L710 275" stroke-width="2" opacity="0.7"/>
+  </g>
+  <g fill="#dde3ea" stroke="#9aa5b1" stroke-width="1.5">
+    <rect x="136" y="228" width="18" height="14"/> <rect x="396" y="228" width="18" height="14"/>
+    <rect x="656" y="228" width="18" height="14"/> <!-- 支座 -->
+  </g>
+  <!-- 水域 -->
+  <path d="M80 400 Q170 388 260 400 T440 400 T620 400 T830 400" stroke="#7fa8cf" stroke-width="10" fill="none" opacity="0.5"/>
+  <!-- 隐患点 -->
+  <g>
+    <circle cx="470" cy="240" r="15" fill="#ff4d4f" opacity="0.22"/><circle cx="470" cy="240" r="7" fill="#ff4d4f"/>
+    <circle cx="665" cy="240" r="15" fill="#ff4d4f" opacity="0.22"/><circle cx="665" cy="240" r="7" fill="#ff4d4f"/>
+    <circle cx="145" cy="245" r="15" fill="#ff4d4f" opacity="0.22"/><circle cx="145" cy="245" r="7" fill="#ff4d4f"/>
+  </g>
+  <g font-size="13" fill="#cf1322" font-weight="600">
+    <text x="484" y="228">① 伸缩缝橡胶条破损</text>
+    <text x="600" y="300">② 栏杆防腐涂层脱落</text>
+    <text x="62" y="300">③ 支座锈蚀、垫石开裂</text>
+  </g>
+  <!-- 引道 -->
+  <g font-size="13" fill="#5b6672">
+    <text x="88" y="228">西引道</text><text x="770" y="228">东引道</text>
+    <text x="88" y="422">地面道路</text>
+  </g>
+  <!-- 图例 -->
+  <rect x="640" y="70" width="220" height="26" fill="rgba(255,255,255,0.85)" stroke="#c9d2dc"/>
+  <circle cx="658" cy="83" r="6" fill="#ff4d4f"/>
+  <text x="672" y="87" font-size="13" fill="#414a55">隐患位置（共3处）</text>
+  <text x="450" y="608" text-anchor="middle" font-size="12" fill="#98a2ad">示意图 · 数据来源：2026年度城市桥梁安全评估现场检查</text>
+</svg>

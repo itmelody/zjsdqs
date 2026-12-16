@@ -210,6 +210,12 @@ watch(
     if (path.includes('sa-auth-task')) {
       siderSelectedKeys.value = ['sa-auth-task']
       openKeys.value = ['sa-task-group']
+    } else if (path.includes('sa-record-hazards')) {
+      siderSelectedKeys.value = ['sa-record-hazards']
+      openKeys.value = ['sa-record-group']
+    } else if (path.includes('sa-record')) {
+      siderSelectedKeys.value = ['sa-record-manage']
+      openKeys.value = ['sa-record-group']
     } else if (path.includes('sa-config')) {
       siderSelectedKeys.value = ['sa-config']
       openKeys.value = ['sa-config-group']
@@ -512,6 +518,14 @@ const saMenuItems = ref<MenuProps['items']>([
     children: [{ key: 'sa-auth-task', label: '安全评估任务' }],
   },
   {
+    key: 'sa-record-group',
+    label: '安全评估记录管理',
+    children: [
+      { key: 'sa-record-manage', label: '安全评估记录管理' },
+      { key: 'sa-record-hazards', label: '安全评估隐患管理' },
+    ],
+  },
+  {
     key: 'sa-config-group',
     label: '安全评估项配置',
     children: [{ key: 'sa-config', label: '安全评估配置管理' }],
@@ -704,6 +718,10 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     router.push('/detection-video')
   } else if (info.key === 'sa-auth-task') {
     router.push('/sa-auth-task')
+  } else if (info.key === 'sa-record-manage') {
+    router.push('/sa-record-manage')
+  } else if (info.key === 'sa-record-hazards') {
+    router.push('/sa-record-hazards')
   } else if (info.key === 'sa-config') {
     router.push('/sa-config')
   }
@@ -821,6 +839,18 @@ const handleSiderMenuClick: MenuProps['onClick'] = (info) => {
     margin: 4px 0;
     height: auto !important;
     line-height: 1.5;
+  }
+
+  // 分组内子栏目缩进更明显（父级标题 24px，子项 24+24=48px 起始）
+  :deep(.ant-menu-inline > .ant-menu-submenu > .ant-menu-submenu-title) {
+    padding: 16px 24px !important;
+  }
+  :deep(.ant-menu-submenu .ant-menu-item) {
+    padding: 12px 24px 12px 52px !important;
+  }
+  // 折叠面板内多级导航（企业端/三方机构等）二级以上再缩进一级
+  :deep(.ant-menu-submenu .ant-menu-submenu .ant-menu-item) {
+    padding-left: 68px !important;
   }
   
   :deep(.ant-menu-item-selected) {

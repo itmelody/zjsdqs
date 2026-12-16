@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" font-family="'PingFang SC','Microsoft YaHei',sans-serif">
+  <rect width="900" height="640" fill="#fbfcfe"/>
+  <rect width="900" height="52" fill="#1f5fa9"/>
+  <text x="450" y="33" text-anchor="middle" font-size="20" fill="#ffffff" font-weight="600">城市隧道（含人行地道）隐患分布示意图</text>
+  <!-- 隧道纵断面衬砌 -->
+  <g stroke="#9aa5b1" stroke-width="3" fill="#eef2f7">
+    <path d="M120 160 Q450 120 780 160 L780 430 Q450 470 120 430 Z"/>
+  </g>
+  <!-- 路面 -->
+  <path d="M150 400 H780" stroke="#d4dbe3" stroke-width="20"/>
+  <!-- 行车道虚线 -->
+  <path d="M150 400 H780" stroke="#ffffff" stroke-width="2" stroke-dasharray="14 10"/>
+  <!-- 灯具 -->
+  <g fill="#f5c76a">
+    <rect x="200" y="168" width="26" height="8" rx="4"/><rect x="320" y="162" width="26" height="8" rx="4"/>
+    <rect x="440" y="158" width="26" height="8" rx="4"/><rect x="560" y="162" width="26" height="8" rx="4"/>
+    <rect x="700" y="170" width="26" height="8" rx="4"/>
+  </g>
+  <!-- 侧壁消防设施 -->
+  <g fill="#e8934a" stroke="#c97a33" stroke-width="1.5">
+    <rect x="262" y="360" width="26" height="34" rx="3"/><rect x="468" y="360" width="26" height="34" rx="3"/>
+    <rect x="652" y="360" width="26" height="34" rx="3"/>
+  </g>
+  <!-- 隐患点 -->
+  <g>
+    <circle cx="330" cy="300" r="15" fill="#ff4d4f" opacity="0.22"/><circle cx="330" cy="300" r="7" fill="#ff4d4f"/>
+    <circle cx="560" cy="262" r="15" fill="#ff4d4f" opacity="0.22"/><circle cx="560" cy="262" r="7" fill="#ff4d4f"/>
+    <circle cx="710" cy="368" r="15" fill="#ff4d4f" opacity="0.22"/><circle cx="710" cy="368" r="7" fill="#ff4d4f"/>
+  </g>
+  <g font-size="13" fill="#cf1322" font-weight="600">
+    <text x="348" y="290">① 侧壁衬砌渗漏水</text>
+    <text x="578" y="252">② 拱部湿渍、析钙</text>
+    <text x="660" y="420">③ 灭火器箱箱体锈蚀</text>
+  </g>
+  <g font-size="13" fill="#5b6672">
+    <text x="126" y="418">洞口</text><text x="742" y="418">洞口</text>
+  </g>
+  <rect x="640" y="70" width="220" height="26" fill="rgba(255,255,255,0.85)" stroke="#c9d2dc"/>
+  <circle cx="658" cy="83" r="6" fill="#ff4d4f"/>
+  <text x="672" y="87" font-size="13" fill="#414a55">隐患位置（共3处）</text>
+  <text x="450" y="608" text-anchor="middle" font-size="12" fill="#98a2ad">示意图 · 数据来源：2026年度城市隧道安全评估现场检查</text>
+</svg>

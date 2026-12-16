@@ -230,8 +230,9 @@ const form = ref<ReturnType<typeof defaultForm>>(loadPersisted() || defaultForm(
 
 // ===== 评估对象台账（系统带出） =====
 const TYPE_OF: Record<string, string> = { 道路: '城市道路', 桥梁: '城市桥梁', 天桥: '人行天桥', 隧道: '城市隧道', 地道: '人行地道' }
+// 与编制/校对端同口径（下穿通道→人行地道；「下穿隧道」归城市隧道，与档案类型一致）
 function typeOf(name: string): string {
-  if (name.includes('地道') || name.includes('下穿')) return TYPE_OF.地道
+  if (name.includes('地道') || name.includes('下穿通道')) return TYPE_OF.地道
   if (name.includes('天桥')) return TYPE_OF.天桥
   if (name.includes('隧道')) return TYPE_OF.隧道
   if (name.includes('桥')) return TYPE_OF.桥梁
@@ -283,7 +284,14 @@ function saveForm() {
   message.success({ content: '基本情况表单已保存，可在材料信息中点击表单名称查看。', class: 'sa-hint-toast' })
 }
 
-function goBack() { router.push(`/sa-editor/result/edit?id=${taskId}&mode=${readOnly ? 'view' : 'edit'}`) }
+function goBack() {
+  // 返回保持当前角色端与详情原始模式（校对模式 check 进来返回仍是 check；编制人走 result/edit，避免身份漂移到编制人端）
+  const role = route.meta.saRole
+  const root = role === 'checker' ? '/sa-checker' : role === 'auditor' ? '/sa-auditor' : role === 'maintainer' ? '/sa-maintainer' : '/sa-editor'
+  const detailPath = role === 'editor' ? 'result/edit' : 'result/view'
+  const backMode = (route.query.back as string) || (readOnly ? 'view' : 'edit')
+  router.push(`${root}/${detailPath}?id=${taskId}&mode=${backMode}`)
+}
 </script>
 
 <style scoped lang="scss">
