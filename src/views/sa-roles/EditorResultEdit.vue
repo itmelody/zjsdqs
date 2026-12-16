@@ -136,10 +136,10 @@
           <div class="block-title" style="margin-bottom: 0">编制信息</div>
           <button v-if="!readOnly" class="compile-form-btn" @click="openConfig">编制表单</button>
         </div>
-        <!-- 隐患合计（初始即显示，污水同款：米黄底橙框、数字红色） -->
+        <!-- 隐患合计（初始即显示，污水同款：米黄底橙框、数字红色；末尾附重要风险源合计，橙色可点打开汇总列表） -->
         <div class="hazard-stat-bar">
           <span class="stat-label">隐患合计：</span>
-          <span class="stat-right">总隐患数 <b class="hz-num-link" @click="openHazardDetail()">{{ hazardTotal }}</b><span class="stat-sep">|</span>重大隐患数 <b class="hz-num-link" @click="openHazardDetail(undefined, '重大隐患')">{{ hazardMajor }}</b></span>
+          <span class="stat-right">总隐患数 <b class="hz-num-link" @click="openHazardDetail()">{{ hazardTotal }}</b><span class="stat-sep">|</span>重大隐患数 <b class="hz-num-link" @click="openHazardDetail(undefined, '重大隐患')">{{ hazardMajor }}</b><span class="stat-sep">|</span>重要风险源 <b class="risk-total-link" @click="openRiskTotalDetail">{{ riskTotal }}</b></span>
         </div>
         <!-- 按评估类型分组：子单元 / 评估主体 / 编制内容 / 总分/得分 / 总隐患数/重大隐患数 -->
         <div v-for="g in groupRows" :key="g.type" class="subject-group">
@@ -891,6 +891,25 @@ function hz(r: SubjectRow): { total: number; major: number } {
 }
 const hazardTotal = computed(() => state.value.subjects.reduce((n, s) => n + hz(s).total, 0))
 const hazardMajor = computed(() => state.value.subjects.reduce((n, s) => n + hz(s).major, 0))
+// 重要风险源合计（全部主体风险源数量汇总；为 0 时不提示，仅展示数字）
+const riskTotal = computed(() => state.value.subjects.reduce((n, s) => n + (state.value.risks[s.uid] || []).length, 0))
+// 点击合计栏风险源数字：弹出全任务风险源汇总列表（按主体分组展示）
+function openRiskTotalDetail() {
+  if (!riskTotal.value) return
+  const lines = state.value.subjects
+    .filter(s => (state.value.risks[s.uid] || []).length)
+    .map(s => `${s.subject}（${s.sheetKey}）：${(state.value.risks[s.uid] || []).map(m => m.name).join('、')}`)
+  Modal.info({
+    title: '重要风险源汇总',
+    width: 620,
+    content: h('div', { style: 'max-height: 420px; overflow-y: auto; font-size: 13.5px; line-height: 2;' },
+      lines.map(l => h('div', null, [
+        h('span', { style: 'color: rgba(0,0,0,0.85); font-weight: 500; margin-right: 6px;' }, l.split('：')[0] + '：'),
+        h('span', { style: 'color: rgba(0,0,0,0.65);' }, l.split('：').slice(1).join('：')),
+      ])),
+    ),
+  })
+}
 
 // ===== 重要风险源（编制端地图右击标注，大类/小类按导则附录B；各端详情页只读查看） =====
 const riskMapVisible = ref(false)
@@ -1651,8 +1670,8 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 // 隐患数值链接：红色数值加下划线悬停强调（主体行与合计条共用）
 .hz-num-link { color: #f5222d; cursor: pointer;
   &:hover { text-decoration: underline; } }
-// 重要风险源数量链接（橙色，与红色隐患数区分）
-.risk-num-link { color: #e6a23c; font-weight: 500; cursor: pointer;
+// 重要风险源数量链接（橙色，与红色隐患数区分）；合计栏 b 标签需提优先级盖过 .hazard-stat-bar b 红色规则
+.risk-num-link, .hazard-stat-bar b.risk-total-link { color: #e6a23c; font-weight: 500; cursor: pointer;
   &:hover { text-decoration: underline; } }
 // 风险源列表弹窗头部信息条
 .risk-list-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13.5px; color: rgba(0, 0, 0, 0.75);
@@ -1666,10 +1685,11 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .hd-footer { display: flex; justify-content: center; margin-top: 16px; }
 // 查看模式「检查表」蓝色可点（无下划线，对齐污水）
 .content-link { color: #1677ff; font-weight: 500; cursor: pointer; }
-// 编制内容列（污水同款）：未编制标签 + 检查表 + 铅笔编辑图标；重要风险源识别为第二行（横线间隔，文字黑色不可点+蓝色编辑按钮）
-.content-cell { display: flex; flex-direction: column; justify-content: center; gap: 6px; font-size: 13px;
-  .cc-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .cc-divider { height: 1px; background: #f0f0f0; }
+// 编制内容列：两行等分撑满单元格高度，行内容与横线整体上下居中（避免行被 td 上下拉伸顶边）
+.content-cell { display: flex; flex-direction: column; justify-content: center; font-size: 13px;
+  // 行与横线等分单元格：内容靠中、间距弹性均摊（上下居中 + 行间呼吸感）
+  .cc-row { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .cc-divider { height: 1px; background: #f0f0f0; flex-shrink: 0; margin: 2px 0; }
   .cc-risk-text { color: rgba(0, 0, 0, 0.85); }
   .not-compiled-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #fff1f0; border: 1px solid #ffccc7; color: #f5222d; font-size: 12px; line-height: 1.6; }
   .content-text { color: rgba(0, 0, 0, 0.65); }
