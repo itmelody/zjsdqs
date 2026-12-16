@@ -34,11 +34,11 @@
             <template v-if="column.key === 'riskTypes'">
               <a-tag v-for="t in (record as RiskCategory).types" :key="t" color="blue">{{ t }}<template v-if="t === '城市桥梁'">（含人行天桥）</template><template v-else-if="t === '城市隧道'">（含人行地道）</template></a-tag>
             </template>
-            <template v-else-if="column.key === 'smallCount'">
-              <a @click="openRiskModal('edit', record as RiskCategory)">{{ (record as RiskCategory).small.length }}</a>
-            </template>
             <template v-else-if="column.key === 'smallPreview'">
-              <span class="risk-small-preview">{{ (record as RiskCategory).small.join('、') || '—' }}</span>
+              <ul v-if="(record as RiskCategory).small.length" class="risk-small-list">
+                <li v-for="(s, i) in (record as RiskCategory).small" :key="i">{{ i + 1 }}. {{ s }}</li>
+              </ul>
+              <span v-else>—</span>
             </template>
             <template v-else-if="column.key === 'action'">
               <a style="margin-right: 8px" @click="openRiskModal('edit', record as RiskCategory)">编辑</a>
@@ -186,17 +186,16 @@
         <a-form-item label="附件类型名称" required><a-input v-model:value="materialForm.matName" placeholder="" /></a-form-item>
       </a-form>
     </a-modal>
-    <!-- 重要风险源配置编辑弹窗（大类 + 小类列表维护） -->
+    <!-- 重要风险源配置编辑弹窗（适用设施类型单选 + 大类 + 小类列表维护） -->
     <a-modal v-model:open="riskModalVisible" :title="riskEditMode === 'add' ? '新增风险源大类' : '编辑风险源大类'" width="560px" okText="确 定" cancelText="取 消" @ok="saveRisk">
       <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
+        <a-form-item label="适用设施类型" required>
+          <a-radio-group v-model:value="riskTypeSingle">
+            <a-radio v-for="t in RISK_FACILITY_GROUPS" :key="t" :value="t">{{ t }}</a-radio>
+          </a-radio-group>
+        </a-form-item>
         <a-form-item label="风险源大类" required>
           <a-input v-model:value="riskForm.big" placeholder="请输入风险源大类名称" :maxlength="20" />
-        </a-form-item>
-        <a-form-item label="适用设施类型" required>
-          <a-checkbox-group v-model:value="riskForm.types">
-            <a-checkbox v-for="t in RISK_FACILITY_GROUPS" :key="t" :value="t">{{ t }}</a-checkbox>
-          </a-checkbox-group>
-          <div style="color: rgba(0, 0, 0, 0.45); font-size: 12px; margin-top: 4px">导则口径：人行天桥归城市桥梁、人行地道归城市隧道（附录B 按道路/桥梁/隧道三组划分）</div>
         </a-form-item>
         <a-form-item label="风险源小类" required>
           <div class="risk-small-editor">
@@ -300,9 +299,8 @@ function riskRegroup() {
   riskList.value = order.flatMap(k => groups[k])
 }
 const riskColumns = [
+  { title: '适用设施类型', key: 'riskTypes', width: 140, customCell: (record: RiskCategory, index: number) => ({ rowSpan: riskTypeSpan(record, index) }) },
   { title: '风险源大类', dataIndex: 'big', key: 'big', width: 170 },
-  { title: '适用设施类型', key: 'riskTypes', width: 150, customCell: (record: RiskCategory, index: number) => ({ rowSpan: riskTypeSpan(record, index) }) },
-  { title: '小类数量', key: 'smallCount', width: 90, align: 'center' as const },
   { title: '小类明细', key: 'smallPreview' },
   { title: '操作', key: 'action', width: 210 },
 ]
@@ -310,11 +308,13 @@ function persistRisk() { riskRegroup(); saveRiskConfig(riskList.value) }
 const riskModalVisible = ref(false)
 const riskEditMode = ref<'add' | 'edit'>('add')
 const riskForm = ref<RiskCategory>({ big: '', small: [], types: [] })
+const riskTypeSingle = ref<string | undefined>(undefined)   // 适用设施类型单选（保存时萙入 types）
 const riskNewSmall = ref('')
 const riskEditRow = ref<RiskCategory | null>(null)   // 编辑目标行对象引用（名称可改，按引用定位）
 function openRiskModal(mode: 'add' | 'edit', row?: RiskCategory) {
   riskEditMode.value = mode
   riskEditRow.value = mode === 'edit' ? row! : null
+  riskTypeSingle.value = mode === 'edit' ? row!.types[0] : undefined
   riskForm.value = mode === 'add' ? { big: '', small: [], types: [] } : { big: row!.big, small: [...row!.small], types: [...row!.types] }
   riskNewSmall.value = ''
   riskModalVisible.value = true
@@ -328,13 +328,14 @@ function addRiskSmall() {
 }
 function saveRisk() {
   const f = riskForm.value
+  if (!riskTypeSingle.value) { message.warning('请选择适用设施类型'); return }
   if (!f.big.trim()) { message.warning('请输入风险源大类名称'); return }
-  if (!f.types.length) { message.warning('请选择适用设施类型'); return }
   if (!f.small.length) { message.warning('请至少添加一个小类'); return }
-  const dup = riskList.value.find(c => c.big === f.big.trim() && c !== riskEditRow.value && c.types.some(t => f.types.includes(t)))
+  const dup = riskList.value.find(c => c.big === f.big.trim() && c !== riskEditRow.value && c.types.includes(riskTypeSingle.value))
   if (dup) { message.warning('该大类名称已适用于相同设施类型'); return }
-  if (riskEditMode.value === 'add') riskList.value.push({ big: f.big.trim(), small: [...f.small], types: [...f.types] })
-  else if (riskEditRow.value) { riskEditRow.value.big = f.big.trim(); riskEditRow.value.small = [...f.small]; riskEditRow.value.types = [...f.types] }
+  const types = [riskTypeSingle.value]
+  if (riskEditMode.value === 'add') riskList.value.push({ big: f.big.trim(), small: [...f.small], types })
+  else if (riskEditRow.value) { riskEditRow.value.big = f.big.trim(); riskEditRow.value.small = [...f.small]; riskEditRow.value.types = [...types] }
   persistRisk()
   riskModalVisible.value = false
 }
@@ -630,10 +631,12 @@ function removeRow(kind: 'check' | 'material', record: CheckRow | MaterialRow) {
 <style scoped lang="scss">
 .sa-config-page { background: #fff; padding: 20px; border-radius: 8px; }
 .action-bar { margin-bottom: 16px; }
-// 小类明细：最多 3 行，超出省略（附录B 条目较长）
-.risk-small-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; word-break: break-all; line-height: 22px; color: rgba(0, 0, 0, 0.65); }
-// 小类维护 chips：长文本折行
-.risk-small-editor { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+// 小类明细：逐条编号分行展示（附录B 条目较长，每条独占一行）
+.risk-small-list { margin: 0; padding: 0; list-style: none;
+  li { line-height: 22px; word-break: break-all; color: rgba(0, 0, 0, 0.65);
+    & + li { margin-top: 4px; } } }
+// 小类维护 chips：每个小类独占一行（附录B 条目较长，纵向排列更易读）
+.risk-small-editor { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .risk-small-chip { display: inline-flex; align-items: flex-start; gap: 4px; background: #f5f5f5; border: 1px solid #e8e8e8; border-radius: 4px; padding: 2px 8px; font-size: 12px; max-width: 100%;
   span { word-break: break-all; white-space: normal; line-height: 20px; }
   a { color: rgba(0, 0, 0, 0.45); cursor: pointer; flex-shrink: 0; line-height: 20px; &:hover { color: #ff4d4f; } } }
