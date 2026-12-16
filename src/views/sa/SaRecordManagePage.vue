@@ -13,10 +13,9 @@
       </a-row>
     </div>
 
-    <!-- 操作行：导出 -->
+    <!-- 操作行：导出（与隐患管理页导出同款橙色按钮，左置） -->
     <div class="bar-row">
-      <span class="bar-count">共{{ filteredData.length }}条安评记录</span>
-      <a-button @click="handleExport"><ExportOutlined /> 导出</a-button>
+      <a-button class="export-btn" @click="handleExport">导出</a-button>
     </div>
 
     <!-- 任务列表（全部任务，政府查看视角） -->
@@ -60,7 +59,6 @@ import { useRouter } from 'vue-router'
 import { useSaTasksStore } from '@/stores/saTasks'
 import type { SaTaskRow } from '@/stores/saTasks'
 import { message } from 'ant-design-vue'
-import { ExportOutlined } from '@ant-design/icons-vue'
 import { downloadSaReport } from '@/utils/saReportDoc'
 
 defineOptions({ name: 'SaRecordManagePage' })
@@ -185,8 +183,10 @@ function handleReset() { searchForm.value = { unitName: '', region: undefined, t
 <style scoped lang="scss">
 .gov-record-page { background: #fff; padding: 20px; border-radius: 8px; }
 .search-bar { margin-bottom: 16px; padding: 16px; background: #fafafa; border-radius: 4px; .search-label { font-size: 14px; color: rgba(0, 0, 0, 0.85); margin-right: 4px; } }
-.bar-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
-  .bar-count { font-size: 13.5px; color: rgba(0, 0, 0, 0.65); } }
+.bar-row { display: flex; align-items: center; margin-bottom: 16px; }
+// 导出按钮（与隐患管理页导出同款橙色）
+.export-btn { background: #e6a23c; border-color: #e6a23c; color: #fff; font-weight: 500;
+  &:hover { background: #f0a94e; border-color: #f0a94e; } }
 .act-link { margin-left: 10px; color: #1677ff; font-weight: 500; }
 .status-tag { display: inline-block; padding: 1px 10px; border-radius: 4px; font-size: 12px;
   &.s-draft { color: #8c8c8c; background: #f5f5f5; }

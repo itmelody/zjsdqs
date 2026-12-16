@@ -23,6 +23,11 @@
       </a-row>
     </div>
 
+    <!-- 操作行：导出（与隐患管理/记录管理页导出同款橙色按钮，左置） -->
+    <div class="bar-row">
+      <a-button class="export-btn" @click="exportList">导出</a-button>
+    </div>
+
     <!-- 风险源列表：审核通过任务的风险源逐条归集（一行一标注） -->
     <a-table
       :data-source="filteredRows"
@@ -112,8 +117,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h } from 'vue'
-import { Modal } from 'ant-design-vue'
+import { ref, computed } from 'vue'
+import { message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { collectRiskSources, maintainerOfUnit, type RsRow } from '@/utils/saHazardData'
 import { loadRiskConfig, evalUnitOfCategory, type RiskMark } from '@/utils/saRiskSourceData'
@@ -200,6 +205,24 @@ function resetSearch() {
   sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, big: undefined }
 }
 
+// 导出（当前筛选结果；大类/小类多条用分号分隔，CSV BOM 防乱码）
+function exportList() {
+  const header = ['序号', '委托单位', '评估主体', '所属地区', '安评机构名称', '安全评估年份', '评估单元', '风险源大类', '风险源小类', '备注']
+  const rows = filteredRows.value.map((r, i) => [
+    String(i + 1), r.unitName, r.subject, r.region || '', r.orgName, r.year, r.unit,
+    r.big.join('；'), r.small.join('；'), r.note || '',
+  ])
+  const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  const csv = '\ufeff' + [header, ...rows].map(row => row.map(esc).join(',')).join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = '安全评估风险源.csv'
+  a.click()
+  URL.revokeObjectURL(a.href)
+  message.success({ content: '导出成功', class: 'sa-hint-toast' })
+}
+
 // ===== 详情弹窗（点行「详情」打开：主体上下文 + 大类/小类/备注 + 内嵌只读地图） =====
 const detailVisible = ref(false)
 const current = ref<RsRow | null>(null)
@@ -219,6 +242,11 @@ const currentMarks = computed<RiskMark[]>(() => {
 <style scoped lang="scss">
 .risk-manage-page { background: #fff; padding: 20px; border-radius: 8px; }
 .search-bar { margin-bottom: 16px; padding: 16px; background: #fafafa; border-radius: 4px; .search-label { font-size: 14px; color: rgba(0, 0, 0, 0.85); margin-right: 4px; } }
+// 操作行：导出按钮（与隐患/记录管理页导出同款橙色）
+.bar-row { display: flex; align-items: center; margin-bottom: 16px; }
+.export-btn { background: #e6a23c; border-color: #e6a23c; color: #fff; font-weight: 500;
+  &:hover { background: #f0a94e; border-color: #f0a94e; } }
+.sa-hint-toast .ant-message-notice-content { background: #fffbe6 !important; }
 .act-link { color: #1677ff; font-weight: 500; margin-left: 10px; }
 // 大类/小类逐条编号分行（附录B条目长，全文可见）
 .rs-line-list { color: rgba(0, 0, 0, 0.75); line-height: 21px; text-align: left; }
