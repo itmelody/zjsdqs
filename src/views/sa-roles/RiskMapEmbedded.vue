@@ -2,7 +2,6 @@
   <!-- 风险源详情页内嵌只读地图：设施线路走向 + 全部风险源标注；单击图标弹信息浮窗（无编辑/删除） -->
   <div class="risk-map-embedded">
     <div class="rm-head">
-      <span class="rm-tip">查看模式：仅浏览线路走向与已标注风险源，单击图标可查看信息</span>
       <span class="rm-count">已标注 <b>{{ marks.length }}</b> 个</span>
     </div>
     <div ref="mapRef" class="rm-map"></div>
@@ -116,7 +115,6 @@ onBeforeUnmount(destroyMap)
 <style scoped lang="scss">
 .risk-map-embedded { position: relative; }
 .rm-head { display: flex; align-items: center; margin-bottom: 10px; font-size: 13px;
-  .rm-tip { color: rgba(0, 0, 0, 0.45); font-size: 12px; }
   .rm-count { margin-left: auto; color: rgba(0, 0, 0, 0.65); b { color: #f5222d; font-size: 14px; } } }
 .rm-map { width: 100%; height: 400px; border: 1px solid #eee; border-radius: 6px; overflow: hidden; }
 // 信息浮窗（RiskMapModal 同款：浮在地图容器内，相对 .risk-map-embedded 定位）
@@ -128,4 +126,15 @@ onBeforeUnmount(destroyMap)
 .rm-info :deep(.ant-input[disabled]), .rm-info :deep(textarea.ant-input[disabled]) { color: rgba(0, 0, 0, 0.65); background: #f5f5f5; white-space: pre-wrap; word-break: break-all; }
 .rm-info :deep(textarea.ant-input[disabled]) { height: auto !important; min-height: 54px; }
 .rm-map-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(0, 0, 0, 0.45); background: #fafafa; }
+</style>
+
+<style lang="scss">
+/* 地图 marker 水滴样式（content 注入地图 DOM，无法走 scoped，本组件自备全局样式——
+   不依赖 RiskMapModal 的全局块：该文件位于其它路由 chunk，未访问过时样式不存在）
+   水滴形图钉：内容盒仅水滴（26×26，标签绝对定位右侧脱离流），anchor bottom-center 对准尖端，
+   offset y=8 下移补偿，尖端精确落在坐标点（线路） */
+.rm-marker { position: relative; display: inline-block; width: 26px; height: 26px; }
+.rm-marker .rm-pin { width: 26px; height: 26px; transform: rotate(-45deg); border-radius: 50% 50% 50% 0; background: #f5222d; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; margin-top: -13px; }
+.rm-marker .rm-pin-icon { transform: rotate(45deg); color: #fff; font-size: 15px; font-weight: 700; line-height: 1; }
+.rm-marker > span { position: absolute; left: 30px; top: 3px; font-size: 12px; color: #fff; background: rgba(245, 34, 45, 0.88); border-radius: 3px; padding: 2px 6px; white-space: nowrap; }
 </style>
