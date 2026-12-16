@@ -36,7 +36,7 @@
             </template>
             <template v-else-if="column.key === 'smallPreview'">
               <ul v-if="(record as RiskCategory).small.length" class="risk-small-list">
-                <li v-for="(s, i) in (record as RiskCategory).small" :key="i">{{ i + 1 }}. {{ s }}</li>
+                <li v-for="(s, i) in (record as RiskCategory).small" :key="i">{{ s }}</li>
               </ul>
               <span v-else>—</span>
             </template>
@@ -302,7 +302,7 @@ function riskRegroup() {
 const riskColumns = [
   { title: '适用设施类型', key: 'riskTypes', width: 140, customCell: (record: RiskCategory, index: number) => ({ rowSpan: riskTypeSpan(record, index) }) },
   { title: '风险源大类', dataIndex: 'big', key: 'big', width: 170 },
-  { title: '小类明细', key: 'smallPreview' },
+  { title: '风险源小类', key: 'smallPreview' },
   { title: '操作', key: 'action', width: 120 },
 ]
 function persistRisk() { riskRegroup(); saveRiskConfig(riskList.value) }
@@ -630,10 +630,10 @@ function removeRow(kind: 'check' | 'material', record: CheckRow | MaterialRow) {
 <style scoped lang="scss">
 .sa-config-page { background: #fff; padding: 20px; border-radius: 8px; }
 .action-bar { margin-bottom: 16px; }
-// 小类明细：逐条编号分行展示（附录B 条目较长，每条独占一行）
+// 风险源小类：每条独占一行，行间细分隔线（无序号）
 .risk-small-list { margin: 0; padding: 0; list-style: none;
-  li { line-height: 22px; word-break: break-all; color: rgba(0, 0, 0, 0.65);
-    & + li { margin-top: 4px; } } }
+  li { line-height: 22px; word-break: break-all; color: rgba(0, 0, 0, 0.65); padding: 4px 0;
+    & + li { border-top: 1px solid #f0f0f0; } } }
 // 小类维护：统一输入框样式，每行右侧操作按钮（输入框与按钮留有间距，行间距 8px）
 .risk-small-editor { display: flex; flex-direction: column; gap: 8px; }
 .risk-small-row { display: flex; align-items: center;
