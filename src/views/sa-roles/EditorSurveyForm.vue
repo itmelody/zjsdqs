@@ -174,6 +174,10 @@ const DEMO_BY_UNIT: Record<string, SurveyDemo> = {
   '定海区市政设施管理中心': { unitKind: '事业单位', address: '舟山市定海区昌国路331号', legalRep: '王世忠', chief: '李宏达', phone: '0580-2023518', maintainer: '舟山市宏远养护工程有限公司', maintainGrade: '丙级', contractStart: '2025-01-01', contractEnd: '2027-12-31', patrolFreq: '每周', patrolLeader: '陈海军', patrolCount: '6', patrolPhone: '0580-2023521' },
   '安吉县市政管理处': { unitKind: '事业单位', address: '湖州市安吉县递铺街道天荒坪路96号', legalRep: '郑成林', chief: '吴晓明', phone: '0572-5123326', maintainer: '浙江安吉城市建设养护有限公司', maintainGrade: '乙级', contractStart: '2024-01-01', contractEnd: '2026-12-31', patrolFreq: '每日', patrolLeader: '俞建平', patrolCount: '7', patrolPhone: '0572-5123330' },
   '湖州市南太湖新区滨湖街道办事处': { unitKind: '政府机关', address: '湖州市南太湖新区滨湖街道银山一路1号', legalRep: '孙国庆', chief: '杨建芳', phone: '0572-2596612', maintainer: '湖州南太湖市政养护有限公司', maintainGrade: '不分级', contractStart: '2025-07-01', contractEnd: '2028-06-30', patrolFreq: '每周', patrolLeader: '费建强', patrolCount: '4', patrolPhone: '0572-2596615' },
+  // 任务12/13/14 委托单位（编制人端/政府端详情页基本情况表单演示数据）
+  '嘉兴市市政设施管理中心': { unitKind: '事业单位', address: '嘉兴市南湖区广场路1号', legalRep: '宋国强', chief: '徐建明', phone: '0573-82512345', maintainer: '嘉兴市市政工程有限公司', maintainGrade: '乙级', contractStart: '2024-01-01', contractEnd: '2026-12-31', patrolFreq: '每日', patrolLeader: '高伟民', patrolCount: '10', patrolPhone: '0573-82512350' },
+  '温州市市政设施管理中心': { unitKind: '事业单位', address: '温州市鹿城区绣山路56号', legalRep: '潘志平', chief: '郑建敏', phone: '0577-88963315', maintainer: '温州市市政工程建设有限公司', maintainGrade: '乙级', contractStart: '2025-01-01', contractEnd: '2027-12-31', patrolFreq: '每日', patrolLeader: '林朝阳', patrolCount: '14', patrolPhone: '0577-88963319' },
+  '余杭区市政设施管理中心': { unitKind: '事业单位', address: '杭州市余杭区临平街道人民大道505号', legalRep: '徐一平', chief: '王建强', phone: '0571-86220001', maintainer: '杭州市余杭市政养护有限公司', maintainGrade: '甲级', contractStart: '2024-07-01', contractEnd: '2027-06-30', patrolFreq: '每日', patrolLeader: '马国强', patrolCount: '11', patrolPhone: '0571-86220003' },
 }
 // 设施台账演示数据（建成年份/技术状况等级，道路 A~D 级、桥梁 Ⅰ~Ⅴ 类、隧道 1~4 类口径）
 const FACILITY_INFO: Record<string, { year: string; grade: string }> = {
@@ -193,6 +197,21 @@ const FACILITY_INFO: Record<string, { year: string; grade: string }> = {
   '禹山坞隧道': { year: '2011', grade: '2类' },
   '宿渎港路': { year: '2012', grade: 'B级' },
   '大船湾路': { year: '2014', grade: 'B级' },
+  // 任务12（嘉兴南湖）
+  '中环南路': { year: '2018', grade: 'A级' },
+  '中环南路人行天桥': { year: '2013', grade: 'Ⅱ类' },
+  '勤俭大桥': { year: '2001', grade: 'Ⅱ类' },
+  '南湖大道下穿通道': { year: '2016', grade: '2类' },
+  // 任务13（温州鹿城）
+  '锦绣路': { year: '2017', grade: 'B级' },
+  '瓯江大桥': { year: '1997', grade: 'Ⅲ类' },
+  '府东路隧道': { year: '2015', grade: '2类' },
+  '车站大道人行过街地道': { year: '2019', grade: '2类' },
+  // 任务14（杭州余杭）
+  '迎宾大道': { year: '2016', grade: 'A级' },
+  '世纪大道人行天桥': { year: '2012', grade: 'Ⅱ类' },
+  '临平山隧道': { year: '2014', grade: '2类' },
+  '临平大桥': { year: '1999', grade: 'Ⅱ类' },
 }
 
 function defaultForm() {

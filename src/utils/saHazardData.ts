@@ -285,11 +285,28 @@ import photoRoadCrack from '@/assets/sa-photos/photo-road-crack.jpg'
 import photoBridgeJoint from '@/assets/sa-photos/photo-bridge-joint.jpg'
 import photoTunnelLeak from '@/assets/sa-photos/photo-tunnel-leak.jpg'
 import photoWarehouse from '@/assets/sa-photos/photo-warehouse.jpg'
+// 附图演示资产（与 EditorResultEdit 附图一致：四类分布图按类型固定对应）
+import figRoad from '@/assets/sa-figures/fig-road.svg'
+import figBridge from '@/assets/sa-figures/fig-bridge.svg'
+import figTunnel from '@/assets/sa-figures/fig-tunnel.svg'
+import figKeyFacility from '@/assets/sa-figures/fig-key-facility.svg'
 const PHOTO_POOL: string[] = [photoRoadCrack, photoBridgeJoint, photoTunnelLeak, photoWarehouse]
+export const FIGURE_NAMES = [
+  '城市道路隐患分布图（格式支持jpg/png）',
+  '城市桥梁（含人行天桥）隐患分布图',
+  '城市隧道（含人行地道）隐患分布图',
+  '重点设施平面布置图及隐患分布图',
+]
+const FIGURE_POOL: string[] = [figRoad, figBridge, figTunnel, figKeyFacility]
 const CHECKLIST_OF: Record<string, ChecklistItem[]> = {
   mgmt: SAFETY_MGMT_CHECKLIST, 城市道路: ROAD_CHECKLIST, 城市桥梁: BRIDGE_CHECKLIST, 人行天桥: PEDESTRIAN_BRIDGE_CHECKLIST, 城市隧道: TUNNEL_CHECKLIST, 人行地道: UNDERPASS_CHECKLIST,
 }
-export const SEED_HAZARD_TASK_IDS = [12, 13, 14] // 与 EditorResultEdit.SEED_COMPILE_TASK_IDS 同步
+export const SEED_HAZARD_TASK_IDS = [12, 13, 14] // 历史标记（隐患演示种子所属任务，仅注释用途）；编制种子改为按任务状态判定
+
+// 已提交阶段任务（编制内容已产生）：详情页/隐患归集均按此口径播种；待认领/编制中为未编制状态，保留空数据
+export function taskSubmittedOnce(t: { status: string }): boolean {
+  return ['待校核', '待审核', '审核通过', '驳回'].includes(t.status)
+}
 
 function fmt(d: Date): string { const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` }
 function nowStamp(): string { const d = new Date(); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${Math.floor(1000 + Math.random() * 9000)}.png` }
@@ -353,10 +370,16 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
       si++
     })
   })
+  // 附图种子：每类分布图预置 2 份文件（与编制页附图口径一致，文件名登记 images 映射可预览）
+  st.figures = FIGURE_NAMES.map((_, i) => Array.from({ length: 2 }, () => {
+    const n = nowStamp()
+    st.images[n] = FIGURE_POOL[i]
+    return n
+  }))
   return st
 }
 
-// 读取任务编制内容（无本机数据且为种子任务 → 演示构建并写回，保证与详情页首次打开一致）
+// 读取任务编制内容（无本机数据且已提交阶段任务 → 演示构建并写回，保证与详情页首次打开一致）
 export function loadCompileOf(task: SaTaskRow): CompileState | null {
   try {
     const raw = window.localStorage.getItem(`stdqs-sa-compile2-${task.id}`)
@@ -368,13 +391,19 @@ export function loadCompileOf(task: SaTaskRow): CompileState | null {
         return o as CompileState
       }
     }
-    if (SEED_HAZARD_TASK_IDS.includes(task.id)) {
+    if (taskSubmittedOnce(task)) {
       const seeded = buildSeedCompileFor(task)
       try { window.localStorage.setItem(`stdqs-sa-compile2-${task.id}`, JSON.stringify(seeded)) } catch { /* 忽略 */ }
       return seeded
     }
   } catch { /* 忽略 */ }
   return null
+}
+
+// 详情页编制数据兑底：已提交阶段任务无本机编制数据时按种子构建并写回（编制/校对/审核/养护/政府端详情统一入口）
+export function ensureDetailCompile(task: SaTaskRow | undefined): CompileState | null {
+  if (!task || !taskSubmittedOnce(task)) return null
+  return loadCompileOf(task)
 }
 
 // 整改时限（根据检查项整改期限核定：按计划实施→待确认；自定义天数→当天+days；立即整改→+7天；无期限→按等级推算）

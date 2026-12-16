@@ -499,6 +499,7 @@ import { ArrowLeftOutlined, ExclamationCircleFilled, EditOutlined, DeleteOutline
 import { Modal, message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { staffOfRole } from '@/utils/saStaffData'
+import { ensureDetailCompile, taskSubmittedOnce } from '@/utils/saHazardData'
 import type { ChecklistItem } from '@/utils/saChecklistData'
 // 演示图片资产：现场检查照片（生成图）+ 附图分布图（自绘工程示意），供一键填报的文件名映射为可预览真实图
 import photoRoadCrack from '@/assets/sa-photos/photo-road-crack.jpg'
@@ -650,67 +651,8 @@ function persistCompile() {
   try { window.localStorage.setItem(COMPILE_KEY, JSON.stringify(state.value)) } catch { /* 忽略 */ }
 }
 
-// ===== 编制内容种子（送审后状态的任务：12 待校核 / 13 待审核 / 14 审核通过）=====
-// 首次打开且无本机编制数据时程序化构建：检查表全「否」+ 指定隐患位（mgmt 较大、每设施一般、首桥重大、范围外1条）
-// + 检查人分配 + 附图与图片映射，详情页（编制人/校对人/审核人）均可看完整编制内容
-const SEED_COMPILE_TASK_IDS = [12, 13, 14]
-function buildSeedCompile(): CompileState | null {
-  const t = store.tasks.find(x => x.id === taskId)
-  if (!t || !SEED_COMPILE_TASK_IDS.includes(taskId)) return null
-  const st = defaultCompileState()
-  const imgSeed = (name: string, pool: string[], i: number) => { st.images[name] = pool[i % pool.length]; return name }
-  const seedNote = (it: ChecklistItem) => it.method.includes('现场')
-    ? `经现场检查发现，${it.desc}，已拍照留档并当场告知管养单位。`
-    : `经查阅台账资料核实，${it.desc}，已向管养单位现场反馈确认。`
-  const seedAdvice = (level: string) => level === '重大隐患'
-    ? '建议立即设置警示隔离措施并组织处置，15日内完成整改闭环，整改期间加密巡查频次。'
-    : level === '较大隐患'
-      ? '建议限期落实整改并同步完善台账记录，整改完成前加强跟踪复核。'
-      : '建议列入本年度养护维修计划限期整改，整改完成前加强日常巡查。'
-  const markSeed = (answers: SheetAnswer[], list: ChecklistItem[], level: string): number => {
-    // 优先取整改期限为「按计划实施」的检查项（与 saHazardData.buildSeedCompileFor 同步：演示确认时限链路）
-    const planIdx = list.findIndex(it => it.level === level && it.dl?.type === '按计划实施')
-    const i = planIdx >= 0 ? planIdx : list.findIndex(it => it.level === level)
-    if (i >= 0) {
-      const it = list[i]
-      answers[i] = { has: '是', note: seedNote(it), advice: seedAdvice(it.level), photo: imgSeed(demoFileName(), PHOTO_POOL, si) }
-    }
-    return i
-  }
-  // 附加第2条（仅设施主体，与 buildSeedCompileFor 同步）：一般·非按计划实施（演示整改填报/隐患转发可操作行）
-  const markSeedExtra = (answers: SheetAnswer[], list: ChecklistItem[], usedIdx: number, siSeq: number) => {
-    const i = list.findIndex((it, k) => k !== usedIdx && it.level === '一般隐患' && it.dl?.type !== '按计划实施')
-    if (i >= 0) {
-      const it = list[i]
-      answers[i] = { has: '是', note: seedNote(it), advice: seedAdvice(it.level), photo: imgSeed(demoFileName(), PHOTO_POOL, siSeq + 2) }
-    }
-  }
-  const presentTypes = FACILITY_TYPE_ORDER.filter(ty => (t.targets || []).some(n => typeOf(n) === ty))
-  const keys = ['mgmt', ...presentTypes]
-  keys.forEach(k => { st.enabled[k] = true })
-  const checkers = checkerStaffOptions.map(s => s.name).filter(n => n !== '郑辉')
-  let si = 0
-  keys.forEach(k => {
-    const subs: SubjectRow[] = k === 'mgmt'
-      ? [subjectRow('mgmt', MAINTAINER_OF_UNIT[t.unitName] || t.unitName)]
-      : t.targets.filter(n => typeOf(n) === k).map(n => subjectRow(k, n))
-    subs.forEach(s => {
-      const list = CHECKLIST_OF[s.sheetKey] || []
-      const answers: SheetAnswer[] = list.map(() => ({ has: '否', note: '', advice: '', photo: '' }))
-      const usedIdx = markSeed(answers, list, si === 0 ? '较大隐患' : si === 1 ? '重大隐患' : '一般隐患')
-      if (k !== 'mgmt') markSeedExtra(answers, list, usedIdx, si)
-      st.sheets[s.uid] = answers
-      st.sheetEdited[s.uid] = true
-      st.sheetOff[s.uid] = []
-      st.hazards[s.uid] = si === 0 ? [{ hid: ++hazardSeq, level: '一般隐患', desc: '应急物资台账与实物不符，部分防汛物资已超过保质期', advice: '建议一个月内完成应急物资盘点与补充，并建立季度核查机制', photo: imgSeed(demoFileName(), PHOTO_POOL, 3) }] : []
-      s.checkers = checkers.length ? [checkers[si % checkers.length]] : []
-      st.subjects.push(s)
-      si++
-    })
-  })
-  st.figures = FIGURE_NAMES.map((_, i) => Array.from({ length: 2 }, () => imgSeed(demoFileName(), FIGURE_POOL, i)))
-  return st
-}
+// ===== 编制内容种子：统一由 saHazardData.ensureDetailCompile 生成（已提交阶段任务：待校核/待审核/审核通过/驳回）=====
+// 与隐患归集/政府端隐患管理同源，避免双份种子逻辑漂移；待认领/编制中任务无编制数据，保留空状态（符合业务时序）
 
 // ===== 附图信息（固定四类图，已上传文件随编制状态持久化；文件名按线上真实上传命名：时间戳+随机数） =====
 const FIGURE_NAMES = [
@@ -1447,10 +1389,20 @@ function resultClass(r?: string): string[] {
   return r === '通过' ? ['audit-result', 'pass'] : r === '驳回' ? ['audit-result', 'reject'] : ['audit-result']
 }
 
-// 种子任务（12/13/14）首次打开无本机编制数据时填充演示编制内容（置于末尾避免 TDZ；填后持久化，后续编辑正常覆盖）
-if (!window.localStorage.getItem(COMPILE_KEY) && SEED_COMPILE_TASK_IDS.includes(taskId)) {
-  const seeded = buildSeedCompile()
-  if (seeded) { state.value = seeded; persistCompile() }
+// 编制数据兑底：任何已提交阶段任务打开详情/编制页时，无本机数据则按种子构建（与隐患归集同源）
+if (!window.localStorage.getItem(COMPILE_KEY)) {
+  const seeded = ensureDetailCompile(task.value)
+  if (seeded) state.value = seeded
+}
+
+// 附件演示数据（已提交阶段任务预置；报告类附件仅审核通过已上传时展示）
+if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.length) {
+  const t = task.value!
+  materialFiles.value = [
+    { type: '安全评估委托合同', files: `${t.year}年度安全评估委托合同.pdf` },
+    { type: '设施定期检测报告', files: `${t.year}年度道桥隧设施定期检测报告.pdf` },
+    ...(t.reportUploaded === '是' ? [{ type: '安全评估报告', files: `${t.year}年度安全评估报告（盖章版）.pdf` }] : []),
+  ]
 }
 </script>
 
