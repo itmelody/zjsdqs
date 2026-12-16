@@ -28,7 +28,7 @@
 
       <!-- 重要风险源配置（编制端地图标注表单的大类/小类字典） -->
       <template v-else-if="activeTab === 'risk'">
-        <div class="action-bar"><a-button type="primary" @click="openRiskModal('add')"><PlusOutlined />新增风险源大类</a-button></div>
+        <div class="action-bar"><a-button type="primary" @click="openRiskModal('add')"><PlusOutlined />新增风险源类别</a-button></div>
         <a-table :data-source="riskList" :columns="riskColumns" :pagination="false" size="middle" bordered :row-key="(_: RiskCategory, i: number) => i">
           <template #bodyCell="{ column, record, index }">
             <template v-if="column.key === 'riskTypes'">
@@ -185,7 +185,7 @@
       </a-form>
     </a-modal>
     <!-- 重要风险源配置编辑弹窗（适用设施类型单选 + 大类 + 小类列表维护） -->
-    <a-modal v-model:open="riskModalVisible" :title="riskEditMode === 'add' ? '新增风险源大类' : '编辑风险源大类'" width="560px" okText="确 定" cancelText="取 消" @ok="saveRisk">
+    <a-modal v-model:open="riskModalVisible" :title="riskEditMode === 'add' ? '新增风险源类别' : '编辑风险源类别'" width="560px" okText="确 定" cancelText="取 消" @ok="saveRisk">
       <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
         <a-form-item label="适用设施类型" required>
           <a-radio-group v-model:value="riskTypeSingle">
@@ -197,11 +197,14 @@
         </a-form-item>
         <a-form-item label="风险源小类" required>
           <div class="risk-small-editor">
-            <div v-for="(s, i) in riskForm.small" :key="i" class="risk-small-chip">
-              <span>{{ s }}</span>
-              <a @click="riskForm.small.splice(i, 1)">×</a>
+            <div v-for="(s, i) in riskForm.small" :key="i" class="risk-small-row">
+              <a-input v-model:value="riskForm.small[i]" placeholder="请输入小类名称" :maxlength="100" />
+              <a-button class="risk-row-btn" danger @click="removeRiskSmall(i)">删除</a-button>
             </div>
-            <a-input-search v-if="riskForm.small.length < 12" v-model:value="riskNewSmall" placeholder="输入小类名称后回车/点击添加" enter-button="添加" size="small" style="width: 220px" @search="addRiskSmall" />
+            <div class="risk-small-row">
+              <a-input v-model:value="riskNewSmall" placeholder="请输入小类名称" :maxlength="100" @pressEnter="addRiskSmall" />
+              <a-button class="risk-row-btn" type="primary" @click="addRiskSmall">添加</a-button>
+            </div>
           </div>
         </a-form-item>
       </a-form>
@@ -320,20 +323,26 @@ function openRiskModal(mode: 'add' | 'edit', row?: RiskCategory) {
 function addRiskSmall() {
   const s = riskNewSmall.value.trim()
   if (!s) return
-  if (riskForm.value.small.includes(s)) { message.warning('小类名称已存在'); return }
+  if (riskForm.value.small.some(x => x.trim() === s)) { message.warning('小类名称已存在'); return }
   riskForm.value.small.push(s)
   riskNewSmall.value = ''
+}
+function removeRiskSmall(i: number) {
+  riskForm.value.small.splice(i, 1)
 }
 function saveRisk() {
   const f = riskForm.value
   if (!riskTypeSingle.value) { message.warning('请选择适用设施类型'); return }
   if (!f.big.trim()) { message.warning('请输入风险源大类名称'); return }
-  if (!f.small.length) { message.warning('请至少添加一个小类'); return }
+  const smalls = f.small.map(s => s.trim())
+  if (!smalls.length) { message.warning('请至少添加一个小类'); return }
+  if (smalls.some(s => !s)) { message.warning('小类名称不能为空，请检查后重试'); return }
+  if (new Set(smalls).size !== smalls.length) { message.warning('小类名称不能重复'); return }
   const dup = riskList.value.find(c => c.big === f.big.trim() && c !== riskEditRow.value && c.types.includes(riskTypeSingle.value))
   if (dup) { message.warning('该大类名称已适用于相同设施类型'); return }
   const types = [riskTypeSingle.value]
-  if (riskEditMode.value === 'add') riskList.value.push({ big: f.big.trim(), small: [...f.small], types })
-  else if (riskEditRow.value) { riskEditRow.value.big = f.big.trim(); riskEditRow.value.small = [...f.small]; riskEditRow.value.types = [...types] }
+  if (riskEditMode.value === 'add') riskList.value.push({ big: f.big.trim(), small: [...smalls], types })
+  else if (riskEditRow.value) { riskEditRow.value.big = f.big.trim(); riskEditRow.value.small = [...smalls]; riskEditRow.value.types = [...types] }
   persistRisk()
   riskModalVisible.value = false
 }
@@ -625,11 +634,11 @@ function removeRow(kind: 'check' | 'material', record: CheckRow | MaterialRow) {
 .risk-small-list { margin: 0; padding: 0; list-style: none;
   li { line-height: 22px; word-break: break-all; color: rgba(0, 0, 0, 0.65);
     & + li { margin-top: 4px; } } }
-// 小类维护 chips：每个小类独占一行（附录B 条目较长，纵向排列更易读）
-.risk-small-editor { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.risk-small-chip { display: inline-flex; align-items: flex-start; gap: 4px; background: #f5f5f5; border: 1px solid #e8e8e8; border-radius: 4px; padding: 2px 8px; font-size: 12px; max-width: 100%;
-  span { word-break: break-all; white-space: normal; line-height: 20px; }
-  a { color: rgba(0, 0, 0, 0.45); cursor: pointer; flex-shrink: 0; line-height: 20px; &:hover { color: #ff4d4f; } } }
+// 小类维护：统一输入框样式，每行右侧操作按钮（输入框与按钮留有间距，行间距 8px）
+.risk-small-editor { display: flex; flex-direction: column; gap: 8px; }
+.risk-small-row { display: flex; align-items: center;
+  .ant-input { flex: 1; }
+  .risk-row-btn { margin-left: 8px; flex-shrink: 0; } }
 .edit-head { display: flex; align-items: center; margin-bottom: 16px; .edit-title { font-size: 16px; font-weight: 600; margin-left: 12px; color: rgba(0,0,0,0.85); } .edit-actions { margin-left: auto; } }
 .card-block { border: 1px solid #f0f0f0; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
 .block-title { font-size: 14px; font-weight: 600; color: rgba(0,0,0,0.85); margin-bottom: 14px; padding-left: 8px; border-left: 3px solid #1677ff; display: flex; align-items: center; justify-content: space-between; }
