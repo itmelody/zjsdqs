@@ -633,7 +633,7 @@ interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: st
 interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; figures: string[][]; images: Record<string, string> }
 
 // 编制信息状态（localStorage 按任务持久化；默认全部未启用，与污水一致）
-const COMPILE_KEY = `stdqs-sa-compile2-${taskId}`
+const COMPILE_KEY = `stdqs-sa-compile3-${taskId}`
 function defaultCompileState(): CompileState { return { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, figures: [[], [], [], []], images: {} } }
 function loadCompile(): CompileState {
   try {

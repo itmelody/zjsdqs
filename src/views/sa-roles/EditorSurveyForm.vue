@@ -264,11 +264,25 @@ const targetCols = [
   { title: '技术状况等级', dataIndex: 'grade', key: 'grade', width: 120 },
   { title: '备注', dataIndex: 'remark', key: 'remark', width: 150 },
 ]
+// 台账兜底：未登记台账的设施按名称哈希确定性生成（同一设施刷新不变；等级口径：道路 A~D 级、桥梁/天桥 Ⅰ~Ⅳ 类、隧道/地道 1~4 类）
+function facilityInfoOf(name: string): { year: string; grade: string } {
+  const hit = FACILITY_INFO[name]
+  if (hit) return hit
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  const year = String(1995 + (h % 28))
+  const type = typeOf(name)
+  const grade = type === '城市道路'
+    ? 'ABCD'.charAt(h % 4) + '级'
+    : type === '城市隧道' || type === '人行地道'
+      ? String(1 + (h % 4)) + '类'
+      : ['Ⅰ类', 'Ⅱ类', 'Ⅲ类', 'Ⅳ类'][h % 4]
+  return { year, grade }
+}
 const targetRows = computed(() => (task.value?.targets || []).map(name => ({
   type: typeOf(name),
   name,
-  year: FACILITY_INFO[name]?.year || '—',
-  grade: FACILITY_INFO[name]?.grade || '—',
+  ...facilityInfoOf(name),
   remark: name.includes('三桥') ? '重点桥梁' : '—',
 })))
 

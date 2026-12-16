@@ -2,7 +2,7 @@
 // 安全评估隐患管理数据层：审核通过任务的隐患归集（共享）
 // 权限口径（2026-12-16）：隐患归集本模块后由养护单位整改填报、可转发管理单位责任人；
 // 编制人审核整改结果；本次先做安评机构各角色「只读查看」视角页面
-// 数据源与编制页一致（stdqs-sa-compile2-{taskId}）；种子任务无本机数据时按同规则演示构建并写回，
+// 数据源与编制页一致（stdqs-sa-compile3-{taskId}）；种子任务无本机数据时按同规则演示构建并写回，
 // 保证隐患管理页与详情页数据一致（规则与 EditorResultEdit.buildSeedCompile 同步维护）
 // ============================================================
 import type { SaTaskRow } from '@/stores/saTasks'
@@ -228,7 +228,8 @@ function orgPathOf(unitName: string, region: string): string {
 function shortUnitOf(unitName: string): string {
   return unitName.split('-').filter(Boolean).pop() || unitName
 }
-// 某隐患对应的转发责任人（唯一）：档案三级责任体系 facilityManageUnit/Person/Contact
+// 某隐患对应的转发责任人（唯一）：档案三级责任体系 facilityManageUnit/Person/Contact；
+// 设施未登记档案时按同委托单位兜底取该单位任一档案的责任人（演示口径：每设施仍有唯一转发对象）
 export function officerOfHazard(row: Pick<HzRow, 'subject' | 'unit' | 'unitName' | 'region'>): { name: string; unit: string; contact: string; orgPath: string } | null {
   let rec: ArchRecord | undefined
   if (row.unit === '安全管理') {
@@ -237,6 +238,7 @@ export function officerOfHazard(row: Pick<HzRow, 'subject' | 'unit' | 'unitName'
   } else {
     // 设施类评估主体：按设施名查对应档案库
     rec = archiveOfUnit(row.unit).find(x => x.name === row.subject)
+    if (!rec) rec = allArchives().find(x => x.facilityManageUnit === row.unitName)
   }
   if (!rec || !rec.facilityManagePerson) return null
   const manageUnit = rec.facilityManageUnit || row.unitName
@@ -322,6 +324,8 @@ const SEED_NOTE = (it: ChecklistItem) => it.method.includes('现场')
 
 // 演示种子编制内容（规则与 EditorResultEdit.buildSeedCompile 一致：mgmt 较大+范围外1条；首个设施主体重大；其余各1条一般）
 // 每设施主体附加第2条「是」项（一般·非按计划实施：演示隐患管理整改填报/转发入口）
+// 评估对象扩至 25~105 条后隐患密度控制：仅每个设施类型组前 2 个主体标记「是」项隐患
+// （演示锚点设施均保持各组首位，隐患种子 key 顺序不变；其余主体检查全「否」，贴近真实检查结论）
 export function buildSeedCompileFor(task: SaTaskRow): CompileState {
   const st: CompileState = { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, figures: [[], [], [], []], images: {} }
   const checkerSeeds = ['林建国', '孙志强', '马文斌', '韩雪梅']
@@ -334,13 +338,16 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
     const subjects: SubjectRow[] = k === 'mgmt'
       ? [{ uid: `mgmt||${MAINTAINER_OF_UNIT[task.unitName] || task.unitName}`, sheetKey: 'mgmt', evalType: '安全管理评估', unit: '安全管理', sheetName: '安全管理评估表', subject: MAINTAINER_OF_UNIT[task.unitName] || task.unitName, checkers: [], editor: '郑辉' }]
       : (task.targets || []).filter(n => typeOf(n) === k).map(n => ({ uid: `${k}||${n}`, sheetKey: k, evalType: '设施安全评估', unit: k, sheetName: `${k}单元安全评估表`, subject: n, checkers: [], editor: '郑辉' }))
+    let groupIdx = 0  // 组内主体序号
     subjects.forEach(s => {
       const list = CHECKLIST_OF[s.sheetKey] || []
       const answers: SheetAnswer[] = list.map(() => ({ has: '否', note: '', advice: '', photo: '' }))
+      // 设施类型组前 2 个主体产生隐患（含锚点设施）；mgmt 主体始终有隐患
+      const seedSubject = k === 'mgmt' || groupIdx < 2
       const level = si === 0 ? '较大隐患' : si === 1 ? '重大隐患' : '一般隐患'
       // 优先取整改期限为「按计划实施」的检查项（演示隐患整改时限确认链路：按计划实施→养护单位确认时限）
       const planIdx = list.findIndex(it => it.level === level && it.dl?.type === '按计划实施')
-      const idx = planIdx >= 0 ? planIdx : list.findIndex(it => it.level === level)
+      const idx = seedSubject ? (planIdx >= 0 ? planIdx : list.findIndex(it => it.level === level)) : -1
       if (idx >= 0) {
         const it = list[idx]
         const ph = nowStamp()
@@ -348,7 +355,7 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
         answers[idx] = { has: '是', note: SEED_NOTE(it), advice: SEED_ADVICE(it.level), photo: ph }
       }
       // 附加第2条（仅设施主体）：一般·非按计划实施（跳过已用项；演示整改填报/隐患转发可操作行）
-      if (k !== 'mgmt') {
+      if (k !== 'mgmt' && seedSubject) {
         const i2 = list.findIndex((it, i) => i !== idx && it.level === '一般隐患' && it.dl?.type !== '按计划实施')
         if (i2 >= 0) {
           const it2 = list[i2]
@@ -368,6 +375,7 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
       s.checkers = [checkerSeeds[si % checkerSeeds.length]]
       st.subjects.push(s)
       si++
+      groupIdx++
     })
   })
   // 附图种子：每类分布图预置 2 份文件（与编制页附图口径一致，文件名登记 images 映射可预览）
@@ -382,7 +390,7 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
 // 读取任务编制内容（无本机数据且已提交阶段任务 → 演示构建并写回，保证与详情页首次打开一致）
 export function loadCompileOf(task: SaTaskRow): CompileState | null {
   try {
-    const raw = window.localStorage.getItem(`stdqs-sa-compile2-${task.id}`)
+    const raw = window.localStorage.getItem(`stdqs-sa-compile3-${task.id}`)
     if (raw) {
       const o = JSON.parse(raw)
       if (o && Array.isArray(o.subjects)) {
@@ -393,7 +401,7 @@ export function loadCompileOf(task: SaTaskRow): CompileState | null {
     }
     if (taskSubmittedOnce(task)) {
       const seeded = buildSeedCompileFor(task)
-      try { window.localStorage.setItem(`stdqs-sa-compile2-${task.id}`, JSON.stringify(seeded)) } catch { /* 忽略 */ }
+      try { window.localStorage.setItem(`stdqs-sa-compile3-${task.id}`, JSON.stringify(seeded)) } catch { /* 忽略 */ }
       return seeded
     }
   } catch { /* 忽略 */ }
