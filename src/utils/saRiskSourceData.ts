@@ -217,14 +217,22 @@ const AUTO_RISK_TEMPLATES: Record<string, { big: string; small: string; note: st
   ],
 }
 
-/** 生成某设施的 1 条通用演示风险源（模板按设施名+地区哈希确定性选用；人行天桥归桥梁类、人行地道归隧道类模板） */
-export function seedAutoRiskMarkOf(subject: string, region: string, facilityType: string): RiskMark | null {
+/** 生成某设施的通用演示风险源（count 条，默认 1；模板按设施名+地区哈希轮转取用互不重复，
+ *  多条时线上位置均匀错开且都在线路中段；人行天桥归桥梁类、人行地道归隧道类模板） */
+export function seedAutoRiskMarksOf(subject: string, region: string, facilityType: string, count = 1): RiskMark[] {
   const g = riskGroupOf(facilityType)
   const pool = AUTO_RISK_TEMPLATES[g] || AUTO_RISK_TEMPLATES['城市道路']
   const h = hashOf(`${subject}@auto@${region}`)
-  const tpl = pool[h % pool.length]
+  const n = Math.max(1, Math.min(count, pool.length))
   const route = facilityRouteOf(subject, region, facilityType)
-  const t = 0.22 + ((h >>> 6) % 100) / 100 * 0.56  // 线上位置 0.22~0.78 确定性铺开
-  const [lng, lat] = pointOnRoute(route, t)
-  return { id: 1000, big: [tpl.big], small: [tpl.small], note: tpl.note, lng, lat }
+  const marks: RiskMark[] = []
+  for (let i = 0; i < n; i++) {
+    // 模板轮转（步长 2 与模板数 3 互质，同主体多条不重样）
+    const tpl = pool[(h + i * 2) % pool.length]
+    // 线上位置：均分中段区间并加哈希微扰，多条互不重叠（t∈0.22~0.78）
+    const t = 0.22 + (i + 0.5) / n * 0.56 + (((h >>> (6 + i * 4)) % 50) / 1000 - 0.025)
+    const [lng, lat] = pointOnRoute(route, Math.min(0.92, Math.max(0.08, t)))
+    marks.push({ id: 1000 + i, big: [tpl.big], small: [tpl.small], note: tpl.note, lng, lat })
+  }
+  return marks
 }

@@ -573,7 +573,7 @@ import { Modal, message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { staffOfRole } from '@/utils/saStaffData'
 import { ensureDetailCompile, taskSubmittedOnce, buildDensityPlan } from '@/utils/saHazardData'
-import { seedRiskMarksOf, seedAutoRiskMarkOf, type RiskMark } from '@/utils/saRiskSourceData'
+import { seedRiskMarksOf, seedAutoRiskMarksOf, type RiskMark } from '@/utils/saRiskSourceData'
 import RiskMapModal from './RiskMapModal.vue'
 import type { ChecklistItem } from '@/utils/saChecklistData'
 // 演示图片资产：现场检查照片（生成图）+ 附图分布图（自绘工程示意），供一键填报的文件名映射为可预览真实图
@@ -1384,7 +1384,6 @@ function oneClickFill() {
     const list = CHECKLIST_OF[s.sheetKey] || []
     const answers: SheetAnswer[] = list.map(() => ({ has: '否', note: '', advice: '', photo: '' }))
     const used = new Set<number>()
-    const pick = (level: string) => list.findIndex((it, idx) => it.level === level && !used.has(idx))
     const markHazard = (idx: number) => {
       if (idx < 0) return
       used.add(idx)
@@ -1402,17 +1401,17 @@ function oneClickFill() {
         photo: allocDemoImage(PHOTO_POOL),
       }
     }
-    // 锚点主体按精写 desc 标记；其余按计划分配的等级轮换选项（与种子端同式，同主体同选项）
+    // 锚点主体按精写 desc 标记；其余按计划等级列表逐条取候选（同主体多条检查项不重复，与种子端同式）
     const anchorDescs = plan.anchorDescs[s.subject]
     if (anchorDescs?.length) {
       anchorDescs.forEach(desc => markHazard(list.findIndex(it => it.desc === desc)))
     } else {
-      const level = plan.assign[s.uid]
-      if (level) {
-        const cand = list.map((it, i) => ({ it, i })).filter(x => x.it.level === level)
-        if (cand.length) markHazard(cand[(si + task.value!.id * 3) % cand.length].i)
-        else markHazard(pick(level))
-      }
+      const levels = plan.assign[s.uid] || []
+      levels.forEach((level, j) => {
+        const cand = list.map((it, i) => ({ it, i })).filter(x => x.it.level === level && !used.has(x.i))
+        if (!cand.length) return // 该等级候选已耗尽：跳过（每表各等级候选充足，实际不会触发）
+        markHazard(cand[(si + task.value!.id * 3 + j) % cand.length].i)
+      })
     }
     state.value.sheets[s.uid] = answers
     state.value.sheetEdited[s.uid] = true
@@ -1428,14 +1427,14 @@ function oneClickFill() {
     if (checkers.length) s.checkers = [checkers[si % checkers.length]]
     state.value.risks[s.uid] = []
   })
-  // 风险源：锚点设施保留精写标记；计划内非锚点设施自动生成通用标注（密度≈15%）
+  // 风险源：锚点设施保留精写标记；计划内非锚点设施自动生成通用标注（可多条，密度≈15%）
   subs.forEach(s => {
     if (s.evalType !== '设施安全评估') return
     const marks = seedRiskMarksOf(s.subject, task.value?.region || '', s.sheetKey)
     if (marks.length) { state.value.risks[s.uid] = marks; return }
     if (plan.riskSubjects[s.uid]) {
-      const m = seedAutoRiskMarkOf(s.subject, task.value?.region || '', s.sheetKey)
-      if (m) state.value.risks[s.uid] = [m]
+      const ms = seedAutoRiskMarksOf(s.subject, task.value?.region || '', s.sheetKey, plan.riskSubjects[s.uid])
+      if (ms.length) state.value.risks[s.uid] = ms
     }
   })
   // 附图信息：每类图预置演示文件（重点设施图 3 张，其余各 2 张；同类型对应同一张分布图，文件名登记可预览映射）

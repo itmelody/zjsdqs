@@ -283,7 +283,7 @@ function bigCat(type: string): string { return type === '城市道路' ? '道路
 
 // 检查表摘要（仅等级与描述，供种子构建；完整清单以 saChecklistData 为准）
 import { SAFETY_MGMT_CHECKLIST, ROAD_CHECKLIST, BRIDGE_CHECKLIST, PEDESTRIAN_BRIDGE_CHECKLIST, TUNNEL_CHECKLIST, UNDERPASS_CHECKLIST, type ChecklistItem } from '@/utils/saChecklistData'
-import { seedRiskMarksOf, seedAutoRiskMarkOf, type RiskMark } from '@/utils/saRiskSourceData'
+import { seedRiskMarksOf, seedAutoRiskMarksOf, type RiskMark } from '@/utils/saRiskSourceData'
 import photoRoadCrack from '@/assets/sa-photos/photo-road-crack.jpg'
 import photoBridgeJoint from '@/assets/sa-photos/photo-bridge-joint.jpg'
 import photoTunnelLeak from '@/assets/sa-photos/photo-tunnel-leak.jpg'
@@ -338,13 +338,32 @@ export interface SaDensityPlan {
   majorBudget: number                     // 重大隐患数预算（10%）
   riskBudget: number                      // 重要风险源数预算（15%）
   anchorDescs: Record<string, string[]>   // 主体名 → 精写检查项隐患 desc 列表（安全管理主体 + 锚点设施）
-  assign: Record<string, string>          // 非锚点设施主体 uid → 分配的检查项隐患等级（含一般/较大/重大，选中主体必有等级）
-  riskSubjects: Record<string, 1>         // 需自动生成通用风险源的设施主体 uid（锚点设施除外）
+  assign: Record<string, string[]>        // 非锚点设施主体 uid → 检查项隐患等级列表（1~2 条，部分主体多条使数据更真实）
+  riskSubjects: Record<string, number>    // 非锚点设施主体 uid → 自动生成风险源条数（1~2 条；锚点设施除外）
+}
+
+/** 事件条数均匀分给部分主体（人均约 1.6 条：多数主体 1 条、部分主体 2 条）：
+ *  返回主体 → 条数，条数总和精确等于 total，主体在线路序上均匀铺开 */
+function spreadQuota(pool: string[], total: number): Record<string, number> {
+  const quota: Record<string, number> = {}
+  if (!pool.length || total <= 0) return quota
+  const nSub = Math.min(pool.length, Math.max(1, Math.ceil(total / 1.6)))
+  const picked: string[] = []
+  for (let i = 0; i < nSub; i++) picked.push(pool[Math.floor((i + 0.5) * pool.length / nSub)])
+  const base = Math.floor(total / nSub)
+  const extra = total - base * nSub
+  // 余数均匀加给部分主体（位置错开），使这些主体多出第 2 条
+  const bonus = new Set<number>()
+  if (extra > 0) for (let k = 0; k < extra; k++) bonus.add(Math.floor((k + 0.5) * nSub / extra))
+  picked.forEach((uid, i) => { quota[uid] = base + (bonus.has(i) ? 1 : 0) })
+  return quota
 }
 
 /** 隐患/风险源密度分配计划（种子构建与一键填报共用，保证两端口径一致）：
- *  主体 uid 顺序与两端主体构建一致（mgmt → 按设施类型组的评估对象），
- *  均匀选点铺开，重大/较大按理想分数位置错峰插入一般隐患之间，总量精确达到预算 */
+ *  以评估对象条数为基数：总隐患≈90%、重大≈10%、风险源≈15%（总量精确）；
+ *  非锚点设施按上速配额分配（部分主体 2 条，不再一主体一条）；
+ *  重大/较大按理想分数位置插入一般隐患序列错峰，再连续分片给各主体，
+ *  同一主体的多条隐患等级自然混排且检查项不重复 */
 export function buildDensityPlan(task: SaTaskRow): SaDensityPlan {
   const targets = (task.targets || []).map(String)
   const n = targets.length
@@ -372,26 +391,30 @@ export function buildDensityPlan(task: SaTaskRow): SaDensityPlan {
   const genericTotal = Math.max(0, totalBudget - anchorHazardCount)
   const genericMajor = Math.max(0, Math.min(genericTotal, majorBudget - anchorMajorCount))
   const genericBig = Math.max(0, Math.min(genericTotal - genericMajor, Math.round(Math.max(0, totalBudget - majorBudget) * BIG_RATIO)))
-  // 非锚点设施均匀选点（(i+0.5) 步长铺满全序列，跨设施类型按规模成比例）
+  // 非锚点设施配额分摊（部分主体 2 条；主体均匀选点铺开，总量精确）
   const pool = facilityUids.filter(u => !anchorDescs[subjOf(u)])
-  const selCount = Math.min(genericTotal, pool.length)
-  const selected: string[] = []
-  for (let i = 0; i < selCount; i++) selected.push(pool[Math.floor((i + 0.5) * pool.length / selCount)])
-  // 等级插入：每条重大/较大带理想分数位置（重大靠前、较大错峰），按位置排序后依序放入最近空槽
-  const slots: { pos: number; level: string }[] = []
-  for (let i = 0; i < genericMajor; i++) slots.push({ pos: (i + 0.2) * selCount / genericMajor, level: '重大隐患' })
-  for (let i = 0; i < genericBig; i++) slots.push({ pos: (i + 0.7) * selCount / genericBig, level: '较大隐患' })
-  slots.sort((a, b) => a.pos - b.pos || (a.level === '重大隐患' ? -1 : 1))
-  const levelSeq: (string | undefined)[] = new Array(selCount).fill(undefined)
-  slots.forEach(s => {
-    let idx = Math.min(selCount - 1, Math.round(s.pos))
-    while (idx < selCount && levelSeq[idx]) idx++
-    while (idx >= 0 && levelSeq[idx]) idx--
-    if (idx >= 0) levelSeq[idx] = s.level
+  const quota = spreadQuota(pool, genericTotal)
+  // 等级条目序列：一般铺底，重大/较大按理想分数位置插入（错峰，避免同级扎堆）
+  const levelList: string[] = new Array(genericTotal).fill('一般隐患')
+  const insertAt = (count: number, level: string, phase: number) => {
+    if (count <= 0) return
+    for (let i = 0; i < count; i++) {
+      let idx = Math.min(genericTotal - 1, Math.floor((i + phase) * genericTotal / count))
+      while (idx < genericTotal && levelList[idx] !== '一般隐患') idx++
+      while (idx >= 0 && levelList[idx] !== '一般隐患') idx--
+      if (idx >= 0) levelList[idx] = level
+    }
+  }
+  insertAt(genericMajor, '重大隐患', 0.2)
+  insertAt(genericBig, '较大隐患', 0.7)
+  // 连续分片：各主体按线路序拿连续等级段（同主体内等级自然混排）
+  const assign: Record<string, string[]> = {}
+  let cur = 0
+  Object.keys(quota).forEach(uid => {
+    const q = quota[uid]
+    assign[uid] = levelList.slice(cur, cur + q)
+    cur += q
   })
-  const assign: Record<string, string> = {}
-  // 选中的主体全部登记等级：插槽被重大/较大占用之外的一律一般隐患（总量精确达到总预算）
-  selected.forEach((uid, j) => { assign[uid] = levelSeq[j] || '一般隐患' })
   // 风险源：锚点设施精写标记计数后，缺口由非锚点设施均匀补足（自动生成通用标注）
   let anchorRiskCount = 0
   const riskPool: string[] = []
@@ -401,9 +424,8 @@ export function buildDensityPlan(task: SaTaskRow): SaDensityPlan {
     else riskPool.push(u)
   })
   const riskNeed = Math.max(0, riskBudget - anchorRiskCount)
-  const riskSubjects: Record<string, 1> = {}
-  const riskCount = Math.min(riskNeed, riskPool.length)
-  for (let i = 0; i < riskCount; i++) riskSubjects[riskPool[Math.floor((i + 0.4) * riskPool.length / riskCount)]] = 1
+  // 风险源配额分摊（部分主体 2 条，坐标与模板互不重叠）
+  const riskSubjects = spreadQuota(riskPool, riskNeed)
   return { totalBudget, majorBudget, riskBudget, anchorDescs, assign, riskSubjects }
 }
 
@@ -456,11 +478,16 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
           if (idx >= 0) markAt(idx, si + j * 2)
         })
       } else {
-        const level = plan.assign[s.uid]
-        if (level) {
-          const cand = list.map((it, i) => ({ it, i })).filter(x => x.it.level === level)
-          if (cand.length) markAt(cand[(si + task.id * 3) % cand.length].i, si)
-        }
+        // 密度计划主体（1~2 条）：按等级列表逐条取候选轮换选项，同主体多条检查项不重复
+        const levels = plan.assign[s.uid] || []
+        const usedIdx = new Set<number>()
+        levels.forEach((level, j) => {
+          const cand = list.map((it, i) => ({ it, i })).filter(x => x.it.level === level && !usedIdx.has(x.i))
+          if (!cand.length) return
+          const c = cand[(si + task.id * 3 + j) % cand.length]
+          usedIdx.add(c.i)
+          markAt(c.i, si + j)
+        })
       }
       st.sheets[s.uid] = answers
       st.sheetEdited[s.uid] = true
@@ -471,13 +498,13 @@ export function buildSeedCompileFor(task: SaTaskRow): CompileState {
         st.images[ph] = PHOTO_POOL[3]
         st.hazards[s.uid] = [{ hid: ++hidSeq, ...MGMT_EXTRA_HAZARD, photo: ph }]
       }
-      // 风险源：锚点设施精写标记；计划内非锚点设施自动生成通用标注
+      // 风险源：锚点设施精写标记；计划内非锚点设施自动生成通用标注（可多条，坐标/模板错开）
       if (s.evalType === '设施安全评估') {
         const marks = seedRiskMarksOf(s.subject, task.region || '', s.sheetKey)
         if (marks.length) st.risks[s.uid] = marks
         else if (plan.riskSubjects[s.uid]) {
-          const m = seedAutoRiskMarkOf(s.subject, task.region || '', s.sheetKey)
-          if (m) st.risks[s.uid] = [m]
+          const ms = seedAutoRiskMarksOf(s.subject, task.region || '', s.sheetKey, plan.riskSubjects[s.uid])
+          if (ms.length) st.risks[s.uid] = ms
         }
       }
       s.checkers = [checkerSeeds[si % checkerSeeds.length]]
