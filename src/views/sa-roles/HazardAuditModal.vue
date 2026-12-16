@@ -113,7 +113,7 @@ function handleSubmit() {
 .hd-title { font-size: 16px; font-weight: 600; color: #1677ff; line-height: 1.2; padding-top: 2px;
   .hd-title-line { width: 64px; height: 3px; background: #1677ff; border-radius: 2px; margin-top: 6px; } }
 .hz-audit { font-size: 13.5px; }
-.dz-title { color: #1677ff; font-weight: 600; line-height: 1.6; margin: 2px 0 14px; }
+.dz-title { color: #1677ff; font-weight: 600; font-size: 17px; line-height: 1.6; margin: 2px 0 14px; }
 .dz-timeline { margin-top: 4px; }
 .dz-node { display: flex; gap: 14px; position: relative;
   & + .dz-node { margin-top: 18px; } }

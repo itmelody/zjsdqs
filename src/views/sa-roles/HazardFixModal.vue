@@ -199,7 +199,7 @@ function levelColor(lv: string): string { return lv === '重大隐患' ? '#f5222
 .hd-title { font-size: 16px; font-weight: 600; color: #1677ff; line-height: 1.2; padding-top: 2px;
   .hd-title-line { width: 64px; height: 3px; background: #1677ff; border-radius: 2px; margin-top: 6px; } }
 .hz-fix { font-size: 13.5px; }
-.dz-title { color: #1677ff; font-weight: 600; line-height: 1.6; margin: 2px 0 12px; }
+.dz-title { color: #1677ff; font-weight: 600; font-size: 17px; line-height: 1.6; margin: 2px 0 12px; }
 .dz-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin-bottom: 8px; }
 .dz-item { display: flex; align-items: baseline; gap: 8px; min-width: 0;
   .dz-label { flex-shrink: 0; color: rgba(0, 0, 0, 0.5); } }
