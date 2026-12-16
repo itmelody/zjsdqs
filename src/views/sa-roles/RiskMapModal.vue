@@ -49,17 +49,17 @@
           <div class="rm-form-item"><label>备注：</label><a-textarea v-model:value="form.note" placeholder="请输入备注" :rows="2" :maxlength="200" /></div>
           <div class="rm-form-dragtip">可拖动地图上的红色图标调整位置</div>
           <div class="rm-form-footer">
-            <a-button v-if="formMode === 'edit'" danger size="small" class="rm-form-del" @click="confirmDeleteMark">删 除</a-button>
             <a-button size="small" @click="closeForm">取 消</a-button>
             <a-button size="small" type="primary" style="margin-left: 10px" @click="submitAdd">确 定</a-button>
           </div>
         </div>
-        <!-- 风险源信息查看浮窗（单击图标打开；字段与编辑表单同款置灰展示，编辑按钮在关闭×左侧） -->
+        <!-- 风险源信息查看浮窗（单击图标打开；字段与编辑表单同款置灰展示；标题栏：删除 | 编辑 | 关闭） -->
         <div v-if="infoView.show && infoView.mark" class="rm-form rm-info" :style="{ left: infoView.x + 'px', top: infoView.y + 'px' }">
           <div class="rm-form-title">
             风险源信息
             <span class="close" @click="infoView.show = false">×</span>
             <a-button v-if="!readOnly" class="rm-info-edit-btn" size="small" type="primary" @click="startEdit(infoView.mark)">编 辑</a-button>
+            <a-button v-if="!readOnly" class="rm-info-del-btn" size="small" danger @click="confirmDeleteMark(infoView.mark)">删 除</a-button>
           </div>
           <div class="rm-form-item"><label><span class="req">*</span>风险源大类：</label><a-input :value="infoView.mark.big.join('、')" disabled /></div>
           <div class="rm-form-item"><label><span class="req">*</span>风险源小类：</label><a-textarea :value="infoView.mark.small.join('；')" disabled :rows="2" /></div>
@@ -121,9 +121,8 @@ const smallOptions = computed(() => {
 function onBigChange() {
   form.value.smalls = form.value.smalls.filter(s => smallOptions.value.includes(s))
 }
-// 编辑模式删除：确认后发出 delete（父组件持久化；地图重画）
-function confirmDeleteMark() {
-  const m = editingMark.value
+// 编辑模式删除：由信息浮窗标题栏触发，确认后发出 delete（父组件持久化；地图重画）
+function confirmDeleteMark(m: RiskMark | null) {
   if (!m) return
   Modal.confirm({
     title: '删除确认',
@@ -131,6 +130,7 @@ function confirmDeleteMark() {
     okText: '删 除', okType: 'danger', cancelText: '取 消',
     onOk() {
       emit('delete', m.id)
+      infoView.value = { show: false, x: 0, y: 0, mark: null }
       formVisible.value = false
       editingMark.value = null
       ctxPoint.value = null
@@ -229,11 +229,11 @@ function initMap() {
 function addMarker(m: RiskMark) {
   const AMap = (window as any).AMap
   if (!AMap || !map) return
-  // 水滴形风险源图标（内嵌警示叹号；尖端指向点位，anchor 底部对齐；标签显示大类名称）
+  // 水滴形风险源图标：内容盒仅水滴本身（标签绝对定位脱离流），anchor 技巧不受标签宽度影响，尖端即坐标点
   const mk = new AMap.Marker({
     position: [m.lng, m.lat],
     content: `<div class="rm-marker"><div class="rm-pin"><div class="rm-pin-icon">!</div></div><span>${m.big.join('、')}</span></div>`,
-    offset: new AMap.Pixel(0, 0),
+    offset: new AMap.Pixel(0, 8),
     anchor: 'bottom-center',
   })
   // 单击查看信息
@@ -259,6 +259,7 @@ function showTmpMarker(p: LngLat) {
     position: p,
     content: '<div class="rm-marker preview"><div class="rm-pin"><div class="rm-pin-icon">!</div></div></div>',
     draggable: true,
+    offset: new AMap.Pixel(0, 8),
     anchor: 'bottom-center',
     zIndex: 130,
   })
@@ -441,15 +442,15 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
 .rm-form :deep(.ant-select-single .ant-select-selection-search) { display: none; }
 .rm-form-item :deep(.ant-select-single .ant-select-selector .ant-select-selection-placeholder) { line-height: 26px; }
 .rm-form-dragtip { margin: -2px 0 8px; font-size: 12px; color: rgba(0, 0, 0, 0.45); }
-// 信息查看浮窗：字段与编辑表单同款（置灰禁用态）；编辑按钮浮动在关闭×左侧（标题栏）
+// 信息查看浮窗：字段与编辑表单同款（置灰禁用态）；标题栏按钮（浮动右侧：×最右，编辑其次，删除最左）
 .rm-info .rm-form-title { padding-right: 0; }
 .rm-info .rm-form-title .close { margin-top: 0; }
 .rm-info-edit-btn { float: right; margin-right: 8px; margin-top: -3px; }
+.rm-info-del-btn { float: right; margin-right: 8px; margin-top: -3px; }
 .rm-info :deep(.ant-input[disabled]), .rm-info :deep(textarea.ant-input[disabled]) { color: rgba(0, 0, 0, 0.65); background: #f5f5f5; white-space: pre-wrap; word-break: break-all; }
 .rm-info :deep(textarea.ant-input[disabled]) { height: auto !important; min-height: 54px; }
 .req { color: #f5222d; margin-right: 2px; }
-.rm-form-footer { display: flex; justify-content: center; padding-top: 2px;
-  .rm-form-del { margin-right: auto; } }
+.rm-form-footer { display: flex; justify-content: center; padding-top: 2px; }
 .rm-map-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(0, 0, 0, 0.45); background: #fafafa; }
 .sa-hint-toast :global(.ant-message-notice-content) { background: #fffbe6 !important; }
 </style>
@@ -469,11 +470,12 @@ watch(() => props.open, () => { if (props.open) categories.value = riskCategorie
 .risk-map-wrapper.fs .rm-map-wrap { flex: 1; height: auto !important; }
 
 /* 地图 marker 样式（content 注入地图 DOM，无法走 scoped，须全局）：水滴形图钉
-   红色水滴 + 白色警示叹号，左下尖端指向点位（anchor bottom-center）+ 旁侧名称标签 */
-.rm-marker { position: relative; display: inline-flex; align-items: flex-start; white-space: nowrap; }
+   内容盒仅为水滴（26×26，标签绝对定位在右侧脱离流），anchor bottom-center 对准尖端；
+   旋转后尖端略高于盒底，offset y=8 下移补偿，确保尖端精确落在坐标点（线路） */
+.rm-marker { position: relative; display: inline-block; width: 26px; height: 26px; }
 .rm-marker .rm-pin { width: 26px; height: 26px; transform: rotate(-45deg); border-radius: 50% 50% 50% 0; background: #f5222d; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; margin-top: -13px; }
 .rm-marker .rm-pin-icon { transform: rotate(45deg); color: #fff; font-size: 15px; font-weight: 700; line-height: 1; }
-.rm-marker > span { font-size: 12px; color: #fff; background: rgba(245, 34, 45, 0.88); border-radius: 3px; padding: 2px 6px; margin-left: 2px; }
+.rm-marker > span { position: absolute; left: 30px; top: 3px; font-size: 12px; color: #fff; background: rgba(245, 34, 45, 0.88); border-radius: 3px; padding: 2px 6px; white-space: nowrap; }
 /* 预览待添加态：白底红虚线水滴 + 红色叹号 */
 .rm-marker.preview .rm-pin { background: #fff; border: 2px dashed #f5222d; }
 .rm-marker.preview .rm-pin-icon { color: #f5222d; }
