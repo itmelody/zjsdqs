@@ -42,8 +42,6 @@
             </template>
             <template v-else-if="column.key === 'action'">
               <a style="margin-right: 8px" @click="openRiskModal('edit', record as RiskCategory)">编辑</a>
-              <a style="margin-right: 8px" :style="index === 0 ? { color: '#bbb', pointerEvents: 'none' } : {}" @click="moveRiskRow(index, -1)">上移</a>
-              <a style="margin-right: 8px" :style="index === riskList.length - 1 ? { color: '#bbb', pointerEvents: 'none' } : {}" @click="moveRiskRow(index, 1)">下移</a>
               <a style="color: #ff4d4f" @click="removeRiskRow(index)">删除</a>
             </template>
           </template>
@@ -302,7 +300,7 @@ const riskColumns = [
   { title: '适用设施类型', key: 'riskTypes', width: 140, customCell: (record: RiskCategory, index: number) => ({ rowSpan: riskTypeSpan(record, index) }) },
   { title: '风险源大类', dataIndex: 'big', key: 'big', width: 170 },
   { title: '小类明细', key: 'smallPreview' },
-  { title: '操作', key: 'action', width: 210 },
+  { title: '操作', key: 'action', width: 120 },
 ]
 function persistRisk() { riskRegroup(); saveRiskConfig(riskList.value) }
 const riskModalVisible = ref(false)
@@ -338,14 +336,6 @@ function saveRisk() {
   else if (riskEditRow.value) { riskEditRow.value.big = f.big.trim(); riskEditRow.value.small = [...f.small]; riskEditRow.value.types = [...types] }
   persistRisk()
   riskModalVisible.value = false
-}
-function moveRiskRow(index: number, dir: -1 | 1) {
-  const j = index + dir
-  if (j < 0 || j >= riskList.value.length) return
-  if (riskTypesKey(riskList.value[index]) !== riskTypesKey(riskList.value[j])) { message.warning('不支持跨设施类型调整顺序'); return }
-  const arr = riskList.value
-  ;[arr[index], arr[j]] = [arr[j], arr[index]]
-  persistRisk()
 }
 function removeRiskRow(index: number) {
   const c = riskList.value[index]
