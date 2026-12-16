@@ -304,15 +304,21 @@ function saveForm() {
 }
 
 function goBack() {
+  // 政府端任务详情链路（/sa-auth-task-survey）：返回政府端任务详情页
+  if (route.path === '/sa-auth-task-survey') {
+    const backMode = (route.query.back as string) || (readOnly ? 'view' : 'edit')
+    router.push(`/sa-auth-task-detail?id=${taskId}&mode=${backMode}`)
+    return
+  }
   // 政府端记录详情链路（/sa-record-survey）：返回政府端详情页，保持政府端上下文
   if (route.path === '/sa-record-survey') {
     const backMode = (route.query.back as string) || (readOnly ? 'view' : 'edit')
     router.push(`/sa-record-detail?id=${taskId}&mode=${backMode}`)
     return
   }
-  // 返回保持当前角色端与详情原始模式（校对模式 check 进来返回仍是 check；编制人走 result/edit，避免身份漂移到编制人端）
+  // 返回保持当前角色端与详情原始模式（编制人走 result/edit，其余角色端走 result/view，避免身份漂移）
   const role = route.meta.saRole
-  const root = role === 'checker' ? '/sa-checker' : role === 'auditor' ? '/sa-auditor' : role === 'maintainer' ? '/sa-maintainer' : '/sa-editor'
+  const root = role === 'checker' ? '/sa-checker' : role === 'auditor' ? '/sa-auditor' : role === 'maintainer' ? '/sa-maintainer' : role === 'org' ? '/sa-org' : role === 'leader' ? '/sa-leader' : '/sa-editor'
   const detailPath = role === 'editor' ? 'result/edit' : 'result/view'
   const backMode = (route.query.back as string) || (readOnly ? 'view' : 'edit')
   router.push(`${root}/${detailPath}?id=${taskId}&mode=${backMode}`)

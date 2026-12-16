@@ -94,19 +94,53 @@ interface SaRoleConfig {
 }
 
 const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
-  // 安评机构（机构管理员）：机构人员管理 → 从业人员管理 → 安全评估单位从业人员
+  // 安评机构（机构管理员）：从业人员管理 + 安全评估管理（详情/附件）+ 隐患管理（详情）——权限表口径
   org: {
     appTitle: '安评机构端',
     accountName: '浙江省安全评估有限公司',
     roleName: '安评机构',
     topMenus: [
       { key: 'org-personnel', label: '机构人员管理', path: '/sa-org/personnel' },
+      { key: 'org-result', label: '安全评估', path: '/sa-org/result' },
     ],
     siderMenus: [
       {
         key: 'org-certification', label: '从业人员管理',
         children: [
           { key: 'sa-org-personnel', label: '安全评估单位从业人员', path: '/sa-org/personnel' },
+        ],
+      },
+      {
+        key: 'sa-result-group', label: '安全评估结果管理',
+        children: [
+          { key: 'sa-org-result', label: '安全评估管理', path: '/sa-org/result' },
+          { key: 'sa-org-hazards', label: '安全评估隐患管理', path: '/sa-org/hazards' },
+        ],
+      },
+    ],
+  },
+  // 项目负责人（与安评机构权限一致：从业人员管理 + 查看安评记录/隐患）——权限表口径
+  leader: {
+    appTitle: '项目负责人端',
+    accountName: '吴刚',
+    accountOrg: '浙江省安全评估有限公司',
+    roleName: '项目负责人',
+    topMenus: [
+      { key: 'leader-personnel', label: '机构人员管理', path: '/sa-leader/personnel' },
+      { key: 'leader-result', label: '安全评估', path: '/sa-leader/result' },
+    ],
+    siderMenus: [
+      {
+        key: 'org-certification', label: '从业人员管理',
+        children: [
+          { key: 'sa-leader-personnel', label: '安全评估单位从业人员', path: '/sa-leader/personnel' },
+        ],
+      },
+      {
+        key: 'sa-result-group', label: '安全评估结果管理',
+        children: [
+          { key: 'sa-leader-result', label: '安全评估管理', path: '/sa-leader/result' },
+          { key: 'sa-leader-hazards', label: '安全评估隐患管理', path: '/sa-leader/hazards' },
         ],
       },
     ],

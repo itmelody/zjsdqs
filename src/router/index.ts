@@ -391,11 +391,19 @@ const routes = [
         component: () => import('@/views/sa/SaAuthTaskPage.vue'),
         meta: { title: '安全评估任务' },
       },
+      // 任务详情：与记录管理详情同款（复用编制详情页，数据全量：基础/材料/编制信息、附图、附件）
       {
         path: 'sa-auth-task-detail',
         name: 'SaAuthTaskDetail',
-        component: () => import('@/views/sa/SaAuthTaskDetail.vue'),
+        component: () => import('@/views/sa-roles/EditorResultEdit.vue'),
         meta: { title: '安全评估任务详情' },
+      },
+      // 任务详情内评估对象基本情况表单
+      {
+        path: 'sa-auth-task-survey',
+        name: 'SaAuthTaskSurvey',
+        component: () => import('@/views/sa-roles/EditorSurveyForm.vue'),
+        meta: { title: '评估对象基本情况表单' },
       },
       {
         path: 'sa-config',
@@ -471,7 +479,7 @@ const routes = [
     ],
   },
   // 安评角色端（SaRoleLayout 配置驱动；meta.saRole 指定角色，saSiderMenu/saTopMenu 驱动选中态）
-  // 安评机构：人员管理 + 查看安评记录/隐患
+  // 安评机构（机构管理员）：机构人员管理 + 安全评估管理（详情/查看附件）+ 隐患管理（详情）
   {
     path: '/sa-org',
     component: SaRoleLayout,
@@ -482,6 +490,30 @@ const routes = [
         name: 'SaOrgPersonnel',
         component: () => import('@/views/AssessmentPersonnel.vue'),
         meta: { title: '安全评估单位从业人员', saRole: 'org', saSiderMenu: 'sa-org-personnel', saTopMenu: 'org-personnel' },
+      },
+      {
+        path: 'result',
+        name: 'SaOrgResult',
+        component: () => import('@/views/sa-roles/OrgResultManage.vue'),
+        meta: { title: '安全评估管理', saRole: 'org', saSiderMenu: 'sa-org-result', saTopMenu: 'org-result' },
+      },
+      {
+        path: 'result/view',
+        name: 'SaOrgResultView',
+        component: () => import('@/views/sa-roles/EditorResultEdit.vue'),
+        meta: { title: '安全评估管理详情', saRole: 'org', saSiderMenu: 'sa-org-result', saTopMenu: 'org-result' },
+      },
+      {
+        path: 'result/survey',
+        name: 'SaOrgResultSurvey',
+        component: () => import('@/views/sa-roles/EditorSurveyForm.vue'),
+        meta: { title: '评估对象基本情况表单', saRole: 'org', saSiderMenu: 'sa-org-result', saTopMenu: 'org-result' },
+      },
+      {
+        path: 'hazards',
+        name: 'SaOrgHazardManage',
+        component: () => import('@/views/sa-roles/OrgHazardManage.vue'),
+        meta: { title: '安全评估隐患管理', saRole: 'org', saSiderMenu: 'sa-org-hazards', saTopMenu: 'org-result' },
       },
     ],
   },
@@ -520,6 +552,44 @@ const routes = [
         name: 'EditorHazardManage',
         component: () => import('@/views/sa-roles/EditorHazardManage.vue'),
         meta: { title: '安全评估隐患管理', saRole: 'editor', saSiderMenu: 'editor-hazards', saTopMenu: 'sa-result' },
+      },
+    ],
+  },
+  // 项目负责人（与安评机构权限一致：人员管理 + 查看安评记录/隐患）
+  {
+    path: '/sa-leader',
+    component: SaRoleLayout,
+    redirect: '/sa-leader/personnel',
+    children: [
+      {
+        path: 'personnel',
+        name: 'SaLeaderPersonnel',
+        component: () => import('@/views/AssessmentPersonnel.vue'),
+        meta: { title: '安全评估单位从业人员', saRole: 'leader', saSiderMenu: 'sa-leader-personnel', saTopMenu: 'leader-personnel' },
+      },
+      {
+        path: 'result',
+        name: 'SaLeaderResult',
+        component: () => import('@/views/sa-roles/OrgResultManage.vue'),
+        meta: { title: '安全评估管理', saRole: 'leader', saSiderMenu: 'sa-leader-result', saTopMenu: 'leader-result' },
+      },
+      {
+        path: 'result/view',
+        name: 'SaLeaderResultView',
+        component: () => import('@/views/sa-roles/EditorResultEdit.vue'),
+        meta: { title: '安全评估管理详情', saRole: 'leader', saSiderMenu: 'sa-leader-result', saTopMenu: 'leader-result' },
+      },
+      {
+        path: 'result/survey',
+        name: 'SaLeaderResultSurvey',
+        component: () => import('@/views/sa-roles/EditorSurveyForm.vue'),
+        meta: { title: '评估对象基本情况表单', saRole: 'leader', saSiderMenu: 'sa-leader-result', saTopMenu: 'leader-result' },
+      },
+      {
+        path: 'hazards',
+        name: 'SaLeaderHazardManage',
+        component: () => import('@/views/sa-roles/OrgHazardManage.vue'),
+        meta: { title: '安全评估隐患管理', saRole: 'leader', saSiderMenu: 'sa-leader-hazards', saTopMenu: 'leader-result' },
       },
     ],
   },

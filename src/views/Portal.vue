@@ -186,7 +186,7 @@ const ENTRY_URLS = {
   enterpriseInspection: '',                 // 企业端-检测单位（待接入）
   // 安全评估角色入口（安全评估单位二级菜单；按角色区分工作内容，后续逐角色开发）
   saOrg: '/sa-org/personnel',                // 安评机构（机构端：人员管理 + 查看安评记录/隐患）
-  saLeader: '',                             // 项目负责人（建设中）
+  saLeader: '/sa-leader/result',              // 项目负责人（人员管理 + 查看安评记录/隐患，与安评机构权限一致）
   saEditor: '/sa-editor/result',             // 报告编制人（任务认领、报告编制、隐患整改审核）
   saChecker: '/sa-checker/result',           // 报告校对人（报告校对）
   saAuditor: '/sa-auditor/result',           // 报告审核人（报告审核）

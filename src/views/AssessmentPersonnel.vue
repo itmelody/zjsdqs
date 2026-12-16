@@ -137,10 +137,10 @@ const ORG_OPTIONS = [
   { name: '温州诚达工程评估咨询有限公司', creditCode: '91330302MA2U1234WP', region: '温州市鹿城区' },
 ]
 
-// ===== 安评机构端（/sa-org）：当前登录账号 = 浙江省安全评估有限公司 =====
+// ===== 安评机构端/项目负责人端（/sa-org、/sa-leader）：当前登录账号 = 浙江省安全评估有限公司 =====
 // 仅本单位视角：列表只显示本单位人员，新增/编辑默认填充本单位基本信息且不可改
 const route = useRoute()
-const isSaOrgSide = computed(() => route.path.startsWith('/sa-org'))
+const isSaOrgSide = computed(() => route.path.startsWith('/sa-org') || route.path.startsWith('/sa-leader'))
 const CURRENT_ORG = { name: '浙江省安全评估有限公司', creditCode: '91330110MA2K4567XF', region: '杭州市余杭区' }
 
 interface PersonnelRow {

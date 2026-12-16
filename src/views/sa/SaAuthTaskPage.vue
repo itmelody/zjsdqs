@@ -396,10 +396,9 @@ function openModal() {
   formData.value = emptyForm()
   modalVisible.value = true
 }
-// 详情：任务载荷写入 store 后跳转详情页
+// 详情：跳转任务详情页（复用记录管理同款详情组件，数据全量：基础/材料/编制信息、附图、附件）
 function goDetail(r: TaskRow) {
-  saTaskStore.setDetail({ ...r })
-  router.push('/sa-auth-task-detail')
+  router.push({ path: '/sa-auth-task-detail', query: { id: String(r.id), mode: 'view' } })
 }
 function submitForm() {
   const f = formData.value
