@@ -1,8 +1,8 @@
 <template>
-  <!-- 设施点位地图点选弹窗：高德地图 + 设施线路走向折线 + 点击选点（红点），确定后回填坐标 -->
+  <!-- 设施点位地图弹窗：高德地图 + 设施线路走向折线 + 查看点位（只读端）/ 点击选点（编制端，红色水滴），确定后回填坐标 -->
   <a-modal :open="open" width="820px" :footer="null" class="risk-point-modal" @cancel="$emit('close')">
     <template #title>
-      <div class="hd-title">风险源点位选择<div class="hd-title-line"></div></div>
+      <div class="hd-title">{{ readonly ? '风险源点位查看' : '风险源点位选择' }}<div class="hd-title-line"></div></div>
     </template>
     <div class="rp-head">
       <span class="rp-subject">{{ facility }}</span>
@@ -10,11 +10,11 @@
     <div class="rp-map-wrap">
       <div ref="mapRef" class="rp-map"></div>
       <div v-if="mapError" class="rp-error">地图加载失败，请检查网络后重试</div>
-      <div v-if="!picked" class="rp-unpicked-tip">尚未选择点位，请在线路上点击选点</div>
+      <div v-if="!readonly && !picked" class="rp-unpicked-tip">尚未选择点位，请在线路上点击选点</div>
     </div>
     <div class="rp-footer">
-      <a-button @click="$emit('close')">取 消</a-button>
-      <a-button type="primary" style="margin-left: 12px" :disabled="!picked" @click="confirmPick">确 定</a-button>
+      <a-button @click="$emit('close')">{{ readonly ? '关 闭' : '取 消' }}</a-button>
+      <a-button v-if="!readonly" type="primary" style="margin-left: 12px" :disabled="!picked" @click="confirmPick">确 定</a-button>
     </div>
   </a-modal>
 </template>
@@ -26,7 +26,7 @@ import { facilityRouteOf, type LngLat } from '@/utils/saRiskSourceData'
 
 defineOptions({ name: 'RiskPointPicker' })
 
-const props = defineProps<{ open: boolean; facility: string; region: string; facilityType: string; lng?: number | null; lat?: number | null }>()
+const props = defineProps<{ open: boolean; facility: string; region: string; facilityType: string; lng?: number | null; lat?: number | null; readonly?: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'pick', lng: number, lat: number): void }>()
 
 const mapRef = ref<HTMLElement | null>(null)
@@ -100,9 +100,14 @@ function initMap() {
   // 设施线路走向：红色实线（与风险源识别地图同款）
   routeLine = new AMap.Polyline({ path: route, strokeColor: '#f5222d', strokeWeight: 6, strokeOpacity: 0.9, lineJoin: 'round', showDir: true })
   map.add(routeLine)
-  map.setFitView([routeLine], false, [60, 60, 60, 60])
-  // 已有点位回显（已保存过的行重新打开时显示原点位）
+  // 已有点位回显（已保存过的行重新打开时显示原点位；只读端查看传入即显示）
   if (props.lng != null && props.lat != null) placeMarker(props.lng, props.lat)
+  // 只读模式：仅查看线路与已有点位，不注册选点交互；视图同时框住线路与点位
+  if (props.readonly) {
+    map.setFitView(marker ? [routeLine, marker] : [routeLine], false, [60, 60, 60, 60])
+    return
+  }
+  map.setFitView([routeLine], false, [60, 60, 60, 60])
   // 点击选点：自动吸附到线路上最近点（点位准确落在线路上）
   map.on('click', (e: any) => {
     const near = nearestOnRoute(currentRoute, [e.lnglat.getLng(), e.lnglat.getLat()])

@@ -188,7 +188,9 @@
             </template>
             <template v-else-if="column.key === 'point'">
               <a v-if="!readOnly" class="ri-point-link" :class="{ 'ri-point-set': record.lng != null }" @click="openPointPicker(record)">{{ record.lng != null ? '查看位置' : '待选择' }}</a>
-              <span v-else>{{ record.lng != null ? '已选择' : '—' }}</span>
+              <!-- 只读端（校对/审核/政府/养护等详情）：有坐标同样显示查看位置链接，点击打开地图查看（不可选点） -->
+              <a v-else-if="record.lng != null" class="ri-point-link ri-point-set" @click="openPointPicker(record)">查看位置</a>
+              <span v-else>—</span>
             </template>
             <template v-else-if="column.key === 'op'">
               <template v-if="!readOnly">
@@ -506,6 +508,7 @@
       :facility-type="pointPickerRow ? typeOf(pointPickerRow.facility || '') : ''"
       :lng="pointPickerRow?.lng ?? null"
       :lat="pointPickerRow?.lat ?? null"
+      :readonly="readOnly"
       @close="pointPickerVisible = false"
       @pick="onPointPicked"
     />
