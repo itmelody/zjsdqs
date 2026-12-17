@@ -208,11 +208,11 @@
         </div>
         <!-- 已选评估对象统计（选择后展示：道/桥/隧分类计数 + 风险源必评数） -->
         <div v-if="selectedStat" class="selected-stat"><InfoCircleOutlined class="ss-icon" />{{ selectedStat }}</div>
-        <!-- 隐患合计（初始即显示，污水同款：米黄底橙框、数字红色；末尾附重要风险源合计，橙色可点打开汇总列表） -->
-        <div class="hazard-stat-bar">
-          <span class="stat-label">隐患合计：</span>
-          <span class="stat-right">总隐患数 <b class="hz-num-link" @click="openHazardDetail()">{{ hazardTotal }}</b><span class="stat-sep">|</span>重大隐患数 <b class="hz-num-link" @click="openHazardDetail(undefined, '重大隐患')">{{ hazardMajor }}</b><span class="stat-sep">|</span>重要风险源 <b class="risk-total-link" @click="openRiskTotalDetail">{{ riskTotal }}</b></span>
-        </div>
+         <!-- 隐患合计（初始即显示，污水同款：米黄底橙框、数字红色）；重要风险源已前置为独立识别环节，数量不再挂合计栏 -->
+          <div class="hazard-stat-bar">
+            <span class="stat-label">隐患合计：</span>
+            <span class="stat-right">总隐患数 <b class="hz-num-link" @click="openHazardDetail()">{{ hazardTotal }}</b><span class="stat-sep">|</span>重大隐患数 <b class="hz-num-link" @click="openHazardDetail(undefined, '重大隐患')">{{ hazardMajor }}</b></span>
+          </div>
         <!-- 按评估类型分组：子单元 / 评估主体 / 编制内容 / 总分/得分 / 总隐患数/重大隐患数 -->
         <div v-for="g in groupRows" :key="g.type" class="subject-group">
           <div class="subject-group-title">{{ g.type }}</div>
@@ -1335,25 +1335,6 @@ function hz(r: SubjectRow): { total: number; major: number } {
 }
 const hazardTotal = computed(() => state.value.subjects.reduce((n, s) => n + hz(s).total, 0))
 const hazardMajor = computed(() => state.value.subjects.reduce((n, s) => n + hz(s).major, 0))
-// 重要风险源合计（全部主体风险源数量汇总；为 0 时不提示，仅展示数字）
-const riskTotal = computed(() => state.value.subjects.reduce((n, s) => n + (state.value.risks[s.uid] || []).length, 0))
-// 点击合计栏风险源数字：弹出全任务风险源汇总列表（按主体分组展示）
-function openRiskTotalDetail() {
-  if (!riskTotal.value) return
-  const lines = state.value.subjects
-    .filter(s => (state.value.risks[s.uid] || []).length)
-    .map(s => `${s.subject}（${s.sheetKey}）：${(state.value.risks[s.uid] || []).map(m => m.big.join('、')).join('；')}`)
-  Modal.info({
-    title: '重要风险源汇总',
-    width: 620,
-    content: h('div', { style: 'max-height: 420px; overflow-y: auto; font-size: 13.5px; line-height: 2;' },
-      lines.map(l => h('div', null, [
-        h('span', { style: 'color: rgba(0,0,0,0.85); font-weight: 500; margin-right: 6px;' }, l.split('：')[0] + '：'),
-        h('span', { style: 'color: rgba(0,0,0,0.65);' }, l.split('：').slice(1).join('：')),
-      ])),
-    ),
-  })
-}
 
 // ===== 重要风险源（编制端地图右击标注，大类/小类按导则附录B；各端详情页只读查看） =====
 const riskMapVisible = ref(false)
