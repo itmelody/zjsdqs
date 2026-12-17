@@ -261,7 +261,11 @@ interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[
 export const FACILITY_TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '城市隧道', '人行地道'] as const
 const MAINTAINER_OF_UNIT: Record<string, string> = {
   '杭州市市政设施管理中心': '杭州路桥集团股份有限公司',
+  '镇海区市政设施管理所': '宁波市政设施养护有限公司',
+  '平阳县市政管理处': '温州昌盛市政养护有限公司',
   '义乌市市政设施管理中心': '义乌市市政工程有限公司',
+  '定海区市政设施管理中心': '舟山市宏远养护工程有限公司',
+  '安吉县市政管理处': '浙江安吉城市建设养护有限公司',
   '湖州市南太湖新区滨湖街道办事处': '湖州南太湖市政养护有限公司',
   '嘉兴市市政设施管理中心': '嘉兴市桥梁养护公司',
   '温州市市政设施管理中心': '温州市市政工程有限公司',
@@ -679,7 +683,7 @@ function rowOf(t: SaTaskRow, subject: string, sheetKey: string, level: string, d
 // v3：新增2条审核驳回演练数据（审核驳回状态+驳回意见）；通过条目补充审核意见；状态口径：待整改/待审核/审核通过/审核驳回
 // v4：驳回记录携带上次整改填报快照（lastFix，重新填报回显）；新增「待我整改」快筛演示数据（三任务集中整改填报20条）
 // ============================================================
-const HAZARD_DEMO_SEED_FLAG = 'stdqs-sa-hazard-demo-seeded-v5'
+const HAZARD_DEMO_SEED_FLAG = 'stdqs-sa-hazard-demo-seeded-v6'
 let demoSeedTried = false
 export function ensureHazardDemoSeeds(): void {
   if (demoSeedTried) return
