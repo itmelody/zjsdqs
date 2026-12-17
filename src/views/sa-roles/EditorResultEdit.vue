@@ -960,16 +960,6 @@ function addRiskIdentifyRow() {
 function removeRiskIdentifyRow(row: any) {
   state.value.riskIdentify = state.value.riskIdentify.filter((x: RiskIdentifyRow) => x.id !== row.id)
 }
-// 进入编制页自动预填档案判定行（仅首次：riskIdentifyAuto 防止删空后刷新重复填充）
-if (!readOnly && !state.value.riskIdentifyAuto && !state.value.riskIdentify.length) {
-  const autos = autoRiskRowsOf(task.value?.targets || [], task.value?.region || '')
-  autos.forEach(a => {
-    const route = facilityRouteOf(a.facility, task.value?.region || '', typeOf(a.facility))
-    state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, big: [a.big], small: [a.small], facility: a.facility, lng: route[3][0], lat: route[3][1] })
-  })
-  state.value.riskIdentifyAuto = true
-  persistCompile()
-}
 // 滤除全空行（未录入的新增行不参与保存）
 function filteredIdentifyRows(): RiskIdentifyRow[] {
   return state.value.riskIdentify.filter(r => String(r.source || '').trim() || String(r.location || '').trim() || (r.big || []).length || (r.small || []).length || r.facility || r.lng != null)
@@ -1249,6 +1239,25 @@ function defaultSubjects(sheetKey: string): SubjectRow[] {
   const pool = state.value.selectedTargets ?? (task.value?.targets || [])
   return pool.filter(n => typeOf(n) === sheetKey).map(f => subjectRow(sheetKey, f))
 }
+
+// 进入编制页自动预填档案判定行（仅首次：riskIdentifyAuto 防止删空后刷新重复填充）
+// 预填即达目标状态：风险源设施默认纳入评估（已选 3/28 等），编制表单全类型开启，主体分组与统计行直接呈现，
+// 编制人无需先在「选择评估对象」弹窗点确定即可看到当前评估范围（置于此处确保 SHEET_META 等常量已初始化）
+if (!readOnly && !state.value.riskIdentifyAuto && !state.value.riskIdentify.length) {
+  const autos = autoRiskRowsOf(task.value?.targets || [], task.value?.region || '')
+  autos.forEach(a => {
+    const route = facilityRouteOf(a.facility, task.value?.region || '', typeOf(a.facility))
+    state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, big: [a.big], small: [a.small], facility: a.facility, lng: route[3][0], lat: route[3][1] })
+  })
+  state.value.riskIdentifyAuto = true
+  if (autos.length) {
+    state.value.selectedTargets = [...new Set(autos.map(a => a.facility))]
+    ;(['mgmt', ...FACILITY_TYPE_ORDER] as const).forEach(k => { state.value.enabled[k] = true })
+    applySelectedToSubjects()
+  }
+  persistCompile()
+}
+
 // 保存配置：开启的类型自动带出默认主体；关闭的类型同步清空该类型全部行与编制内容
 function saveConfig() {
   configRows.value.forEach(r => {
