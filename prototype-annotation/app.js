@@ -35,12 +35,15 @@ const S = {
   search: ''
 };
 
-/* ---------------- 资产存储（IndexedDB + 内存兜底） ---------------- */
+/* ---------------- 资产存储（IndexedDB，失败时 localStorage 兜底） ---------------- */
+const LS_ASSETS_KEY = 'panno.assets';
 const Assets = {
   mem: new Map(),
   dbp: null,
+  opening: null,
   open() {
-    return new Promise((resolve) => {
+    if (this.opening) return this.opening;
+    this.opening = new Promise((resolve) => {
       try {
         const req = indexedDB.open('panno-assets', 1);
         req.onupgradeneeded = (e) => { e.target.result.createObjectStore('assets'); };
@@ -48,30 +51,55 @@ const Assets = {
         req.onerror = () => resolve(false);
       } catch (err) { resolve(false); }
     });
+    return this.opening;
+  },
+  _lsAll() {
+    try { return JSON.parse(localStorage.getItem(LS_ASSETS_KEY) || '{}'); } catch (err) { return {}; }
+  },
+  _lsPut(id, dataUrl) {
+    try {
+      const all = this._lsAll();
+      all[id] = dataUrl;
+      localStorage.setItem(LS_ASSETS_KEY, JSON.stringify(all));
+      return true;
+    } catch (err) { return false; }
   },
   async put(id, dataUrl) {
     this.mem.set(id, dataUrl);
-    if (!this.dbp) return false;
-    return new Promise((resolve) => {
-      try {
-        const tx = this.dbp.transaction('assets', 'readwrite');
-        tx.objectStore('assets').put(dataUrl, id);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-      } catch (err) { resolve(false); }
-    });
+    if (!this.dbp) await this.open();
+    if (this.dbp) {
+      const ok = await new Promise((resolve) => {
+        try {
+          const tx = this.dbp.transaction('assets', 'readwrite');
+          tx.objectStore('assets').put(dataUrl, id);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (err) { resolve(false); }
+      });
+      if (ok) return true;
+    }
+    return this._lsPut(id, dataUrl);
   },
   async get(id) {
     if (this.mem.has(id)) return this.mem.get(id);
-    if (!this.dbp) return null;
-    return new Promise((resolve) => {
-      try {
-        const tx = this.dbp.transaction('assets', 'readonly');
-        const rq = tx.objectStore('assets').get(id);
-        rq.onsuccess = () => { const v = rq.result || null; if (v) this.mem.set(id, v); resolve(v); };
-        rq.onerror = () => resolve(null);
-      } catch (err) { resolve(null); }
-    });
+    if (!this.dbp) await this.open();
+    if (this.dbp) {
+      const v = await new Promise((resolve) => {
+        try {
+          const tx = this.dbp.transaction('assets', 'readonly');
+          const rq = tx.objectStore('assets').get(id);
+          rq.onsuccess = () => resolve(rq.result || null);
+          rq.onerror = () => resolve(null);
+        } catch (err) { resolve(null); }
+      });
+      if (v) { this.mem.set(id, v); return v; }
+    }
+    const all = this._lsAll();
+    if (all[id]) { this.mem.set(id, all[id]); return all[id]; }
+    return null;
+  },
+  clearLS() {
+    try { localStorage.removeItem(LS_ASSETS_KEY); } catch (err) { /* ignore */ }
   }
 };
 
@@ -644,6 +672,7 @@ function buildPageInspector(p) {
     '</div>' +
     '<div class="insp-group"><div class="insp-group-title">画板</div>' +
     '<div class="insp-row"><label>宽度</label><div class="fld"><input type="number" data-p="bw" value="' + p.board.w + '"></div><label>高度</label><div class="fld"><input type="number" data-p="bh" value="' + p.board.h + '"></div></div>' +
+    '<div class="btn-row" style="margin-top:2px"><button class="btn block" data-p-act="tighten">按内容收紧高度</button></div>' +
     '</div>' +
     '<div class="insp-group"><div class="insp-group-title">图层（点击选中）</div><div class="layer-list">' + (layers || '<div class="insp-hint">暂无元素</div>') + '</div></div>' +
     '<div class="insp-hint">提示：单击选中元素，拖动移动，拖角缩放；双击文字类元素直接编辑文字。</div>';
@@ -684,6 +713,31 @@ function bindPageInspector(p) {
       renderSel(); renderInspector();
     });
   });
+  const tight = body.querySelector('[data-p-act="tighten"]');
+  if (tight) tight.onclick = tightenBoardHeight;
+}
+
+function tightenBoardHeight() {
+  const p = curPage();
+  if (!p) return;
+  let maxBottom = 120;
+  p.elements.forEach((el) => {
+    if (el.type === 'arrow') {
+      maxBottom = Math.max(maxBottom, el.y1, el.y2);
+      return;
+    }
+    if (AUTO_HEIGHT_TYPES.includes(el.type)) {
+      const div = $('#elLayer').querySelector('[data-eid="' + el.id + '"]');
+      maxBottom = Math.max(maxBottom, el.y + (div ? div.offsetHeight : 100));
+    } else {
+      maxBottom = Math.max(maxBottom, el.y + (el.h || 0));
+    }
+  });
+  p.board.h = Math.max(300, Math.round(maxBottom + 40));
+  renderEditor();
+  fitZoom();
+  saveSoon();
+  toast('画板高度已按内容收紧');
 }
 
 function buildElInspector(el) {
@@ -941,7 +995,8 @@ async function handleImageFile(file) {
       let dispW = w, dispH = h;
       if (dispW > maxW) { dispH = Math.round(h * maxW / w); dispW = maxW; }
       const aid = 'img_' + uid('a');
-      await Assets.put(aid, dataUrl);
+      const saved = await Assets.put(aid, dataUrl);
+      if (!saved) toast('本地存储空间不足，图片仅在本次会话有效，请及时导出 JSON 备份');
       pushUndo();
       const el = { type: 'image', x: Math.round(pt.x - dispW / 2), y: Math.round(pt.y - 40), w: dispW, h: dispH, assetId: aid, src: null, frame: true };
       addEl(el);
@@ -952,7 +1007,8 @@ async function handleImageFile(file) {
     }
 
     const aid = 'img_' + uid('a');
-    await Assets.put(aid, dataUrl);
+    const saved = await Assets.put(aid, dataUrl);
+    if (!saved) toast('本地存储空间不足，图片仅在本次会话有效，请及时导出 JSON 备份');
     pushUndo();
     target.assetId = aid;
     target.src = null;
@@ -1837,6 +1893,7 @@ function bindAll() {
       confirmDialog('重置为演示数据', '将清空当前全部页面与图片，恢复为预置的道桥隧安全评估模块演示数据。确定继续？', async () => {
         localStorage.removeItem(LS_KEY);
         localStorage.removeItem('panno.last');
+        Assets.clearLS();
         try { if (Assets.dbp) { const tx = Assets.dbp.transaction('assets', 'readwrite'); tx.objectStore('assets').clear(); } } catch (err) { /* ignore */ }
         Assets.mem.clear();
         location.reload();
