@@ -170,15 +170,17 @@
               <a-select v-if="!readOnly" v-model:value="record.big" mode="multiple" size="small" style="width: 100%" placeholder="请选择（可多选）" popup-class-name="risk-opt-dropdown" :virtual="false" @change="onIdBigChange(record)">
                 <a-select-option v-for="c in idCategoriesOf(record)" :key="c.big" :value="c.big" :title="c.big">{{ c.big }}</a-select-option>
               </a-select>
-              <span v-else>{{ (record.big || []).join('、') || '—' }}</span>
+              <!-- 只读端：多枚大类以标签展示 -->
+              <div v-else class="ri-cat-wrap"><span v-for="b in (record.big || [])" :key="b" class="ri-cat ri-cat-big">{{ b }}</span></div>
             </template>
             <template v-else-if="column.key === 'small'">
               <a-select v-if="!readOnly" v-model:value="record.small" mode="multiple" size="small" style="width: 100%" :disabled="!(record.big || []).length" :placeholder="(record.big || []).length ? '请选择（可多选）' : '请先选择风险源大类'" popup-class-name="risk-opt-dropdown" :virtual="false">
                 <a-select-opt-group v-for="c in selectedIdCategoriesOf(record)" :key="c.big" :label="c.big">
-                  <a-select-option v-for="s in c.small" :key="s" :value="s" :title="s">{{ s }}</a-select-option>
+                  <a-select-option v-for="s2 in c.small" :key="s2" :value="s2" :title="s2">{{ s2 }}</a-select-option>
                 </a-select-opt-group>
               </a-select>
-              <span v-else-if="readOnly">{{ (record.small || []).join('；') || '—' }}</span>
+              <!-- 只读端：多枚小类以标签展示 -->
+              <div v-else class="ri-cat-wrap"><span v-for="s3 in (record.small || [])" :key="s3" class="ri-cat ri-cat-small">{{ s3 }}</span></div>
             </template>
             <template v-else-if="column.key === 'facility'">
               <a-select v-if="!readOnly" v-model:value="record.facility" size="small" style="width: 100%" placeholder="请选择" show-search option-filter-prop="title" @change="onIdFacilityChange(record)">
@@ -191,6 +193,18 @@
               <!-- 只读端（校对/审核/政府/养护等详情）：有坐标同样显示查看位置链接，点击打开地图查看（不可选点） -->
               <a v-else-if="record.lng != null" class="ri-point-link ri-point-set" @click="openPointPicker(record)">查看位置</a>
               <span v-else>—</span>
+            </template>
+            <template v-else-if="column.key === 'photo'">
+              <template v-if="!readOnly">
+                <div class="ri-photo-ops">
+                  <a v-if="(record.photos || []).length" class="ri-photo-link" @click="previewRiskPhotos(record)">查看{{ (record.photos || []).length }}张</a>
+                  <a class="ri-photo-link" @click="triggerRiskPhotoUpload(record)">{{ (record.photos || []).length ? '上传' : '上传照片' }}</a>
+                </div>
+              </template>
+              <template v-else>
+                <a v-if="(record.photos || []).length" class="ri-photo-link" @click="previewRiskPhotos(record)">查看{{ (record.photos || []).length }}张</a>
+                <span v-else>—</span>
+              </template>
             </template>
             <template v-else-if="column.key === 'op'">
               <template v-if="!readOnly">
@@ -513,6 +527,9 @@
       @pick="onPointPicked"
     />
 
+    <!-- 重要风险源现场照片上传（隐藏 input，选行后触发，多选） -->
+    <input ref="riskPhotoInput" type="file" accept="image/*" multiple style="display: none" @change="onRiskPhotoChosen" />
+
     <!-- 编制表单：配置弹窗（评估类型/评估单元/子单元表格名称/是否检查 开关，污水同款） -->
     <a-modal v-model:open="configVisible" title="编制表单" width="760px" okText="保 存" cancelText="关 闭" @ok="saveConfig" @cancel="configVisible = false">
       <a-table :data-source="configRows" :columns="configCols" :pagination="false" size="small" bordered row-key="key">
@@ -711,7 +728,7 @@ import { Modal, message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { staffOfRole } from '@/utils/saStaffData'
 import { ensureDetailCompile, taskSubmittedOnce, buildDensityPlan } from '@/utils/saHazardData'
-import { autoRiskRowsOf, riskCategoriesFor, facilityRouteOf, loadRiskConfig, type RiskMark, type RiskCategory } from '@/utils/saRiskSourceData'
+import { autoRiskRowsOf, riskCategoriesFor, facilityRouteOf, loadRiskConfig, shortOfSmall, demoRiskLocationOf, type RiskMark, type RiskCategory } from '@/utils/saRiskSourceData'
 import { mockBridges } from '@/utils/mockData'
 import { mockRoads } from '@/utils/mockRoadData'
 import { mockTunnels } from '@/utils/mockTunnelData'
@@ -889,7 +906,8 @@ interface ExtraHazard { hid: number; level: string; desc: string; advice: string
 interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: string; sheetName: string; subject: string; checkers: string[]; editor: string; skipped?: boolean }
 // 重要风险源识别行（新流程前置步骤：表格式录入；大类/小类多选按导则附录B（与风险源识别地图同款），设施点位为地图点选坐标）
 // facType：设施类型（道路/桥梁/隧道），筛选设施名称下拉、自动判定预填同步写入
-interface RiskIdentifyRow { id: number; source: string; location: string; facType: string; big: string[]; small: string[]; facility: string; lng: number | null; lat: number | null }
+// photos：现场照片（编制端真实上传，文件名键于编制状态 images 映射；查看端预览）
+interface RiskIdentifyRow { id: number; source: string; location: string; facType: string; big: string[]; small: string[]; facility: string; lng: number | null; lat: number | null; photos: string[] }
 interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; risks: Record<string, RiskMark[]>; figures: string[][]; images: Record<string, string>; riskIdentify: RiskIdentifyRow[]; riskIdentifyAuto: boolean; selectedTargets: string[] | null; manualPicks?: string[] }
 
 // 编制信息状态（localStorage 按任务持久化；默认全部未启用，与污水一致）
@@ -916,6 +934,7 @@ function loadCompile(): CompileState {
       if (!Array.isArray(o.figures) || o.figures.length !== 4) o.figures = [[], [], [], []]
       if (!o.images || typeof o.images !== 'object') o.images = {}
       if (!Array.isArray(o.riskIdentify)) o.riskIdentify = []
+      o.riskIdentify.forEach((r: any) => { if (!Array.isArray(r.photos)) r.photos = [] })
       if (typeof o.riskIdentifyAuto !== 'boolean') o.riskIdentifyAuto = false
       if (!Array.isArray(o.selectedTargets)) o.selectedTargets = null
       if (!Array.isArray(o.manualPicks)) o.manualPicks = []
@@ -979,15 +998,16 @@ const checkerStaffOptions = staffOfRole(CURRENT_ORG, '现场检查')
 
 // ===== 重要风险源识别（新流程前置步骤：表格式录入 + 桥梁/隧道档案条件自动判定预填 + 地图点选） =====
 const riskIdCols = [
-  { title: '序号', key: 'idx', width: 56, align: 'center' as const },
-  { title: '设施类型', key: 'facType', width: 110 },
-  { title: '重要风险源', key: 'source', width: 140 },
-  { title: '所在位置', key: 'location', width: 160 },
-  { title: '风险源大类', key: 'big', width: 130 },
-  { title: '风险源小类', key: 'small', width: 380 },
-  { title: '设施名称', key: 'facility', width: 150 },
-  { title: '风险源点位', key: 'point', width: 100, align: 'center' as const },
-  { title: '操作', key: 'op', width: 96, align: 'center' as const },
+  { title: '序号', key: 'idx', width: 50, align: 'center' as const },
+  { title: '设施类型', key: 'facType', width: 96 },
+  { title: '重要风险源', key: 'source', width: 130 },
+  { title: '所在位置', key: 'location', width: 150 },
+  { title: '风险源大类', key: 'big', width: 110 },
+  { title: '风险源小类', key: 'small', width: 290 },
+  { title: '设施名称', key: 'facility', width: 140 },
+  { title: '风险源点位', key: 'point', width: 92, align: 'center' as const },
+  { title: '现场照片', key: 'photo', width: 100, align: 'center' as const },
+  { title: '操作', key: 'op', width: 90, align: 'center' as const },
 ]
 let riskIdSeq = Date.now()
 const nextRiskId = () => ++riskIdSeq
@@ -1046,15 +1066,15 @@ function onIdFacTypeChange(row: any) {
   }
 }
 function addRiskIdentifyRow() {
-  state.value.riskIdentify.push({ id: nextRiskId(), source: '', location: '', facType: '', big: [], small: [], facility: '', lng: null, lat: null })
+  state.value.riskIdentify.push({ id: nextRiskId(), source: '', location: '', facType: '', big: [], small: [], facility: '', lng: null, lat: null, photos: [] })
 }
 function removeRiskIdentifyRow(row: any) {
   state.value.riskIdentify = state.value.riskIdentify.filter((x: RiskIdentifyRow) => x.id !== row.id)
   syncSelectedByRiskIdentify()
 }
-// 滤除全空行（未录入的新增行不参与保存）
+// 滤除全空行（未录入的新增行不参与保存；已传照片的行视为有效）
 function filteredIdentifyRows(): RiskIdentifyRow[] {
-  return state.value.riskIdentify.filter(r => String(r.source || '').trim() || String(r.location || '').trim() || r.facType || (r.big || []).length || (r.small || []).length || r.facility || r.lng != null)
+  return state.value.riskIdentify.filter(r => String(r.source || '').trim() || String(r.location || '').trim() || r.facType || (r.big || []).length || (r.small || []).length || r.facility || r.lng != null || (r.photos || []).length)
 }
 // 暂存：不校验、不联动下游（识别表内容直接持久化）
 function draftRiskIdentify() {
@@ -1088,13 +1108,29 @@ function syncRisksFromIdentify() {
   state.value.risks = risks
 }
 // 只读端识别表视图：新流程直接展示；旧版流程数据（无识别表、有地图标注）由主体标注反推行展示
+// 反推行口径：重要风险源 =「设施名+风险情形短名」（对齐报告模板「xx路高边坡」）；所在位置 = 备注中的位置线索（桩号/墩号/洞口）或按设施类型确定性生成；
+// 演示现场照片按设施类型对应现场图（道路裂缝/桥梁伸缩缝/隧道渗漏），同一行多个大类/小类以标签展示
 const riskIdentifyView = computed<RiskIdentifyRow[]>(() => {
   const identifyList = Array.isArray(state.value.riskIdentify) ? state.value.riskIdentify : []
   if (identifyList.length) return identifyList
+  const PHOTO_IDX_OF: Record<string, number> = { 城市道路: 0, 人行天桥: 1, 城市桥梁: 1, 人行地道: 2, 城市隧道: 2 }
   const out: RiskIdentifyRow[] = []
   ;(Array.isArray(state.value.subjects) ? state.value.subjects : []).filter(s => s.sheetKey !== 'mgmt').forEach(s => {
-    ;((state.value.risks || {})[s.uid] || []).forEach(m => {
-      out.push({ id: m.id, source: (m.small || [])[0] || (m.big || [])[0] || '重要风险源', location: m.note || '', facType: riskTypeOfFacility(s.subject), big: [...(m.big || [])], small: [...(m.small || [])], facility: s.subject, lng: m.lng, lat: m.lat })
+    ;((state.value.risks || {})[s.uid] || []).forEach((m, mi) => {
+      const small0 = (m.small || [])[0] || (m.big || [])[0] || ''
+      const ft = typeOf(s.subject)
+      out.push({
+        id: m.id,
+        source: `${s.subject}${shortOfSmall(small0)}`,
+        location: demoRiskLocationOf(s.subject, ft, m.note || '', mi),
+        facType: riskTypeOfFacility(s.subject),
+        big: [...(m.big || [])],
+        small: [...(m.small || [])],
+        facility: s.subject,
+        lng: m.lng,
+        lat: m.lat,
+        photos: [PHOTO_POOL[PHOTO_IDX_OF[ft] ?? 0]],
+      })
     })
   })
   return out
@@ -1110,6 +1146,75 @@ function openPointPicker(row: any) {
 function onPointPicked(lng: number, lat: number) {
   if (pointPickerRow.value) { pointPickerRow.value.lng = lng; pointPickerRow.value.lat = lat }
   pointPickerVisible.value = false
+}
+
+// ===== 现场照片（识别表「现场照片」列）：编制端真实上传（压缩后入库）、各端查看 =====
+// 文件名键存编制状态 images 映射（与附图/检查表照片同源），随编译状态持久化；每行最多 6 张
+const riskPhotoInput = ref<HTMLInputElement | null>(null)
+let riskPhotoTarget: RiskIdentifyRow | null = null
+function triggerRiskPhotoUpload(row: any) {
+  riskPhotoTarget = row as RiskIdentifyRow
+  if (riskPhotoInput.value) { riskPhotoInput.value.value = ''; riskPhotoInput.value.click() }
+}
+// 本地压缩：最长边 1280、JPEG 82%（控制 localStorage 体积）；读取失败返回 ''
+function compressImageFile(file: File): Promise<string> {
+  return new Promise(resolve => {
+    const fr = new FileReader()
+    fr.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, 1280 / Math.max(img.width, img.height))
+          const cv = document.createElement('canvas')
+          cv.width = Math.round(img.width * scale)
+          cv.height = Math.round(img.height * scale)
+          const ctx = cv.getContext('2d')!
+          ctx.fillStyle = '#fff'
+          ctx.fillRect(0, 0, cv.width, cv.height)
+          ctx.drawImage(img, 0, 0, cv.width, cv.height)
+          resolve(cv.toDataURL('image/jpeg', 0.82))
+        } catch { resolve(String(fr.result)) }
+      }
+      img.onerror = () => resolve(String(fr.result))
+      img.src = String(fr.result)
+    }
+    fr.onerror = () => resolve('')
+    fr.readAsDataURL(file)
+  })
+}
+async function onRiskPhotoChosen(e: Event) {
+  const files = Array.from((e.target as HTMLInputElement).files || [])
+  const row = riskPhotoTarget
+  if (!files.length || !row) return
+  const room = 6 - (row.photos || []).length
+  if (room <= 0) { warnToast('每条风险源最多上传6张现场照片！'); return }
+  const take = files.slice(0, room)
+  let n = 0
+  for (const f of take) {
+    const url = await compressImageFile(f)
+    if (!url) continue
+    const name = demoFileName()
+    state.value.images[name] = url
+    row.photos.push(name)
+    n++
+  }
+  if (files.length > room) warnToast(`每条风险源最多上传6张现场照片，已上传前${room}张。`)
+  else if (n) message.success({ content: `已上传${n}张现场照片。`, class: 'sa-hint-toast' })
+  persistCompile()
+}
+// 查看现场照片：文件名在编制状态 images 反查，反推行直存资源地址（dataURL/资源路径）直接展示
+function previewRiskPhotos(row: any) {
+  const urls = (row.photos || []).map((p: string) => (state.value.images && state.value.images[p]) || (/^(data:|https?:|\/)/.test(p) ? p : '')).filter(Boolean)
+  if (!urls.length) { warnToast('暂无现场照片！'); return }
+  Modal.info({
+    title: `现场照片（${row.facility || '重要风险源'}，共${urls.length}张）`,
+    width: 760,
+    content: h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 2px' },
+      urls.map((u, i) => h('div', { key: i, style: 'text-align:center' }, [
+        h('img', { src: u, style: 'width:100%;border-radius:4px;border:1px solid #f0f0f0;display:block' }),
+        h('div', { style: 'font-size:12px;color:#999;margin-top:4px' }, `照片${i + 1}`),
+      ]))),
+  })
 }
 
 // ===== 评估对象选择（风险源识别完成后：树形穿梭框；风险源设施锁定必评 + 其余随机抽30%/手动勾选） =====
@@ -1381,7 +1486,7 @@ function defaultSubjects(sheetKey: string): SubjectRow[] {
 if (!readOnly && !state.value.riskIdentifyAuto && !state.value.riskIdentify.length) {
   const autos = autoRiskRowsOf(task.value?.targets || [], task.value?.region || '')
   autos.forEach(a => {
-    state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, facType: riskTypeOfFacility(a.facility), big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null })
+    state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, facType: riskTypeOfFacility(a.facility), big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null, photos: [] })
   })
   state.value.riskIdentifyAuto = true
   if (autos.length) {
@@ -1924,7 +2029,7 @@ function oneClickFill() {
   if (!state.value.riskIdentify.length) {
     const autos = autoRiskRowsOf(task.value.targets, task.value?.region || '')
     autos.forEach(a => {
-      state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, facType: riskTypeOfFacility(a.facility), big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null })
+      state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, facType: riskTypeOfFacility(a.facility), big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null, photos: [] })
     })
     state.value.riskIdentifyAuto = true
   }
@@ -1934,6 +2039,11 @@ function oneClickFill() {
       const mid = route[Math.floor(route.length / 2)]
       r.lng = mid[0]
       r.lat = mid[1]
+    }
+    // 现场照片：无照片的行按设施类型补一张演示现场图（道路裂缝/桥梁伸缩缝/隧道渗漏）
+    if (!(r.photos || []).length) {
+      const poolIdx = r.facType === '道路' ? 0 : r.facType === '隧道' ? 2 : 1
+      r.photos = [allocDemoImage(PHOTO_POOL, poolIdx)]
     }
   })
   // 评估对象选择：风险源设施全部纳入 + 其余均匀抽取30%
@@ -2337,7 +2447,15 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
   .ri-op-link { color: #1677ff; margin-right: 8px;
     &.ri-op-del { color: #ff4d4f; margin-right: 0; } }
   .ri-point-link { color: rgba(0, 0, 0, 0.45); font-size: 12.5px;
-    &.ri-point-set { color: #1677ff; } } }
+    &.ri-point-set { color: #1677ff; } }
+  // 现场照片链接（上传/查看）
+  .ri-photo-ops { display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
+  .ri-photo-link { color: #1677ff; font-size: 12.5px; }
+  // 大类/小类标签（只读端多枚标签展示，长文本标签内换行）
+  .ri-cat-wrap { display: flex; flex-wrap: wrap; gap: 3px; }
+  .ri-cat { display: inline-block; max-width: 100%; padding: 1px 8px; border-radius: 3px; font-size: 12px; line-height: 18px; white-space: normal; word-break: break-all; text-align: left; }
+  .ri-cat-big { background: #e6f4ff; border: 1px solid #91caff; color: #1677ff; }
+  .ri-cat-small { background: #fafafa; border: 1px solid #e8e8e8; color: rgba(0, 0, 0, 0.65); } }
 // 编制信息头部按钮组
 .compile-head-ops { display: flex; gap: 10px; }
 // 评估对象选择弹窗
