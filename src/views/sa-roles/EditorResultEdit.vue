@@ -184,7 +184,7 @@
                     <div class="cc-row">
                       <span v-if="readOnly" class="risk-view" :class="{ active: riskCount(record as SubjectRow) > 0 }" @click="riskCount(record as SubjectRow) > 0 && openRiskMap(record as SubjectRow)">重要风险源识别</span>
                       <template v-else>
-                        <span class="cc-risk-text">重要风险源识别</span>
+                        <span class="cc-risk-text" :class="{ 'risk-added': riskCount(record as SubjectRow) > 0 }">重要风险源识别</span>
                         <EditOutlined class="op-icon edit" @click="openRiskMap(record as SubjectRow)" />
                       </template>
                     </div>
@@ -1733,6 +1733,8 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
   .cc-row { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
   .cc-divider { height: 1px; background: #f0f0f0; flex-shrink: 0; }
   .cc-risk-text { color: rgba(0, 0, 0, 0.85); }
+  // 编制模式：已添加重要风险源（≥1）时文字变红，与只读端红色可点口径同款
+  .cc-risk-text.risk-added { color: #f5222d; font-weight: 500; }
   .not-compiled-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #fff1f0; border: 1px solid #ffccc7; color: #f5222d; font-size: 12px; line-height: 1.6; }
   .content-text { color: rgba(0, 0, 0, 0.65); }
   .op-icon { cursor: pointer; font-size: 13px; color: #1677ff; } }

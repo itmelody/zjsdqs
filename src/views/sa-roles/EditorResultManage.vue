@@ -157,7 +157,8 @@ function doClaim(t: SaTaskRow) {
     cancelText: '取消',
     onOk() {
       store.claimTask(t.id, CURRENT_EDITOR)
-      Modal.success({ title: '认领成功', content: '任务已认领，可通过列表「编制」入口开始报告编制。', onOk() { goEdit(t) } })
+      // 不跳转编制页：留在列表刷新，「认领」变「编制」入口
+      Modal.success({ title: '认领成功', content: '任务已认领，可通过列表「编制」入口开始报告编制。' })
     },
   })
 }

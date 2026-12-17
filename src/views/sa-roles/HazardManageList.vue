@@ -93,9 +93,13 @@
             <a v-else-if="(record as HzRow).forwarded" class="act-link" style="margin-left: 0" @click="openFix(record as HzRow)">整改填报</a>
             <a v-else style="color: #1677ff; font-weight: 500" @click="openDetail(record as HzRow)">详情</a>
           </template>
-          <!-- 养护单位端：已提交整改填报 → 只剩「详情」（只读回显整改内容，等编制人审核）；未提交按确认状态流转 -->
+          <!-- 养护单位端：已转发的隐患不可再次转发/整改填报，仅保留详情；已提交整改填报 → 只剩「详情」（只读回显整改内容，等编制人审核）；未提交按确认状态流转 -->
           <template v-else-if="role === 'maintainer'">
-            <template v-if="(record as HzRow).fix">
+            <!-- 已转发：仅详情（转发后由被转发单位跟进，不可重复转发/填报） -->
+            <template v-if="(record as HzRow).forwarded">
+              <a class="act-link" style="margin-left: 0" @click="openDetail(record as HzRow)">详情</a>
+            </template>
+            <template v-else-if="(record as HzRow).fix">
               <a class="act-link" style="margin-left: 0" @click="openFixDetail(record as HzRow)">详情</a>
             </template>
             <template v-else>
