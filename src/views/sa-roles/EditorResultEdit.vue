@@ -181,7 +181,7 @@
               <span v-else>{{ record.facility || '—' }}</span>
             </template>
             <template v-else-if="column.key === 'point'">
-              <a v-if="!readOnly" class="ri-point-link" :class="{ 'ri-point-set': record.lng != null }" @click="openPointPicker(record)">{{ record.lng != null ? '已选择' : '未选择' }}</a>
+              <a v-if="!readOnly" class="ri-point-link" :class="{ 'ri-point-set': record.lng != null }" @click="openPointPicker(record)">{{ record.lng != null ? '查看位置' : '待选择' }}</a>
               <span v-else>{{ record.lng != null ? '已选择' : '—' }}</span>
             </template>
             <template v-else-if="column.key === 'op'">
@@ -881,12 +881,12 @@ interface ExtraHazard { hid: number; level: string; desc: string; advice: string
 interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: string; sheetName: string; subject: string; checkers: string[]; editor: string; skipped?: boolean }
 // 重要风险源识别行（新流程前置步骤：表格式录入；大类/小类多选按导则附录B（与风险源识别地图同款），设施点位为地图点选坐标）
 interface RiskIdentifyRow { id: number; source: string; location: string; big: string[]; small: string[]; facility: string; lng: number | null; lat: number | null }
-interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; risks: Record<string, RiskMark[]>; figures: string[][]; images: Record<string, string>; riskIdentify: RiskIdentifyRow[]; riskIdentifyAuto: boolean; selectedTargets: string[] | null }
+interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; risks: Record<string, RiskMark[]>; figures: string[][]; images: Record<string, string>; riskIdentify: RiskIdentifyRow[]; riskIdentifyAuto: boolean; selectedTargets: string[] | null; manualPicks?: string[] }
 
 // 编制信息状态（localStorage 按任务持久化；默认全部未启用，与污水一致）
 // 键版 compile4：密度口径升级（90%/10%/15%），旧版数据废弃重新播种
 const COMPILE_KEY = `stdqs-sa-compile4-${taskId}`
-function defaultCompileState(): CompileState { return { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, risks: {}, figures: [[], [], [], []], images: {}, riskIdentify: [], riskIdentifyAuto: false, selectedTargets: null } }
+function defaultCompileState(): CompileState { return { enabled: {}, subjects: [], sheets: {}, sheetEdited: {}, sheetOff: {}, hazards: {}, risks: {}, figures: [[], [], [], []], images: {}, riskIdentify: [], riskIdentifyAuto: false, selectedTargets: null, manualPicks: [] } }
 function loadCompile(): CompileState {
   try {
     const raw = window.localStorage.getItem(COMPILE_KEY)
@@ -909,6 +909,7 @@ function loadCompile(): CompileState {
       if (!Array.isArray(o.riskIdentify)) o.riskIdentify = []
       if (typeof o.riskIdentifyAuto !== 'boolean') o.riskIdentifyAuto = false
       if (!Array.isArray(o.selectedTargets)) o.selectedTargets = null
+      if (!Array.isArray(o.manualPicks)) o.manualPicks = []
       Object.values(o.sheets || {}).forEach(arr => (arr as SheetAnswer[]).forEach(a => { if (!a.advice) a.advice = ''; if (!a.photo) a.photo = '' }))
       return o
     }
@@ -974,7 +975,7 @@ const riskIdCols = [
   { title: '风险源大类', key: 'big', width: 130 },
   { title: '风险源小类', key: 'small', width: 400 },
   { title: '设施名称', key: 'facility', width: 150 },
-  { title: '风险源点位', key: 'point', width: 110 },
+  { title: '风险源点位', key: 'point', width: 110, align: 'center' as const },
   { title: '操作', key: 'op', width: 100, align: 'center' as const },
 ]
 let riskIdSeq = Date.now()
@@ -995,20 +996,21 @@ function onIdBigChange(row: any) {
   const pool = new Set(cats.flatMap(c => c.small))
   row.small = (row.small || []).filter((s: string) => pool.has(s))
 }
-// 设施变更：不适配该设施类型的大类/小类清空，点位重置为设施中心
+// 设施变更：不适配该设施类型的大类/小类清空，点位重置为待选择（不默认选点，均需在地图上手动选）
 function onIdFacilityChange(row: any) {
   const cats = riskCategoriesFor(typeOf(row.facility))
   row.big = (row.big || []).filter((b: string) => cats.some(c => c.big === b))
   onIdBigChange(row)
-  const route = facilityRouteOf(row.facility, task.value?.region || '', typeOf(row.facility))
-  row.lng = route[3][0]
-  row.lat = route[3][1]
+  row.lng = null
+  row.lat = null
+  syncSelectedByRiskIdentify()
 }
 function addRiskIdentifyRow() {
   state.value.riskIdentify.push({ id: nextRiskId(), source: '', location: '', big: [], small: [], facility: '', lng: null, lat: null })
 }
 function removeRiskIdentifyRow(row: any) {
   state.value.riskIdentify = state.value.riskIdentify.filter((x: RiskIdentifyRow) => x.id !== row.id)
+  syncSelectedByRiskIdentify()
 }
 // 滤除全空行（未录入的新增行不参与保存）
 function filteredIdentifyRows(): RiskIdentifyRow[] {
@@ -1032,6 +1034,7 @@ function saveRiskIdentify() {
   persistCompile()
   message.success({ content: `重要风险源识别已保存（共${rows.length}条），请继续选择评估对象。`, class: 'sa-hint-toast' })
   if (!state.value.selectedTargets) openChoose()
+  else syncSelectedByRiskIdentify()
 }
 // 识别表 → 主体风险源标注（下游详情页/重要风险源管理列表归集口径完全兼容）
 function syncRisksFromIdentify() {
@@ -1178,6 +1181,8 @@ function randomPick30() {
 function confirmChoose() {
   const names = chooseSel.value
   if (!names.length) { warnToast('请至少选择一条评估对象！'); return }
+  // 手动勾选记录：非风险源被勾选的设施（在弹窗里确认过的），后续删除风险源不移出这些
+  state.value.manualPicks = names.filter(n => !chooseRiskSet.value.has(n))
   state.value.selectedTargets = names
   applySelectedToSubjects()
   persistCompile()
@@ -1232,6 +1237,26 @@ function applySelectedToSubjects() {
       if (!state.value.sheets[uid]) state.value.sheets[uid] = (CHECKLIST_OF.mgmt || []).map(() => ({ has: '否', note: '', advice: '', photo: '' }) as SheetAnswer)
     }
   }
+}
+
+// 识别表 → 已选评估对象动态联动（行增删/设施变更时实时对账）：
+//   新增风险源设施 → 自动纳入已选（必评锁定）；行删除后不再出现的设施且非手动勾选 → 自动移出已选；
+//   手动勾选的设施（manualPicks，含随机抽取/勾选确认过）不受风险源删除影响
+function syncSelectedByRiskIdentify() {
+  const riskSet = new Set(state.value.riskIdentify.map(r => r.facility).filter(Boolean))
+  const manual = new Set(state.value.manualPicks || [])
+  // 尚未做过选择且无风险源：不动（保持 null 引导流程）
+  if (!state.value.selectedTargets && !riskSet.size) return
+  let list = state.value.selectedTargets ? [...state.value.selectedTargets] : task.value?.targets.filter(n => riskSet.has(n)) || []
+  riskSet.forEach(n => { if (!list.includes(n)) list.push(n) })
+  const before = list.length
+  list = list.filter(n => riskSet.has(n) || manual.has(n))
+  const changed = list.length !== before || (state.value.selectedTargets ? state.value.selectedTargets.length !== list.length : false)
+  if (!changed && state.value.selectedTargets) { persistCompile(); return }
+  state.value.selectedTargets = list.length ? list : (state.value.selectedTargets ? list : null)
+  if (list.length) applySelectedToSubjects()
+  else { state.value.subjects = []; state.value.enabled = {} }
+  persistCompile()
 }
 
 // ===== 编制表单配置弹窗（评估类型/评估单元/子单元表格名称/是否检查 开关；类型与单元合并单元格同政府端） =====
@@ -1296,8 +1321,7 @@ function defaultSubjects(sheetKey: string): SubjectRow[] {
 if (!readOnly && !state.value.riskIdentifyAuto && !state.value.riskIdentify.length) {
   const autos = autoRiskRowsOf(task.value?.targets || [], task.value?.region || '')
   autos.forEach(a => {
-    const route = facilityRouteOf(a.facility, task.value?.region || '', typeOf(a.facility))
-    state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, big: [a.big], small: [a.small], facility: a.facility, lng: route[3][0], lat: route[3][1] })
+    state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null })
   })
   state.value.riskIdentifyAuto = true
   if (autos.length) {
@@ -1835,15 +1859,23 @@ function oneClickFill() {
     f.evalStart = `${start.getFullYear()}-${p(start.getMonth() + 1)}-${p(start.getDate())}`
     f.evalEnd = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
   }
-  // 重要风险源识别：档案条件自动判定预填（桥梁Ⅱ/Ⅲ类养护C/D级或超30年、隧道D/E级或超30年）
+  // 重要风险源识别：档案条件自动判定预填（桥梁Ⅱ/Ⅲ类养护C/D级或超30年、隧道D/E级或超30年）；
+  // 已有行（自动预填/用户录入）只补缺失的点位（取线路上中段一点），保证一键填报后可直接提交
   if (!state.value.riskIdentify.length) {
     const autos = autoRiskRowsOf(task.value.targets, task.value?.region || '')
     autos.forEach(a => {
-      const route = facilityRouteOf(a.facility, task.value.region, typeOf(a.facility))
-      state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, big: [a.big], small: [a.small], facility: a.facility, lng: route[3][0], lat: route[3][1] })
+      state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null })
     })
     state.value.riskIdentifyAuto = true
   }
+  state.value.riskIdentify.forEach(r => {
+    if (r.lng == null && r.lat == null && r.facility) {
+      const route = facilityRouteOf(r.facility, task.value.region, typeOf(r.facility))
+      const mid = route[Math.floor(route.length / 2)]
+      r.lng = mid[0]
+      r.lat = mid[1]
+    }
+  })
   // 评估对象选择：风险源设施全部纳入 + 其余均匀抽取30%
   const riskSet = new Set(state.value.riskIdentify.map(r => r.facility))
   const rest = task.value.targets.filter(n => !riskSet.has(n))
