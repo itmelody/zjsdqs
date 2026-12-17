@@ -20,7 +20,7 @@
         <div class="dz-item"><span class="dz-label">所属地区</span><span class="dz-value">{{ row.region || '—' }}</span></div>
       </div>
 
-      <!-- 时间线：上报（只读）→ 整改（当前状态 + 填报表单） -->
+      <!-- 时间线：上报 → 整改（上一轮）→ 审核 → 整改（当前轮），驳回退回反复流转时各轮独立成节点、两轮内容不混放 -->
       <div class="dz-timeline">
         <div class="dz-node">
           <div class="dz-node-name">上报</div>
@@ -34,18 +34,31 @@
             <div class="dz-line-row"><span class="dz-label">上报人员：</span><span class="dz-value">{{ row.reporter || '—' }}</span><span class="dz-gap"></span><span class="dz-label">上报时间：</span><span class="dz-value">{{ row.reportTime || '—' }}</span></div>
           </div>
         </div>
+        <!-- 整改（上一轮）：审核驳回退回时保留的首次整改填报，独立节点只读展示（提交时间早于审核驳回时间） -->
+        <div v-if="row.audit?.lastFix" class="dz-node">
+          <div class="dz-node-name">整改</div>
+          <div class="dz-node-body">
+            <div class="dz-line-row"><span class="dz-label">整改单位：</span><span class="dz-value">{{ row.audit.lastFix.unit }}</span><span class="dz-gap"></span><span class="dz-label">提交时间：</span><span class="dz-value">{{ row.audit.lastFix.submitTime }}</span></div>
+            <div class="dz-line-row"><span class="dz-label">隐患整改描述：</span><span class="dz-value">{{ row.audit.lastFix.desc }}</span></div>
+            <div class="dz-line-row"><span class="dz-label">整改后照片：</span>
+              <img v-for="(ph, i) in row.audit.lastFix.photos" :key="i" :src="ph" class="dz-photo" style="margin-right: 8px" @click="previewPhoto(ph)" />
+            </div>
+          </div>
+        </div>
+        <!-- 审核：审核人员/时间/结果/意见反馈（驳回退回重新整改 / 通过闭环） -->
+        <div v-if="row.audit" class="dz-node">
+          <div class="dz-node-name">审核</div>
+          <div class="dz-node-body">
+            <div class="dz-line-row"><span class="dz-label">审核人员：</span><span class="dz-value">{{ row.reporter || '—' }}</span><span class="dz-gap"></span><span class="dz-label">审核时间：</span><span class="dz-value">{{ row.audit.time }}</span></div>
+            <div class="dz-line-row"><span class="dz-label">审核结果：</span><span :class="['status-tag', row.audit.choice === '通过' ? 's-done' : 's-reject']">{{ row.audit.choice === '通过' ? '通过' : '审核驳回（退回重新整改）' }}</span></div>
+            <div class="dz-line-row"><span class="dz-label">意见反馈：</span><span class="dz-value">{{ row.audit.note || '—' }}</span></div>
+          </div>
+        </div>
+        <!-- 整改（当前轮）：当前状态 + 填报表单（或已提交回显） -->
         <div class="dz-node">
           <div class="dz-node-name">整改</div>
           <div class="dz-node-body">
             <div class="dz-line-row"><span class="dz-label">当前状态：</span><span :class="['status-tag', `s-${STATUS_CLASS[row.status] || 'wait'}`]">{{ row.status }}</span></div>
-            <!-- 审核驳回退回：显示上次整改填报内容（时间早于审核驳回时间，供重新填报对照补正） -->
-            <template v-if="row.status === '审核驳回' && row.audit?.lastFix">
-              <div class="dz-line-row"><span class="dz-label">上次整改单位：</span><span class="dz-value">{{ row.audit.lastFix.unit }}</span><span class="dz-gap"></span><span class="dz-label">提交时间：</span><span class="dz-value">{{ row.audit.lastFix.submitTime }}</span></div>
-              <div class="dz-line-row"><span class="dz-label">上次整改描述：</span><span class="dz-value">{{ row.audit.lastFix.desc }}</span></div>
-              <div class="dz-line-row"><span class="dz-label">上次整改后照片：</span>
-                <img v-for="(ph, i) in row.audit.lastFix.photos" :key="i" :src="ph" class="dz-photo" style="margin-right: 8px" @click="previewPhoto(ph)" />
-              </div>
-            </template>
             <!-- 填报表单（单列通栏，必填红星；按污水整改弹窗逐项对齐）；已提交（readonly）→ 只读回显，等编制人审核 -->
             <template v-if="!readonly">
               <div class="fix-form">
@@ -81,15 +94,6 @@
             </template>
           </div>
         </div>
-          <!-- 审核（整改结果审核后显示）：审核人员/时间/结果/意见反馈；驳回后重新填报时也展示驳回意见供补正 -->
-        <div v-if="row.audit" class="dz-node">
-          <div class="dz-node-name">审核</div>
-          <div class="dz-node-body">
-            <div class="dz-line-row"><span class="dz-label">审核人员：</span><span class="dz-value">{{ row.reporter || '—' }}</span><span class="dz-gap"></span><span class="dz-label">审核时间：</span><span class="dz-value">{{ row.audit.time }}</span></div>
-            <div class="dz-line-row"><span class="dz-label">审核结果：</span><span :class="['status-tag', row.audit.choice === '通过' ? 's-done' : 's-reject']">{{ row.audit.choice === '通过' ? '通过' : '审核驳回（退回重新整改）' }}</span></div>
-            <div class="dz-line-row"><span class="dz-label">意见反馈：</span><span class="dz-value">{{ row.audit.note || '—' }}</span></div>
-          </div>
-        </div>
       </div>
     </div>
     <div class="hz-fix-footer">
@@ -118,10 +122,10 @@ const STATUS_CLASS: Record<string, string> = { 待整改: 'wait', 待审核: 've
 const fixForm = ref<{ desc: string }>({ desc: '' })
 const uploadItems = ref<UploadFile[]>([])
 
-// 打开弹窗：回显已提交的整改内容；审核驳回退回时回显上次整改填报（lastFix，作为补正编辑起点）
+// 打开弹窗：回显已提交的整改内容；审核驳回退回时上一轮内容在流程线独立节点展示，本轮表单清空重新填报（两轮内容不混放）
 watch(() => props.open, (v) => {
   if (v && props.row) {
-    const base = props.row.fix || props.row.audit?.lastFix
+    const base = props.row.fix
     fixForm.value.desc = base?.desc || ''
     uploadItems.value = (base?.photos || []).map((url, i) => ({
       uid: `re_${i}`, name: `整改照片${i + 1}.jpg`, status: 'done', thumbUrl: url, url,

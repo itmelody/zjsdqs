@@ -92,7 +92,11 @@
             </template>
             <!-- 转发来的隐患：整改填报（填报单位=转发到的设施管理单位） -->
             <a v-else-if="(record as HzRow).forwarded" class="act-link" style="margin-left: 0" @click="openFix(record as HzRow)">整改填报</a>
-            <a v-else style="color: #1677ff; font-weight: 500" @click="openDetail(record as HzRow)">详情</a>
+            <!-- 未填报的普通隐患（「待我整改」列表主体）：整改填报（填报单位=委托单位关联养护单位）+ 详情 -->
+            <template v-else>
+              <a class="act-link" style="margin-left: 0" @click="openFix(record as HzRow)">整改填报</a>
+              <a style="color: #1677ff; font-weight: 500" @click="openDetail(record as HzRow)">详情</a>
+            </template>
           </template>
           <!-- 养护单位端：已转发的隐患不可再次转发/整改填报，仅保留详情；已提交整改填报 → 只剩「详情」（只读回显整改内容，等编制人审核）；未提交按确认状态流转 -->
           <template v-else-if="role === 'maintainer'">
@@ -407,9 +411,9 @@ function previewFixPhoto(url: string) {
   Modal.info({ title: '整改后照片', width: 720, content: h('img', { src: url, style: { width: '100%', borderRadius: '4px' } }) })
 }
 
-// 整改填报单位：养护端=登录养护单位；政府端=转发到的设施管理单位（养护单位转发给管理单位责任人，由其整改）
+// 整改填报单位：养护端=登录养护单位；政府端=转发来的隐患取转发到的设施管理单位、普通隐患（待我整改集中填报）取委托单位关联的养护单位
 const fixUnitOf = computed(() => {
-  if (props.role === 'government') return currentFix.value?.forwarded?.unit || currentFix.value?.unitName || ''
+  if (props.role === 'government') return currentFix.value?.forwarded?.unit || maintainerOfUnit(currentFix.value?.unitName || '') || currentFix.value?.unitName || ''
   return props.maintainerUnit || ''
 })
 const fixVisible = ref(false)
