@@ -977,9 +977,9 @@ const checkerStaffOptions = staffOfRole(CURRENT_ORG, '现场检查')
 // ===== 重要风险源识别（新流程前置步骤：表格式录入 + 桥梁/隧道档案条件自动判定预填 + 地图点选） =====
 const riskIdCols = [
   { title: '序号', key: 'idx', width: 56, align: 'center' as const },
+  { title: '设施类型', key: 'facType', width: 110 },
   { title: '重要风险源', key: 'source', width: 140 },
   { title: '所在位置', key: 'location', width: 160 },
-  { title: '设施类型', key: 'facType', width: 110 },
   { title: '风险源大类', key: 'big', width: 130 },
   { title: '风险源小类', key: 'small', width: 380 },
   { title: '设施名称', key: 'facility', width: 150 },
