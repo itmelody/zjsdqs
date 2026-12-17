@@ -4,6 +4,7 @@
 //   待认领 →（编制人认领）编制中 →（提交校对，选校对人）待校核
 //   →（校对通过，选审核人）待审核 →（审核通过）审核通过
 //   校对驳回 / 审核驳回 → 退回编制中（重新编制）
+// 政府端编辑阶段（待认领/编制中/驳回，即编制人提交校对之前）可增删评估对象
 // ============================================================
 import { defineStore } from 'pinia'
 
@@ -241,6 +242,14 @@ export const useSaTasksStore = defineStore('saTasks', {
     voidTask(id: number) {
       this.tasks = this.tasks.filter(t => t.id !== id)
       persist(this.tasks)
+    },
+    /** 政府端：编辑评估对象（仅编制人提交校对之前的阶段：待认领/编制中/驳回） */
+    updateTargets(id: number, targets: string[]) {
+      const t = this.tasks.find(x => x.id === id)
+      if (t && ['待认领', '编制中', '驳回'].includes(t.status)) {
+        t.targets = [...targets]
+        persist(this.tasks)
+      }
     },
     /** 编制人：认领（待认领 → 编制中） */
     claimTask(id: number, editorName: string) {

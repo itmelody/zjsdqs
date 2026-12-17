@@ -594,6 +594,47 @@ export function loadCompileOf(task: SaTaskRow): CompileState | null {
 }
 
 // 详情页编制数据兑底：已提交阶段任务无本机编制数据时按种子构建并写回（编制/校对/审核/养护/政府端详情统一入口）
+// 政府端编辑评估对象后同步编制状态（编辑阶段任务）：设施类主体按新评估对象清单增删，
+// 删除 → 移除主体行并清空其检查表答案/隐患/风险源/附图等关联内容；新增 → 追加主体行（默认未编制答案）。
+// 安全管理主体（mgmt）不受影响；无本机编制状态的任务（尚未编制）跳过。
+export function syncCompileTargets(task: SaTaskRow, nextTargets: string[]): void {
+  try {
+    const storeKey = `stdqs-sa-compile4-${task.id}`
+    const raw = window.localStorage.getItem(storeKey)
+    if (!raw) return
+    const o = JSON.parse(raw)
+    if (!o || !Array.isArray(o.subjects)) return
+    const nextSet = new Set(nextTargets)
+    const removedUids = new Set<string>()
+    // 删除：评估对象已不在清单中的设施主体（uid = `${sheetKey}||${subject}`）
+    o.subjects = (o.subjects as SubjectRow[]).filter(s => {
+      if (s.sheetKey === 'mgmt') return true
+      if (nextSet.has(s.subject)) return true
+      removedUids.add(s.uid)
+      return false
+    })
+    removedUids.forEach(uid => {
+      delete o.sheets[uid]; delete o.sheetEdited[uid]; delete o.sheetOff[uid]
+      delete o.hazards[uid]; delete o.risks[uid]; delete o.images[uid]
+    })
+    // 新增：清单中没有对应主体的设施 → 启用该类型并追加主体行 + 默认未编制答案（编制人端可见、待编制）
+    const have = new Set((o.subjects as SubjectRow[]).filter(s => s.sheetKey !== 'mgmt').map(s => s.subject))
+    let appended = false
+    nextTargets.forEach(name => {
+      if (have.has(name)) return
+      const k = typeOf(name)
+      o.enabled[k] = true
+      const uid = `${k}||${name}`
+      ;(o.subjects as SubjectRow[]).push({ uid, sheetKey: k, evalType: '设施安全评估', unit: k, sheetName: `${k}单元安全评估表`, subject: name, checkers: [], editor: task.editorName || '郑辉' })
+      if (!o.sheets[uid]) o.sheets[uid] = (CHECKLIST_OF[k] || []).map(() => ({ has: '否', note: '', advice: '', photo: '' }))
+      appended = true
+    })
+    if (removedUids.size || appended) {
+      try { window.localStorage.setItem(storeKey, JSON.stringify(o)) } catch { /* 忽略 */ }
+    }
+  } catch { /* 忽略：解析失败不阻断任务保存 */ }
+}
+
 export function ensureDetailCompile(task: SaTaskRow | undefined): CompileState | null {
   if (!task || !taskSubmittedOnce(task)) return null
   return loadCompileOf(task)

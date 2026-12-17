@@ -37,17 +37,19 @@
         </template>
         <template v-if="column.key === 'action'">
           <a style="margin-right: 8px" v-if="(record as TaskRow).status === '审核通过' || (record as TaskRow).status === '驳回'" @click="goDetail(record as TaskRow)">详情</a>
+          <a style="margin-right: 8px" v-if="canEditTargets(record as TaskRow)" @click="openEditModal(record as TaskRow)">编辑评估对象</a>
           <a style="margin-right: 8px" v-if="(record as TaskRow).reportUploaded === '是' && (record as TaskRow).status === '审核通过'" @click="viewReport(record as TaskRow)">查看安评报告附件</a>
           <a style="color: #ff4d4f" v-if="(record as TaskRow).status === '待认领'" @click="handleVoid(record as TaskRow)">作废</a>
         </template>
       </template>
     </a-table>
 
-    <!-- 新增/查看弹窗：委托单位取档案基础信息的设施管理单位，评估对象穿梭框联动该单位管辖的道桥隧设施 -->
-      <a-modal v-model:open="modalVisible" title="新增安评授权任务" width="1080px" okText="确 定" cancelText="取 消" @ok="submitForm" @cancel="modalVisible = false">
+    <!-- 新增/查看弹窗：委托单位取档案基础信息的设施管理单位，评估对象穿梭框联动该单位管辖的道桥隧设施；
+         编辑模式（编制人提交校对之前）：单位/机构/年份/备注只读，仅可增删评估对象 -->
+      <a-modal v-model:open="modalVisible" :title="modalMode === 'edit' ? '编辑评估对象' : '新增安评授权任务'" width="1080px" okText="确 定" cancelText="取 消" @ok="submitForm" @cancel="modalVisible = false">
       <a-form :label-col="{ flex: '0 0 auto' }" :wrapper-col="{ flex: 'auto' }" label-align="left">
         <a-form-item label="委托单位" required>
-          <a-select v-model:value="formData.unitName" placeholder="请选择设施管理单位" show-search allowClear @change="onUnitChange">
+          <a-select v-model:value="formData.unitName" :placeholder="modalMode === 'edit' ? formData.unitName : '请选择设施管理单位'" :disabled="modalMode === 'edit'" show-search allowClear @change="onUnitChange">
             <a-select-option v-for="u in unitOptions" :key="u" :value="u">{{ u }}</a-select-option>
           </a-select>
         </a-form-item>
@@ -93,20 +95,20 @@
         <a-row :gutter="16">
           <a-col :span="12">
             <a-form-item label="安评机构" required>
-              <a-input :value="formData.orgName" placeholder="请选择安评机构" readonly style="cursor: pointer; background: #fff" @click="openOrgPicker">
-                <template #suffix><SearchOutlined style="color: rgba(0,0,0,0.45)" /></template>
+              <a-input :value="formData.orgName" placeholder="请选择安评机构" :readonly="modalMode === 'edit'" :style="modalMode !== 'edit' ? 'cursor: pointer; background: #fff' : 'background: #f5f5f5'" @click="modalMode !== 'edit' && openOrgPicker()">
+                <template #suffix><SearchOutlined v-if="modalMode !== 'edit'" style="color: rgba(0,0,0,0.45)" /></template>
               </a-input>
             </a-form-item>
           </a-col>
           <a-col :span="12">
             <a-form-item label="安全评估年份" required>
-              <a-select v-model:value="formData.year" placeholder="请选择年" allowClear>
+              <a-select v-model:value="formData.year" placeholder="请选择年" allowClear :disabled="modalMode === 'edit'">
                 <a-select-option v-for="y in YEAR_OPTIONS" :key="y" :value="y">{{ y }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
         </a-row>
-        <a-form-item label="备注"><a-input v-model:value="formData.remark" placeholder="请输入备注" /></a-form-item>
+        <a-form-item label="备注"><a-input v-model:value="formData.remark" placeholder="请输入备注" :disabled="modalMode === 'edit'" /></a-form-item>
       </a-form>
     </a-modal>
 
@@ -158,6 +160,7 @@ import { SA_ORG_SEEDS } from '@/utils/saOrgData'
 import { useRouter } from 'vue-router'
 import { useSaTaskStore } from '@/stores/saTask'
 import { useSaTasksStore } from '@/stores/saTasks'
+import { syncCompileTargets } from '@/utils/saHazardData'
 
 const router = useRouter()
 const saTaskStore = useSaTaskStore()
@@ -418,7 +421,7 @@ const columns = [
   { title: '备注', dataIndex: 'remark', key: 'remark', width: 140, ellipsis: true },
   { title: '发起人', dataIndex: 'creator', key: 'creator', width: 90 },
   { title: '发起时间', dataIndex: 'createTime', key: 'createTime', width: 165 },
-  { title: '操作', key: 'action', width: 240, fixed: 'right' as const },
+  { title: '操作', key: 'action', width: 320, fixed: 'right' as const },
 ]
 
 // 任务数据源已抽至共享 store（stores/saTasks），角色端认领/编制/校核/审核实时同步
@@ -438,10 +441,24 @@ const filteredData = computed(() => tableData.value
 function handleSearch() {}
 function handleReset() { searchForm.value = { target: undefined, orgName: '', year: undefined, status: undefined } }
 
-// ===== 新增弹窗（详情已改为独立路由页） =====
+// ===== 新增/编辑弹窗（详情已改为独立路由页；edit 模式 = 编制人提交校对之前政府端增删评估对象） =====
 const modalVisible = ref(false)
+const modalMode = ref<'create' | 'edit'>('create')
+const editTaskId = ref<number | null>(null)
 const emptyForm = () => ({ unitName: undefined as string | undefined, targets: [] as string[], orgName: undefined as string | undefined, year: undefined as string | undefined, remark: '' })
 const formData = ref(emptyForm())
+// 可编辑评估对象的任务：编制人提交校对之前（待认领/编制中/驳回）
+function canEditTargets(r: TaskRow): boolean { return ['待认领', '编制中', '驳回'].includes(r.status) }
+function openEditModal(r: TaskRow & { id: number }) {
+  modalMode.value = 'edit'
+  editTaskId.value = r.id
+  formData.value = { unitName: r.unitName, targets: [...r.targets], orgName: r.orgName, year: r.year, remark: r.remark }
+  leftCheckedKeys.value = []
+  rightCheckedKeys.value = []
+  leftSearch.value = ''
+  rightSearch.value = ''
+  modalVisible.value = true
+}
 
 // 委托单位确定的设施全集（按类型固定顺序）
 const unitFacilities = computed<string[]>(() => {
@@ -519,6 +536,8 @@ function onUnitChange() {
 }
 
 function openModal() {
+  modalMode.value = 'create'
+  editTaskId.value = null
   formData.value = emptyForm()
   modalVisible.value = true
 }
@@ -530,6 +549,20 @@ function submitForm() {
   const f = formData.value
   if (!f.unitName) { Modal.warning({ title: '提示', content: '请选择委托单位。' }); return }
   if (f.targets.length === 0) { Modal.warning({ title: '提示', content: '请选择评估对象（该单位管辖的道桥隧设施）。' }); return }
+  // 编辑模式：仅更新评估对象（提交校对之前可增删），同步编制状态联动编制人端，新设施并入设施池
+  if (modalMode.value === 'edit' && editTaskId.value != null) {
+    const t = saTasksStore.tasks.find(x => x.id === editTaskId.value)
+    if (!t || !canEditTargets(t)) { Modal.warning({ title: '提示', content: '任务已进入校对流程，不可再调整评估对象。' }); modalVisible.value = false; return }
+    saTasksStore.updateTargets(editTaskId.value, f.targets)
+    syncCompileTargets(t, f.targets)
+    f.targets.forEach(n => {
+      if (FACILITY_POOL.some(x => x.unit === f.unitName && x.name === n)) return
+      FACILITY_POOL.push({ source: 'task', key: `task-${editTaskId.value}-${n}`, type: nameTypeOf(n), name: n, unit: f.unitName! })
+    })
+    message.success({ content: `评估对象已更新（共${f.targets.length}条），编制端同步生效。`, class: 'sa-hint-toast' })
+    modalVisible.value = false
+    return
+  }
   if (!f.orgName) { Modal.warning({ title: '提示', content: '请选择安评机构。' }); return }
   if (!f.year) { Modal.warning({ title: '提示', content: '请选择安全评估年份。' }); return }
   // 发起人取当前操作账号（演示固定用户），发起时间取当年月日时分秒
