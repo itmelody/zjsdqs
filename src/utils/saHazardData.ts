@@ -599,7 +599,7 @@ export function ensureDetailCompile(task: SaTaskRow | undefined): CompileState |
   return loadCompileOf(task)
 }
 
-// 风险源归集行（安全评估风险源管理列表）：任务上下文 + 主体信息 + 单条风险源标注
+// 风险源归集行（重要风险源管理列表）：任务上下文 + 主体信息 + 单条风险源标注
 export interface RsRow {
   key: string
   taskId: number

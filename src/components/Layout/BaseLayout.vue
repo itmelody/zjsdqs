@@ -529,7 +529,7 @@ const saMenuItems = ref<MenuProps['items']>([
     children: [
       { key: 'sa-record-manage', label: '安全评估记录管理' },
       { key: 'sa-record-hazards', label: '安全评估隐患管理' },
-      { key: 'sa-record-risksource', label: '安全评估风险源管理' },
+      { key: 'sa-record-risksource', label: '重要风险源管理' },
       { key: 'sa-record-statistics', label: '安全评估统计' },
     ],
   },

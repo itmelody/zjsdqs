@@ -115,7 +115,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
         children: [
           { key: 'sa-org-result', label: '安全评估管理', path: '/sa-org/result' },
           { key: 'sa-org-hazards', label: '安全评估隐患管理', path: '/sa-org/hazards' },
-          { key: 'sa-org-risks', label: '安全评估风险源管理', path: '/sa-org/risks' },
+          { key: 'sa-org-risks', label: '重要风险源管理', path: '/sa-org/risks' },
         ],
       },
     ],
@@ -142,7 +142,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
         children: [
           { key: 'sa-leader-result', label: '安全评估管理', path: '/sa-leader/result' },
           { key: 'sa-leader-hazards', label: '安全评估隐患管理', path: '/sa-leader/hazards' },
-          { key: 'sa-leader-risks', label: '安全评估风险源管理', path: '/sa-leader/risks' },
+          { key: 'sa-leader-risks', label: '重要风险源管理', path: '/sa-leader/risks' },
         ],
       },
     ],
@@ -162,7 +162,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
         children: [
           { key: 'editor-result', label: '安全评估管理', path: '/sa-editor/result' },
           { key: 'editor-hazards', label: '安全评估隐患管理', path: '/sa-editor/hazards' },
-          { key: 'editor-risks', label: '安全评估风险源管理', path: '/sa-editor/risks' },
+          { key: 'editor-risks', label: '重要风险源管理', path: '/sa-editor/risks' },
         ],
       },
     ],
@@ -182,7 +182,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
         children: [
           { key: 'checker-result', label: '安全评估管理', path: '/sa-checker/result' },
           { key: 'checker-hazards', label: '安全评估隐患管理', path: '/sa-checker/hazards' },
-          { key: 'checker-risks', label: '安全评估风险源管理', path: '/sa-checker/risks' },
+          { key: 'checker-risks', label: '重要风险源管理', path: '/sa-checker/risks' },
         ],
       },
     ],
@@ -202,7 +202,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
         children: [
           { key: 'auditor-result', label: '安全评估管理', path: '/sa-auditor/result' },
           { key: 'auditor-hazards', label: '安全评估隐患管理', path: '/sa-auditor/hazards' },
-          { key: 'auditor-risks', label: '安全评估风险源管理', path: '/sa-auditor/risks' },
+          { key: 'auditor-risks', label: '重要风险源管理', path: '/sa-auditor/risks' },
         ],
       },
     ],
@@ -221,7 +221,7 @@ const ROLE_CONFIGS: Record<string, SaRoleConfig> = {
         children: [
           { key: 'maintainer-result', label: '安全评估管理', path: '/sa-maintainer/result' },
           { key: 'maintainer-hazards', label: '安全评估隐患管理', path: '/sa-maintainer/hazards' },
-          { key: 'maintainer-risks', label: '安全评估风险源管理', path: '/sa-maintainer/risks' },
+          { key: 'maintainer-risks', label: '重要风险源管理', path: '/sa-maintainer/risks' },
         ],
       },
     ],
