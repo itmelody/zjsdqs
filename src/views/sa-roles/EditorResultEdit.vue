@@ -217,38 +217,45 @@
                 <div class="unit-cell">
                   <div class="unit-name-line">
                     <span>{{ record.sheetName }}</span>
-                    <a v-if="!readOnly" class="del-link" @click="removeSubjectRow(record)">×删除排查表</a>
+                    <a v-if="!readOnly && !(record as SubjectRow).skipped" class="del-link" @click="removeSubjectRow(record)">×删除排查表</a>
                   </div>
                 </div>
               </template>
               <template v-else-if="column.key === 'subject'">
-                <div class="subject-cell">
-                  <div class="subject-name">{{ record.subject }}</div>
-                  <div class="checker-line">检查人：{{ record.checkers.length ? record.checkers.join('、') : '' }}</div>
-                  <div class="subject-line">
-                    <span>编制人：{{ record.editor }}</span>
-                    <template v-if="!readOnly">
-                      <EditOutlined class="op-icon edit" @click="openEditSubject(record)" />
-                      <DeleteOutlined class="op-icon del" @click="removeSubjectRow(record)" />
-                    </template>
-                  </div>
+                <div class="subject-cell" :class="{ 'subject-skipped': (record as SubjectRow).skipped }">
+                  <template v-if="!(record as SubjectRow).skipped">
+                    <div class="subject-name">{{ record.subject }}</div>
+                    <div class="checker-line">检查人：{{ record.checkers.length ? record.checkers.join('、') : '' }}</div>
+                    <div class="subject-line">
+                      <span>编制人：{{ record.editor }}</span>
+                      <template v-if="!readOnly">
+                        <EditOutlined class="op-icon edit" @click="openEditSubject(record)" />
+                        <DeleteOutlined class="op-icon del" @click="removeSubjectRow(record)" />
+                      </template>
+                    </div>
+                  </template>
+                  <div v-else class="subject-name">{{ record.subject }}</div>
                 </div>
               </template>
               <template v-else-if="column.key === 'content'">
                 <div class="content-cell">
-                  <div class="cc-row">
-                    <span v-if="!state.sheetEdited[record.uid]" class="not-compiled-tag">未编制</span>
-                    <!-- 查看模式「检查表」蓝色可点；编制模式灰字+铅笔编辑图标 -->
-                    <span v-if="readOnly" class="content-link" @click="openSheet(record)">检查表</span>
-                    <template v-else>
-                      <span class="content-text">检查表</span>
-                      <EditOutlined class="op-icon edit" @click="openSheet(record)" />
-                    </template>
-                  </div>
+                  <!-- 未选评估对象：本次未纳入评估（无编制入口） -->
+                  <div v-if="(record as SubjectRow).skipped" class="skip-row"><span class="skip-tag">本次未纳入评估</span></div>
+                  <template v-else>
+                    <div class="cc-row">
+                      <span v-if="!state.sheetEdited[record.uid]" class="not-compiled-tag">未编制</span>
+                      <!-- 查看模式「检查表」蓝色可点；编制模式灰字+铅笔编辑图标 -->
+                      <span v-if="readOnly" class="content-link" @click="openSheet(record)">检查表</span>
+                      <template v-else>
+                        <span class="content-text">检查表</span>
+                        <EditOutlined class="op-icon edit" @click="openSheet(record)" />
+                      </template>
+                    </div>
+                  </template>
                 </div>
               </template>
               <template v-else-if="column.key === 'hazards'">
-                <div class="hazard-cell"><a class="hazard-red hz-num-link" @click="openHazardDetail(record)">{{ hz(record).total }}/{{ hz(record).major }}</a></div>
+                <div class="hazard-cell"><span v-if="(record as SubjectRow).skipped">—</span><a v-else class="hazard-red hz-num-link" @click="openHazardDetail(record)">{{ hz(record).total }}/{{ hz(record).major }}</a></div>
               </template>
             </template>
           </a-table>
@@ -785,7 +792,7 @@ const FACILITY_TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '�
 
 interface SheetAnswer { has: '' | '是' | '否'; note: string; advice: string; photo: string }
 interface ExtraHazard { hid: number; level: string; desc: string; advice: string; photo: string }
-interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: string; sheetName: string; subject: string; checkers: string[]; editor: string }
+interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: string; sheetName: string; subject: string; checkers: string[]; editor: string; skipped?: boolean }
 // 重要风险源识别行（新流程前置步骤：表格式录入；大类/小类单选按导则附录B，设施点位为地图点选坐标）
 interface RiskIdentifyRow { id: number; source: string; location: string; big: string; small: string; facility: string; lng: number | null; lat: number | null }
 interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; risks: Record<string, RiskMark[]>; figures: string[][]; images: Record<string, string>; riskIdentify: RiskIdentifyRow[]; riskIdentifyAuto: boolean; selectedTargets: string[] | null }
@@ -1085,6 +1092,11 @@ const configCols = [
 const configVisible = ref(false)
 const configTemp = ref<Record<string, boolean>>({})
 function openConfig() {
+  // 与选择评估对象联动：未做过选择且无主体时，先引导完成风险源识别与评估对象选择（旧流程遗留主体不受影响）
+  if (!state.value.selectedTargets && !state.value.subjects.length) {
+    warnToast('请先完成重要风险源识别并选择评估对象，再进行编制表单配置！')
+    return
+  }
   const t: Record<string, boolean> = {}
   configRows.value.forEach(r => { t[r.key] = !!state.value.enabled[r.key] })
   configTemp.value = t
@@ -1125,27 +1137,39 @@ function saveConfig() {
 // ===== 主体分组表（按评估类型分组：安全管理评估 → 设施安全评估，与政府端口径一致） =====
 // 分组内按设施类型固定顺序排列（城市道路→城市桥梁→人行天桥→城市隧道→人行地道），
 // 同类型主体自然相邻供子单元列纵向合并；unitSpan 用于子单元列纵向合并
+// 未被选择的评估对象以虚拟行展示（编制内容列「本次未纳入评估」，无编制入口）——编制主体表与选择评估对象联动
 const groupRows = computed(() => [
   { type: '安全管理评估', rows: state.value.subjects.filter(s => s.evalType === '安全管理评估') },
   { type: '设施安全评估', rows: state.value.subjects.filter(s => s.evalType === '设施安全评估') },
-].filter(g => g.rows.length).map(g => {
-  // sheetKey 按设施类型固定顺序取序（安全管理不在序列内，置后不影响单行组）
-  const rows = [...g.rows].sort((a, b) => {
+].map(g => {
+  const rows = [...g.rows]
+  // 设施组：未选评估对象（task.targets 有、已选清单无） → 追加虚拟行（skipped，不持久化）
+  if (g.type === '设施安全评估') {
+    const inSubj = new Set(rows.map(r => r.subject))
+    const sel = new Set(state.value.selectedTargets || [])
+    ;(task.value?.targets || []).forEach(n => {
+      if (inSubj.has(n) || sel.has(n)) return
+      const k = typeOf(n)
+      rows.push({ uid: `skip||${n}`, sheetKey: k, evalType: '设施安全评估', unit: k, sheetName: SHEET_META[k]?.sheet || k, subject: n, checkers: [], editor: '', skipped: true } as SubjectRow)
+    })
+  }
+  // sheetKey 按设施类型固定顺序取序（安全管理不在序列内，置后不影响单行组）；稳定排序：同类型内已选行在前、虚拟行在后
+  const sorted = rows.sort((a, b) => {
     const ai = FACILITY_TYPE_ORDER.indexOf(a.sheetKey)
     const bi = FACILITY_TYPE_ORDER.indexOf(b.sheetKey)
     return (ai < 0 ? FACILITY_TYPE_ORDER.length : ai) - (bi < 0 ? FACILITY_TYPE_ORDER.length : bi)
   })
   const unitSpan: number[] = []
   let i = 0
-  while (i < rows.length) {
+  while (i < sorted.length) {
     let j = i
-    while (j < rows.length && rows[j].sheetName === rows[i].sheetName) j++
+    while (j < sorted.length && sorted[j].sheetName === sorted[i].sheetName) j++
     unitSpan[i] = j - i
     for (let k = i + 1; k < j; k++) unitSpan[k] = 0
     i = j
   }
-  return { ...g, rows, unitSpan }
-}))
+  return { ...g, rows: sorted, unitSpan }
+}).filter(g => g.rows.length))
 // 子单元列合并：首行置 rowSpan、被合并行置 0
 const subjectCols = [
   { title: '子单元', key: 'unit', width: '22%', customCell: (r: SubjectRow) => ({ rowSpan: (groupRows.value.find(g => g.rows.includes(r))?.unitSpan ?? [])[gIdx(r)] ?? 1 }) },
@@ -1344,6 +1368,10 @@ function removeSubjectRow(r: SubjectRow) {
       delete state.value.sheetEdited[r.uid]
       delete state.value.sheetOff[r.uid]
       delete state.value.hazards[r.uid]
+      // 与选择评估对象联动：删除主体行的设施同步移出已选清单 → 该对象转为「本次未纳入评估」展示（仍可重新勾选恢复）
+      if (state.value.selectedTargets) {
+        state.value.selectedTargets = state.value.selectedTargets.filter(n => n !== r.subject)
+      }
       persistCompile()
     },
   })
@@ -2034,6 +2062,9 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .choose-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
   .choose-stat { font-size: 13.5px; color: rgba(0, 0, 0, 0.85);
     b { color: #f5222d; } } }
+// 未选评估对象虚拟行（本次未纳入评估）：灰字标签、主体名置灰
+.skip-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #f5f5f5; border: 1px solid #e8e8e8; color: rgba(0, 0, 0, 0.45); font-size: 12px; line-height: 1.6; }
+.subject-skipped .subject-name { color: rgba(0, 0, 0, 0.45); }
 </style>
 
 <style lang="scss">
