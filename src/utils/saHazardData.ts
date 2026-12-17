@@ -677,8 +677,9 @@ function rowOf(t: SaTaskRow, subject: string, sheetKey: string, level: string, d
 // 幂等：模块级标记防高频重入 + localStorage 标记仅首次写入（merge 不覆盖已有操作）；标记随 stdqs-sa-* 清理流程一并清除
 // v2：每设施主体新增第2条隐患（可填报/可转发），种子扩充后标记升级，旧标清除后重新补齐
 // v3：新增2条审核驳回演练数据（审核驳回状态+驳回意见）；通过条目补充审核意见；状态口径：待整改/待审核/审核通过/审核驳回
+// v4：驳回记录携带上次整改填报快照（lastFix，重新填报回显）；新增「待我整改」快筛演示数据（三任务集中整改填报20条）
 // ============================================================
-const HAZARD_DEMO_SEED_FLAG = 'stdqs-sa-hazard-demo-seeded-v3'
+const HAZARD_DEMO_SEED_FLAG = 'stdqs-sa-hazard-demo-seeded-v4'
 let demoSeedTried = false
 export function ensureHazardDemoSeeds(): void {
   if (demoSeedTried) return
