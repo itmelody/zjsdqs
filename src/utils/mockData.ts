@@ -1254,7 +1254,7 @@ policeRecords: [
     isNavigationBridge: false,
     hasMonitorDevice: false,
     hasMonitorFacility: false,
-    evalLevel: '合格',
+    evalLevel: 'C',
     evalYear: 2024,
     dataComplete: true,
     publishStatus: '已发布',
@@ -1369,7 +1369,7 @@ policeRecords: [
       cardDate: '2026-06-15',
     },
     detectRecords: [
-      { id: 1, name: '常规检测', checkTime: '2026-06-15', detectType: '常规检测', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-8.pdf' },
+      { id: 1, name: '常规检测', checkTime: '2026-06-15', detectType: '常规检测', rectType: 'Ⅱ类养护', evalLevel: 'C', rectifyResult: '整改中', rectifyDate: '', report: 'bridge-report-8.pdf' },
       { id: 2, name: '经常检查', checkTime: '2026-03-10', detectType: '经常检查', rectType: 'Ⅰ类养护', evalLevel: '合格', rectifyResult: '', rectifyDate: '', report: 'bridge-report-2.pdf' },
     ],
 
@@ -3221,7 +3221,7 @@ policeRecords: [
     type: '城市桥梁',
     cityClassification: '特大桥',
     structureType: '斜拉桥',
-    buildTime: '2007-01-20',
+    buildTime: '1994-01-20',
     span: 1280,
     isNavigationBridge: true,
     hasMonitorDevice: true,

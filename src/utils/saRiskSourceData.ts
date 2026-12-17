@@ -3,7 +3,11 @@
 // 1) 风险源配置字典：大类/小类严格对齐《浙江省城市道路系统运行安全评估导则（试行版）-202611》附录B原文；
 //    政府端「安全评估配置管理-重要风险源配置」维护（localStorage），编制端地图标注表单下拉引用（按设施类型过滤）
 // 2) 设施线路走向坐标：按设施名+所在地区确定性生成（同一设施刷新不变），供地图折线展示与风险源点定位
+// 3) 重要风险源自动判定（编制端前置识别预填）：桥梁/隧道档案条件口径
 // ============================================================
+import { mockBridges } from '@/utils/mockData'
+import { mockTunnels } from '@/utils/mockTunnelData'
+
 
 /** 大类适用的设施类型（评估单元分组口径，导则4.3.3：人行天桥归桥梁、人行地道归隧道） */
 export const RISK_FACILITY_GROUPS = ['城市道路', '城市桥梁', '城市隧道']
@@ -240,4 +244,58 @@ export function seedAutoRiskMarksOf(subject: string, region: string, facilityTyp
     marks.push({ id: 1000 + i, big: [tpl.big], small: [tpl.small], note: tpl.note, lng, lat })
   }
   return marks
+}
+
+// ============================================================
+// 重要风险源自动判定（编制端前置识别预填；对齐附录B「技术状况差的桥梁/隧道」）
+//   桥梁：Ⅱ类养护、Ⅲ类养护被认定为C级或D级，或服役年限超过30年
+//   隧道：技术状况评定为D、E级，或服役年限超过30年
+//   数据源：桥梁/隧道基础信息档案（与档案管理页同源可核验）
+// ============================================================
+export interface AutoRiskRow {
+  facility: string        // 设施名称
+  source: string          // 重要风险源（预填设施名）
+  location: string        // 所在位置（预填档案位置）
+  big: string             // 风险源大类
+  small: string           // 风险源小类
+  reason: string          // 判定依据（提示展示用）
+}
+
+function yearsSince(buildTime?: string): number {
+  if (!buildTime) return 0
+  const y = Number(String(buildTime).slice(0, 4))
+  return Number.isFinite(y) && y > 1900 ? new Date().getFullYear() - y : 0
+}
+
+/** 评估对象清单 → 自动判定的预填风险源行（档案条件命中；每命中一条口径生成一行） */
+export function autoRiskRowsOf(targets: string[], region: string): AutoRiskRow[] {
+  const rows: AutoRiskRow[] = []
+  targets.forEach(name => {
+    const isTunnel = name.includes('隧道') || name.includes('地道') || name.includes('下穿')
+    const isBridge = !isTunnel && name.includes('桥')
+    if (isBridge) {
+      const b = mockBridges.find(x => x.name === name)
+      if (!b) return
+      const recs = ((b as any).detectRecords || []) as { checkTime?: string; rectType?: string }[]
+      const latest = [...recs].sort((a, c) => String(c.checkTime || '').localeCompare(String(a.checkTime || '')))[0]
+      const level = String(b.evalLevel || '').toUpperCase()
+      if (['Ⅱ类养护', 'Ⅲ类养护'].includes(latest?.rectType || '') && ['C', 'D'].includes(level)) {
+        rows.push({ facility: name, source: name, location: (b as any).bridgeLocation || region, big: '技术状况差的桥梁', small: 'Ⅱ类养护、Ⅲ类养护被认定为C级或D级的城市桥梁', reason: `${latest!.rectType}被认定为${level}级` })
+      }
+      if (yearsSince(b.buildTime) > 30) {
+        rows.push({ facility: name, source: name, location: (b as any).bridgeLocation || region, big: '技术状况差的桥梁', small: '服役年限超过30年且存在明显病害或主要承重结构加固过的桥梁', reason: `服役年限超过30年（${String(b.buildTime).slice(0, 4)}年建成）` })
+      }
+    } else if (isTunnel) {
+      const t = mockTunnels.find(x => x.name === name)
+      if (!t) return
+      const level = String(t.evalLevel || '').toUpperCase()
+      if (['D', 'E'].includes(level)) {
+        rows.push({ facility: name, source: name, location: t.tunnelLocation || region, big: '技术状况差的隧道', small: '技术状况评定为D、E级的区段', reason: `技术状况评定为${level}级` })
+      }
+      if (yearsSince(t.buildTime) > 30) {
+        rows.push({ facility: name, source: name, location: t.tunnelLocation || region, big: '技术状况差的隧道', small: '服役年限久、多次实施衬砌加固、结构体系经过改造的区段', reason: `服役年限超过30年（${String(t.buildTime).slice(0, 4)}年建成）` })
+      }
+    }
+  })
+  return rows
 }
