@@ -167,12 +167,11 @@
               <span v-else>{{ (record.big || []).join('、') || '—' }}</span>
             </template>
             <template v-else-if="column.key === 'small'">
-              <a-select v-if="!readOnly" v-model:value="record.small" mode="multiple" size="small" style="width: 100%" placeholder="请选择（可多选）" popup-class-name="risk-opt-dropdown" :virtual="false">
+              <a-select v-if="!readOnly" v-model:value="record.small" mode="multiple" size="small" style="width: 100%" :disabled="!(record.big || []).length" :placeholder="(record.big || []).length ? '请选择（可多选）' : '请先选择风险源大类'" popup-class-name="risk-opt-dropdown" :virtual="false">
                 <a-select-opt-group v-for="c in selectedIdCategoriesOf(record)" :key="c.big" :label="c.big">
                   <a-select-option v-for="s in c.small" :key="s" :value="s" :title="s">{{ s }}</a-select-option>
                 </a-select-opt-group>
               </a-select>
-              <div v-if="!readOnly && !(record.big || []).length" class="ri-small-tip">请先选择风险源大类</div>
               <span v-else-if="readOnly">{{ (record.small || []).join('；') || '—' }}</span>
             </template>
             <template v-else-if="column.key === 'facility'">
@@ -182,8 +181,8 @@
               <span v-else>{{ record.facility || '—' }}</span>
             </template>
             <template v-else-if="column.key === 'point'">
-              <a v-if="!readOnly" class="ri-point-link" @click="openPointPicker(record)">{{ record.lng != null ? `${Number(record.lng).toFixed(4)}, ${Number(record.lat).toFixed(4)}` : '地图点选' }}</a>
-              <span v-else>{{ record.lng != null ? `${Number(record.lng).toFixed(4)}, ${Number(record.lat).toFixed(4)}` : '—' }}</span>
+              <a v-if="!readOnly" class="ri-point-link" :class="{ 'ri-point-set': record.lng != null }" @click="openPointPicker(record)">{{ record.lng != null ? '已选择' : '未选择' }}</a>
+              <span v-else>{{ record.lng != null ? '已选择' : '—' }}</span>
             </template>
             <template v-else-if="column.key === 'op'">
               <template v-if="!readOnly">
@@ -194,7 +193,7 @@
             </template>
           </template>
         </a-table>
-        <div v-if="!readOnly" class="ri-note">「重要风险源」「所在位置」手工录入；「风险源大类/小类」按导则附录B下拉选择；「设施名称」从本次评估对象中选择；「设施点位」在地图上点选。自动判定行（桥梁Ⅱ/Ⅲ类养护C/D级或超30年、隧道D/E级或超30年）已预填，可修改或删除。</div>
+        <div v-if="!readOnly" class="ri-note">「重要风险源」「所在位置」手工录入；「风险源大类/小类」按导则附录B下拉选择（未选大类时小类不可选）；「设施名称」从本次评估对象中选择；「风险源点位」点击在地图上该设施线路处选点。自动判定行（桥梁Ⅱ/Ⅲ类养护C/D级或超30年、隧道D/E级或超30年）已预填，可修改或删除。</div>
       </div>
 
       <!-- 编制信息（污水同款：编制表单弹窗配置评分表，开启后按评估类型分组展示主体表 + 隐患合计） -->
@@ -228,16 +227,25 @@
               </template>
               <template v-else-if="column.key === 'subject'">
                 <div class="subject-cell" :class="{ 'subject-skipped': (record as SubjectRow).skipped }">
-                  <!-- 评估主体、等级、检查人、编制人、编辑/删除 同行展示（超宽自动换行） -->
-                  <div class="subject-line">
+                  <!-- 未纳入评估行：仅主体名+等级，不显示检查人/编制人 -->
+                  <div v-if="(record as SubjectRow).skipped" class="subject-line">
                     <span class="subject-name">{{ record.subject }}</span>
-                    <span v-if="isFacilityRow(record as SubjectRow) && facilityGradeOf(record.subject)" class="subject-grade">{{ facilityGradeOf(record.subject) }}</span>
-                    <span class="line-dim">检查人：{{ record.checkers.length ? record.checkers.join('、') : '' }}</span>
-                    <span class="line-dim">编制人：{{ record.editor || '—' }}</span>
-                    <template v-if="!readOnly && !(record as SubjectRow).skipped">
-                      <EditOutlined class="op-icon edit" @click="openEditSubject(record)" />
-                      <DeleteOutlined class="op-icon del" @click="removeSubjectRow(record)" />
-                    </template>
+                    <span v-if="facilityGradeOf(record.subject)" class="subject-grade">{{ facilityGradeOf(record.subject) }}</span>
+                  </div>
+                  <!-- 已选行：主体名+等级在左，检查人/编制人/编辑/删除图标靠右 -->
+                  <div v-else class="subject-line">
+                    <div class="line-left">
+                      <span class="subject-name">{{ record.subject }}</span>
+                      <span v-if="isFacilityRow(record as SubjectRow) && facilityGradeOf(record.subject)" class="subject-grade">{{ facilityGradeOf(record.subject) }}</span>
+                    </div>
+                    <div class="line-right">
+                      <span class="line-dim">检查人：{{ record.checkers.length ? record.checkers.join('、') : '' }}</span>
+                      <span class="line-dim">编制人：{{ record.editor || '—' }}</span>
+                      <template v-if="!readOnly">
+                        <EditOutlined class="op-icon edit" @click="openEditSubject(record)" />
+                        <DeleteOutlined class="op-icon del" @click="removeSubjectRow(record)" />
+                      </template>
+                    </div>
                   </div>
                 </div>
               </template>
@@ -946,9 +954,9 @@ const riskIdCols = [
   { title: '重要风险源', key: 'source', width: 150 },
   { title: '所在位置', key: 'location', width: 170 },
   { title: '风险源大类', key: 'big', width: 130 },
-  { title: '风险源小类', key: 'small', width: 420 },
+  { title: '风险源小类', key: 'small', width: 400 },
   { title: '设施名称', key: 'facility', width: 150 },
-  { title: '设施点位', key: 'point', width: 130 },
+  { title: '风险源点位', key: 'point', width: 110 },
   { title: '操作', key: 'op', width: 100, align: 'center' as const },
 ]
 let riskIdSeq = Date.now()
@@ -1340,10 +1348,10 @@ const groupRows = computed(() => [
 }).filter(g => g.rows.length))
 // 子单元列合并：首行置 rowSpan、被合并行置 0
 const subjectCols = [
-  { title: '子单元', key: 'unit', width: '22%', customCell: (r: SubjectRow) => ({ rowSpan: (groupRows.value.find(g => g.rows.includes(r))?.unitSpan ?? [])[gIdx(r)] ?? 1 }) },
-  { title: '评估主体', key: 'subject', width: '24%' },
-  { title: '编制内容', key: 'content', width: '34%' },
-  { title: '总隐患数/重大隐患数', key: 'hazards', width: '20%' },
+  { title: '子单元', key: 'unit', width: '19%', customCell: (r: SubjectRow) => ({ rowSpan: (groupRows.value.find(g => g.rows.includes(r))?.unitSpan ?? [])[gIdx(r)] ?? 1 }) },
+  { title: '评估主体', key: 'subject', width: '36%' },
+  { title: '编制内容', key: 'content', width: '30%' },
+  { title: '总隐患数/重大隐患数', key: 'hazards', width: '15%' },
 ]
 // 查某主体在其分组内的行号（customCell 无法拿到 index，用 uid 反查）
 function gIdx(r: SubjectRow): number {
@@ -2146,10 +2154,11 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
   .unit-name-line { display: flex; align-items: center; gap: 10px; }
   .del-link { color: #f5222d; font-size: 12.5px; white-space: nowrap; } }
 .subject-cell { line-height: 1.9; font-size: 13.5px;
-  // 主体、等级、检查人、编制人、编辑/删除图标：同行横排（超宽自动换行）
+  // 已选行：主体名+等级居左，检查人/编制人/图标靠右（超宽自动折行）
   .subject-line { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; row-gap: 2px;
+    .line-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .line-right { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
     .subject-name { font-weight: 500; color: rgba(0, 0, 0, 0.85); margin-bottom: 0; }
-    // 设施等级标签：主体名右侧灰色小标签
     .subject-grade { padding: 0 6px; background: #f5f5f5; border: 1px solid #e8e8e8; border-radius: 3px; color: rgba(0, 0, 0, 0.55); font-size: 12px; line-height: 18px; white-space: nowrap; }
     .line-dim { color: rgba(0, 0, 0, 0.65); white-space: nowrap; } }
   .op-icon { cursor: pointer; font-size: 13px;
@@ -2214,7 +2223,8 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
   :deep(.ant-table-cell) { overflow-wrap: anywhere; }
   .ri-op-link { color: #1677ff; margin-right: 8px;
     &.ri-op-del { color: #ff4d4f; margin-right: 0; } }
-  .ri-point-link { color: #1677ff; font-size: 12.5px; } }
+  .ri-point-link { color: rgba(0, 0, 0, 0.45); font-size: 12.5px;
+    &.ri-point-set { color: #1677ff; } } }
 .ri-note { margin-top: 10px; font-size: 12.5px; color: rgba(0, 0, 0, 0.45); line-height: 1.7;
   background: #fafafa; border-radius: 4px; padding: 8px 12px; }
 // 编制信息头部按钮组
@@ -2228,8 +2238,6 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
   .ct-risk { margin-left: 2px; } }
 // 必评标签：红底白字加红框，醒目样式
 .ct-risk { display: inline-block; margin-left: 6px; padding: 0 6px; background: #ff4d4f; border: 1px solid #ff4d4f; color: #fff; border-radius: 3px; font-size: 11px; font-weight: 600; line-height: 18px; vertical-align: middle; }
-// 识别表小类占位提示
-.ri-small-tip { font-size: 12px; color: rgba(0, 0, 0, 0.35); padding: 2px 0; }
 // 树形穿梭框（与新增任务同款）：左右面板 + 中间操作按钮
 .tree-transfer { display: flex; align-items: stretch; gap: 8px;
   .tt-panel { flex: 1 1 0; min-width: 0; border: 1px solid #d9d9d9; border-radius: 4px; display: flex; flex-direction: column; background: #fff;
@@ -2251,8 +2259,10 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .compile-head-ops .compile-form-btn:disabled { cursor: not-allowed; opacity: 0.5; }
 // 未选评估对象虚拟行（本次未纳入评估）：灰字标签、主体名置灰
 .skip-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #f5f5f5; border: 1px solid #e8e8e8; color: rgba(0, 0, 0, 0.45); font-size: 12px; line-height: 1.6; }
-// 未纳入评估行：编制内容列内灰标签水平居中
-.skip-row { text-align: center; }
+// 未纳入评估行：编制内容列单元格垂直居中（td 内容盒纵向撑满 + flex 居中，含检查表行统一）
+.subject-group :deep(td) { vertical-align: middle; }
+.subject-group .content-cell { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.skip-row { display: flex; align-items: center; justify-content: center; }
 .subject-skipped .subject-name { color: rgba(0, 0, 0, 0.45); }
 .subject-skipped .subject-grade { opacity: 0.7; }
 </style>
