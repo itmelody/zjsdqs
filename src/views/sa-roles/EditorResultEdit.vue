@@ -200,9 +200,11 @@
           <div class="block-title" style="margin-bottom: 0">编制信息</div>
           <div class="compile-head-ops">
             <button v-if="!readOnly" class="compile-form-btn" @click="openChoose">选择评估对象{{ state.selectedTargets ? `（已选${state.selectedTargets.length}/${task.targets.length}）` : '' }}</button>
-            <button v-if="!readOnly" class="compile-form-btn" @click="openConfig">编制表单</button>
+            <button v-if="!readOnly" class="compile-form-btn" :disabled="!configEnabled" :title="configEnabled ? '' : '请先完成重要风险源识别并选择评估对象'" @click="openConfig">编制表单</button>
           </div>
         </div>
+        <!-- 已选评估对象统计（选择后展示：道/桥/隧分类计数 + 风险源必评数） -->
+        <div v-if="selectedStat" class="selected-stat"><InfoCircleOutlined class="ss-icon" />{{ selectedStat }}</div>
         <!-- 隐患合计（初始即显示，污水同款：米黄底橙框、数字红色；末尾附重要风险源合计，橙色可点打开汇总列表） -->
         <div class="hazard-stat-bar">
           <span class="stat-label">隐患合计：</span>
@@ -431,23 +433,54 @@
       </div>
     </a-modal>
 
-    <!-- 评估对象选择弹窗（风险源识别保存后进入）：重要风险源设施默认全选锁定，其余可随机抽取30%或手动勾选，确定最终评估对象 -->
-    <a-modal v-model:open="chooseVisible" title="评估对象选择" width="780px" okText="确 定" cancelText="取 消" @ok="confirmChoose" @cancel="chooseVisible = false">
-      <div class="choose-tip">重要风险源清单里的设施默认全部纳入评估（锁定不可取消）；其余设施可点击「随机抽取30%」自动抽取，或手动勾选，确定本次评估对象。</div>
+    <!-- 评估对象选择弹窗（风险源识别保存后进入，树形穿梭框版式与新增任务同款）：
+         重要风险源设施锁定必评（不进待选池、右侧带必评标记不可移出），其余可随机抽取30%或手动勾选 -->
+    <a-modal v-model:open="chooseVisible" title="评估对象选择" width="980px" okText="确 定" cancelText="取 消" @ok="confirmChoose" @cancel="chooseVisible = false">
+      <div class="choose-tip">重要风险源清单里的设施默认全部纳入评估（右侧<span class="ct-risk">红色「必评」</span>标记，不可移出）；其余设施可点击「随机抽取30%」自动抽取，或在左侧勾选后点击「添加」手动纳入。</div>
       <div class="choose-bar">
-        <span class="choose-stat">已选 <b>{{ chooseCheckedCount }}</b> 条 / 共 {{ chooseRows.length }} 条（重要风险源设施 <b>{{ chooseRiskCount }}</b> 条必评）</span>
+        <span class="choose-stat">已选 <b>{{ selectedNames.length }}</b> 条 / 共 {{ task?.targets.length || 0 }} 条（重要风险源设施 <b>{{ chooseRiskCount }}</b> 条必评）</span>
         <a-button size="small" @click="randomPick30">随机抽取30%</a-button>
       </div>
-      <a-table :data-source="chooseRows" :columns="chooseCols" :pagination="false" size="small" bordered row-key="name" :scroll="{ y: 340 }" class="choose-table">
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'check'">
-            <a-checkbox :checked="record.checked" :disabled="record.risk" @change="e => (record.checked = e.target.checked)">纳入评估</a-checkbox>
-          </template>
-          <template v-else-if="column.key === 'risk'">
-            <span :style="record.risk ? 'color: #f5222d; font-weight: 500' : ''">{{ record.risk ? '是（必评）' : '否' }}</span>
-          </template>
-        </template>
-      </a-table>
+      <div class="tree-transfer">
+        <!-- 左侧：待选设施树（全集 - 已选） -->
+        <div class="tt-panel">
+          <div class="tt-header">
+            <a-checkbox :checked="leftAllChecked" :indeterminate="leftIndeterminate" @change="onCheckAllLeft">待选设施</a-checkbox>
+            <span class="tt-count">{{ leftCount }}项</span>
+          </div>
+          <a-input v-model:value="leftSearch" placeholder="搜索设施" allowClear size="small" class="tt-search" />
+          <div class="tt-body">
+            <a-tree v-if="leftTreeData.length" v-model:checkedKeys="leftCheckedKeys" v-model:expandedKeys="leftExpandedKeys"
+              :tree-data="leftTreeData" checkable block-node :selectable="false">
+              <template #title="{ title, dataRef }"><span v-if="dataRef.isLeaf" class="leaf-name" :title="title">{{ title }}</span><template v-else><span class="group-name">{{ title }}</span><span class="group-count">（{{ dataRef.count }}）</span></template></template>
+            </a-tree>
+            <div v-else class="tt-empty">无匹配设施</div>
+          </div>
+        </div>
+        <!-- 中间：添加/删除 -->
+        <div class="tt-ops">
+          <a-button size="small" :disabled="leftLeaves.length === 0" @click="moveRight">添 加</a-button>
+          <a-button size="small" :disabled="rightMovableLeaves.length === 0" @click="moveLeft">删 除</a-button>
+        </div>
+        <!-- 右侧：已选评估对象树（风险源设施带必评标记，移出时拦截） -->
+        <div class="tt-panel">
+          <div class="tt-header">
+            <a-checkbox :checked="rightAllChecked" :indeterminate="rightIndeterminate" @change="onCheckAllRight">已选评估对象</a-checkbox>
+            <span class="tt-count">{{ selectedNames.length }}项</span>
+          </div>
+          <a-input v-model:value="rightSearch" placeholder="搜索设施" allowClear size="small" class="tt-search" />
+          <div class="tt-body">
+            <a-tree v-if="rightTreeData.length" v-model:checkedKeys="rightCheckedKeys" v-model:expandedKeys="rightExpandedKeys"
+              :tree-data="rightTreeData" checkable block-node :selectable="false">
+              <template #title="{ title, dataRef }">
+                <span v-if="dataRef.isLeaf" class="leaf-name" :title="title">{{ title }}<span v-if="chooseRiskSet.has(dataRef.key)" class="ct-risk">必评</span></span>
+                <template v-else><span class="group-name">{{ title }}</span><span class="group-count">（{{ dataRef.count }}）</span></template>
+              </template>
+            </a-tree>
+            <div v-else class="tt-empty">暂无已选设施</div>
+          </div>
+        </div>
+      </div>
     </a-modal>
 
     <!-- 设施点位地图点选弹窗（重要风险源识别表「设施点位」列） -->
@@ -653,9 +686,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h } from 'vue'
+import { ref, computed, watch, h } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeftOutlined, ExclamationCircleFilled, EditOutlined, DeleteOutlined, CloseCircleFilled, CheckCircleFilled, FileTextOutlined } from '@ant-design/icons-vue'
+import { ArrowLeftOutlined, ExclamationCircleFilled, EditOutlined, DeleteOutlined, CloseCircleFilled, CheckCircleFilled, FileTextOutlined, InfoCircleOutlined } from '@ant-design/icons-vue'
 import { Modal, message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { staffOfRole } from '@/utils/saStaffData'
@@ -789,6 +822,7 @@ const MAINTAINER_OF_UNIT: Record<string, string> = {
 }
 // 子单元表按政府端口径：安全管理评估，设施安全评估按任务涉及的设施类型逐表列出（顺序同政府端）
 const FACILITY_TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '城市隧道', '人行地道']
+const FACILITY_CATEGORY_OF: Record<string, string> = { 城市道路: '道路', 城市桥梁: '桥梁', 人行天桥: '桥梁', 城市隧道: '隧道', 人行地道: '隧道' }
 
 interface SheetAnswer { has: '' | '是' | '否'; note: string; advice: string; photo: string }
 interface ExtraHazard { hid: number; level: string; desc: string; advice: string; photo: string }
@@ -987,42 +1021,120 @@ function onPointPicked(lng: number, lat: number) {
   pointPickerVisible.value = false
 }
 
-// ===== 评估对象选择（风险源识别完成后：风险源设施必评锁定 + 其余随机抽30%/手动勾选） =====
+// ===== 评估对象选择（风险源识别完成后：树形穿梭框；风险源设施锁定必评 + 其余随机抽30%/手动勾选） =====
 const chooseVisible = ref(false)
-const chooseRows = ref<{ name: string; type: string; risk: boolean; checked: boolean }[]>([])
-const chooseCols = [
-  { title: '纳入评估', key: 'check', width: 110, align: 'center' as const },
-  { title: '设施名称', dataIndex: 'name', key: 'name' },
-  { title: '设施类型', dataIndex: 'type', key: 'type', width: 130 },
-  { title: '风险源设施', key: 'risk', width: 120, align: 'center' as const },
-]
+// 风险源设施集合（识别表锁定）
+const chooseRiskSet = computed(() => new Set((state.value.riskIdentify || []).map(r => r.facility).filter(Boolean)))
+// 已选清单（编辑态内存副本，确定时落库）：进入弹窗时初始化 = 已选 ∪ 风险源设施
+const chooseSel = ref<string[]>([])
+const leftSearch = ref('')
+const rightSearch = ref('')
+const leftCheckedKeys = ref<string[]>([])
+const rightCheckedKeys = ref<string[]>([])
+const leftExpandedKeys = ref<string[]>([])
+const rightExpandedKeys = ref<string[]>([])
+// 树构建：大类（道路/桥梁/隧道）→ 小类 → 设施叶子；只读用计数随节点展示
+let chooseTreeSeq = 0
+function buildChooseTree(names: string[], keyword: string): { key: string; title: string; isLeaf?: boolean; children?: any[]; count?: number }[] {
+  const kw = keyword.trim()
+  const matched = kw ? names.filter(n => n.includes(kw)) : names
+  const layers: { cat: string; subs: string[] }[] = [
+    { cat: '道路', subs: ['城市道路'] },
+    { cat: '桥梁', subs: ['城市桥梁', '人行天桥'] },
+    { cat: '隧道', subs: ['城市隧道', '人行地道'] },
+  ]
+  return layers.map(({ cat, subs }) => {
+    const children = subs.map(sub => {
+      const leafs = matched.filter(n => typeOf(n) === sub).map(n => ({ key: n, title: n, isLeaf: true }))
+      return leafs.length ? { key: `__sub__${sub}__${chooseTreeSeq}`, title: sub, children: leafs, count: leafs.length } : null
+    }).filter(Boolean)
+    const total = (children as any[]).reduce((s, c) => s + (c.count || 0), 0)
+    return total ? { key: `__cat__${cat}__${chooseTreeSeq}`, title: cat, children: children as any[], count: total } : null
+  }).filter(Boolean) as any[]
+}
+function collectTreeKeys(nodes: any[]): string[] { return nodes.flatMap(n => [n.key, ...(n.children ? collectTreeKeys(n.children) : [])]) }
+// 待选 = 全集 - 已选；已选 = chooseSel
+const chooseAll = computed(() => task.value?.targets || [])
+const leftNames = computed(() => chooseAll.value.filter(n => !chooseSel.value.includes(n)))
+const selectedNames = computed(() => chooseSel.value)
+const leftTreeData = computed(() => buildChooseTree(leftNames.value, leftSearch.value))
+const rightTreeData = computed(() => buildChooseTree(chooseSel.value, rightSearch.value))
+watch([leftTreeData, rightTreeData], () => {
+  leftExpandedKeys.value = collectTreeKeys(leftTreeData.value)
+  rightExpandedKeys.value = collectTreeKeys(rightTreeData.value)
+  chooseTreeSeq++
+}, { immediate: true })
+// 勾选叶子提取（分组节点 key 以 __ 开头排除）
+const leftLeaves = computed(() => leftCheckedKeys.value.filter(k => !k.startsWith('__')))
+const rightLeaves = computed(() => rightCheckedKeys.value.filter(k => !k.startsWith('__')))
+// 可移动叶子：右侧勾选中排除风险源设施（锁定不可移出）
+const rightMovableLeaves = computed(() => rightLeaves.value.filter(n => !chooseRiskSet.value.has(n)))
+// 面板全选（受搜索过滤）
+const leftVisible = computed(() => { const kw = leftSearch.value.trim(); return kw ? leftNames.value.filter(n => n.includes(kw)) : leftNames.value })
+const leftCount = computed(() => leftVisible.value.length)
+const leftAllChecked = computed(() => leftVisible.value.length > 0 && leftVisible.value.every(n => leftCheckedKeys.value.includes(n)))
+const leftIndeterminate = computed(() => { const hit = leftVisible.value.filter(n => leftCheckedKeys.value.includes(n)).length; return hit > 0 && hit < leftVisible.value.length })
+function onCheckAllLeft(e: any) { leftCheckedKeys.value = e.target.checked ? leftVisible.value : [] }
+const rightVisible = computed(() => { const kw = rightSearch.value.trim(); return kw ? chooseSel.value.filter(n => n.includes(kw)) : chooseSel.value })
+const rightAllChecked = computed(() => rightVisible.value.length > 0 && rightVisible.value.every(n => rightCheckedKeys.value.includes(n)))
+const rightIndeterminate = computed(() => { const hit = rightVisible.value.filter(n => rightCheckedKeys.value.includes(n)).length; return hit > 0 && hit < rightVisible.value.length })
+function onCheckAllRight(e: any) { rightCheckedKeys.value = e.target.checked ? rightVisible.value : [] }
+const chooseRiskCount = computed(() => chooseSel.value.filter(n => chooseRiskSet.value.has(n)).length)
+// 添加/删除移动
+function moveRight() {
+  if (!leftLeaves.value.length) return
+  chooseSel.value.push(...leftLeaves.value.filter(n => !chooseSel.value.includes(n)))
+  leftCheckedKeys.value = []
+}
+function moveLeft() {
+  if (!rightLeaves.value.length) return
+  const locked = rightLeaves.value.filter(n => chooseRiskSet.value.has(n))
+  if (locked.length && locked.length === rightLeaves.value.length) { warnToast('重要风险源设施为必评对象，不可移出！'); return }
+  const remove = new Set(rightMovableLeaves.value)
+  const movedCount = remove.size
+  chooseSel.value = chooseSel.value.filter(n => !remove.has(n))
+  rightCheckedKeys.value = []
+  if (locked.length) warnToast(`已移出${movedCount}条；重要风险源设施（${locked.length}条）为必评对象，不可移出！`)
+}
 function openChoose() {
-  const riskSet = new Set(state.value.riskIdentify.map(r => r.facility).filter(Boolean))
-  const selected = new Set(state.value.selectedTargets || [])
-  chooseRows.value = (task.value?.targets || []).map(n => ({
-    name: n, type: typeOf(n), risk: riskSet.has(n),
-    checked: riskSet.has(n) || selected.has(n),
-  }))
+  chooseSel.value = [...(state.value.selectedTargets || []), ...chooseRiskSet.value].filter((n, i, arr) => arr.indexOf(n) === i)
+  leftCheckedKeys.value = []
+  rightCheckedKeys.value = []
+  leftSearch.value = ''
+  rightSearch.value = ''
   chooseVisible.value = true
 }
-const chooseCheckedCount = computed(() => chooseRows.value.filter(r => r.checked).length)
-const chooseRiskCount = computed(() => chooseRows.value.filter(r => r.risk).length)
 // 随机抽取30%：对非风险源设施均匀取30%（确定性抽样，重复点击结果稳定）
 function randomPick30() {
-  const rest = chooseRows.value.filter(r => !r.risk)
-  rest.forEach(r => (r.checked = false))
+  const rest = chooseAll.value.filter(n => !chooseRiskSet.value.has(n))
   const take = Math.round(rest.length * 0.3)
-  for (let i = 0; i < take; i++) rest[Math.floor(i * rest.length / Math.max(1, take))].checked = true
+  const picked = new Set<string>()
+  for (let i = 0; i < take; i++) picked.add(rest[Math.floor(i * rest.length / Math.max(1, take))])
+  chooseSel.value = chooseAll.value.filter(n => chooseRiskSet.value.has(n) || picked.has(n))
+  leftCheckedKeys.value = []
+  rightCheckedKeys.value = []
 }
 function confirmChoose() {
-  const names = chooseRows.value.filter(r => r.checked).map(r => r.name)
-  if (!names.length) { warnToast('请至少勾选一条评估对象！'); return }
+  const names = chooseSel.value
+  if (!names.length) { warnToast('请至少选择一条评估对象！'); return }
   state.value.selectedTargets = names
   applySelectedToSubjects()
   persistCompile()
   chooseVisible.value = false
   message.success({ content: `评估对象已确定：共${names.length}条（含重要风险源设施${chooseRiskCount.value}条）。`, class: 'sa-hint-toast' })
 }
+// 已选统计（编制信息区提示 + 编制表单按钮可用性）
+const selectedStat = computed(() => {
+  const list = state.value.selectedTargets
+  if (!list || !list.length) return ''
+  const cnt = new Map<string, number>()
+  list.forEach(n => { const t = typeOf(n); const cat = FACILITY_CATEGORY_OF[t] || '其他'; cnt.set(cat, (cnt.get(cat) || 0) + 1) })
+  const parts = ['道路', '桥梁', '隧道', '其他'].filter(c => cnt.has(c)).map(c => `${cnt.get(c)}条${c}`)
+  const risk = list.filter(n => chooseRiskSet.value.has(n)).length
+  return `已选评估对象 ${list.length} 条：${parts.join('、')}${risk ? `（重要风险源设施 ${risk} 条必评）` : ''}`
+})
+// 编制表单按钮可用：已选评估对象数量 > 0（兼容旧流程遗留主体：无选择记录但有主体行时也放行）
+const configEnabled = computed(() => !!(state.value.selectedTargets?.length || state.value.subjects.some(s => s.sheetKey !== 'mgmt')))
 // 已选评估对象 → 编制主体同步（增删主体行并同步关联内容；安全管理主体始终保留/补建）
 function applySelectedToSubjects() {
   const sel = new Set(state.value.selectedTargets || [])
@@ -1092,11 +1204,7 @@ const configCols = [
 const configVisible = ref(false)
 const configTemp = ref<Record<string, boolean>>({})
 function openConfig() {
-  // 与选择评估对象联动：未做过选择且无主体时，先引导完成风险源识别与评估对象选择（旧流程遗留主体不受影响）
-  if (!state.value.selectedTargets && !state.value.subjects.length) {
-    warnToast('请先完成重要风险源识别并选择评估对象，再进行编制表单配置！')
-    return
-  }
+  if (!configEnabled.value) return
   const t: Record<string, boolean> = {}
   configRows.value.forEach(r => { t[r.key] = !!state.value.enabled[r.key] })
   configTemp.value = t
@@ -2062,6 +2170,28 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .choose-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
   .choose-stat { font-size: 13.5px; color: rgba(0, 0, 0, 0.85);
     b { color: #f5222d; } } }
+.choose-tip { font-size: 13px; color: rgba(0, 0, 0, 0.55); margin-bottom: 10px; line-height: 1.7;
+  .ct-risk { color: #f5222d; margin-left: 2px; } }
+// 树形穿梭框（与新增任务同款）：左右面板 + 中间操作按钮
+.tree-transfer { display: flex; align-items: stretch; gap: 8px;
+  .tt-panel { flex: 1 1 0; min-width: 0; border: 1px solid #d9d9d9; border-radius: 4px; display: flex; flex-direction: column; background: #fff;
+    .tt-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid #f0f0f0; font-size: 14px;
+      .tt-count { font-size: 12px; color: rgba(0, 0, 0, 0.45); } }
+    .tt-search { margin: 8px 10px 4px; width: calc(100% - 20px); }
+    .tt-body { flex: 1 1 auto; min-height: 0; height: 330px; overflow: auto; padding: 4px 4px 8px;
+      .leaf-name { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom;
+        .ct-risk { font-size: 11px; margin-left: 6px; } }
+      .group-name { font-weight: 500; }
+      .group-count { margin-left: 2px; font-size: 12px; font-weight: 400; color: rgba(0, 0, 0, 0.45); } }
+    .tt-empty { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: rgba(0, 0, 0, 0.4); } }
+  .tt-ops { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; flex: 0 0 auto;
+    button { width: 56px; } } }
+// 已选评估对象统计提示行（编制信息区块头下方）
+.selected-stat { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; padding: 7px 12px; background: #f6ffed; border: 1px solid #b7eb8f; border-radius: 4px; font-size: 13px; color: rgba(0, 0, 0, 0.75);
+  b { color: #389e0d; }
+  .ss-icon { color: #52c41a; font-size: 14px; } }
+// 编制表单按钮置灰态
+.compile-head-ops .compile-form-btn:disabled { cursor: not-allowed; opacity: 0.5; }
 // 未选评估对象虚拟行（本次未纳入评估）：灰字标签、主体名置灰
 .skip-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #f5f5f5; border: 1px solid #e8e8e8; color: rgba(0, 0, 0, 0.45); font-size: 12px; line-height: 1.6; }
 .subject-skipped .subject-name { color: rgba(0, 0, 0, 0.45); }
