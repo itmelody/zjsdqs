@@ -12,6 +12,11 @@
             <a-select-option v-for="y in YEAR_OPTIONS" :key="y" :value="y">{{ y }}</a-select-option>
           </a-select>
         </a-col>
+        <a-col><span class="search-label">设施类型：</span>
+          <a-select v-model:value="sForm.facType" placeholder="请选择" style="width: 130px" allowClear>
+            <a-select-option v-for="u in FACILITY_TYPES" :key="u" :value="u">{{ u }}</a-select-option>
+          </a-select>
+        </a-col>
         <a-col><span class="search-label">风险源大类：</span>
           <a-select v-model:value="sForm.big" placeholder="请选择" style="width: 200px" allowClear show-search option-filter-prop="label">
             <a-select-opt-group v-for="g in bigGroups" :key="g.unit" :label="g.unit">
@@ -77,7 +82,7 @@
             </div>
             <div class="dz-pair">
               <div class="dz-item"><span class="dz-label">安全评估年份</span><span class="dz-value">{{ current.year }}</span></div>
-              <div class="dz-item"><span class="dz-label">评估单元</span><span class="dz-value">{{ current.unit }}</span></div>
+              <div class="dz-item"><span class="dz-label">设施类型</span><span class="dz-value">{{ current.facilityType }}</span></div>
             </div>
             <div class="dz-item dz-item-block">
               <span class="dz-label">安评机构名称</span><span class="dz-value rs-org">{{ current.orgName }}</span>
@@ -122,6 +127,7 @@ import { message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { collectRiskSources, maintainerOfUnit, type RsRow } from '@/utils/saHazardData'
 import { loadRiskConfig, evalUnitOfCategory, type RiskMark } from '@/utils/saRiskSourceData'
+import { FACILITY_TYPES } from '@/utils/saChecklistData'
 import RiskMapEmbedded from './RiskMapEmbedded.vue'
 
 defineOptions({ name: 'RiskSourceManageList' })
@@ -138,6 +144,7 @@ const YEAR_OPTIONS = ['2024', '2025', '2026']
 const sForm = ref({
   unitName: '', subject: '', region: '', orgName: '',
   year: undefined as string | undefined,
+  facType: undefined as string | undefined,
   big: undefined as string | undefined,
 })
 
@@ -148,7 +155,7 @@ const columns = [
   { title: '所属地区', dataIndex: 'region', key: 'region', width: 120, customRender: ({ record }: { record: RsRow }) => record.region || '—' },
   { title: '安评机构名称', dataIndex: 'orgName', key: 'orgName', width: 170, ellipsis: true },
   { title: '安全评估年份', dataIndex: 'year', key: 'year', width: 100, align: 'center' as const },
-  { title: '评估单元', dataIndex: 'unit', key: 'unit', width: 100, align: 'center' as const },
+  { title: '设施类型', dataIndex: 'facilityType', key: 'facilityType', width: 100, align: 'center' as const },
   { title: '风险源大类', key: 'big', width: 210 },
   { title: '风险源小类', key: 'small', width: 330 },
   { title: '备注', key: 'note', width: 200 },
@@ -191,6 +198,7 @@ const filteredRows = computed(() => allRows.value.filter(r => {
   if (sForm.value.region && !(r.region || '').includes(sForm.value.region)) return false
   if (sForm.value.orgName && !r.orgName.includes(sForm.value.orgName)) return false
   if (sForm.value.year && r.year !== sForm.value.year) return false
+  if (sForm.value.facType && r.facilityType !== sForm.value.facType) return false
   // 风险源大类筛选：选项值「单元|大类」，行命中 = 同单元且大类列表包含（同名大类跨单元互不干扰）
   if (sForm.value.big) {
     const sep = sForm.value.big.indexOf('|')
@@ -202,14 +210,14 @@ const filteredRows = computed(() => allRows.value.filter(r => {
 }))
 
 function resetSearch() {
-  sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, big: undefined }
+  sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, facType: undefined, big: undefined }
 }
 
 // 导出（当前筛选结果；大类/小类多条用分号分隔，CSV BOM 防乱码）
 function exportList() {
-  const header = ['序号', '委托单位', '评估主体', '所属地区', '安评机构名称', '安全评估年份', '评估单元', '风险源大类', '风险源小类', '备注']
+  const header = ['序号', '委托单位', '评估主体', '所属地区', '安评机构名称', '安全评估年份', '设施类型', '风险源大类', '风险源小类', '备注']
   const rows = filteredRows.value.map((r, i) => [
-    String(i + 1), r.unitName, r.subject, r.region || '', r.orgName, r.year, r.unit,
+    String(i + 1), r.unitName, r.subject, r.region || '', r.orgName, r.year, r.facilityType,
     r.big.join('；'), r.small.join('；'), r.note || '',
   ])
   const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v

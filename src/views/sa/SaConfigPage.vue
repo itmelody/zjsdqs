@@ -32,7 +32,7 @@
         <a-table :data-source="riskList" :columns="riskColumns" :pagination="false" size="middle" bordered :row-key="(_: RiskCategory, i: number) => i">
           <template #bodyCell="{ column, record, index }">
             <template v-if="column.key === 'riskTypes'">
-              <a-tag v-for="t in (record as RiskCategory).types" :key="t" color="blue">{{ t }}<template v-if="t === '城市桥梁'">（含人行天桥）</template><template v-else-if="t === '城市隧道'">（含人行地道）</template></a-tag>
+              <a-tag v-for="t in (record as RiskCategory).types" :key="t" color="blue">{{ shortRiskType(t) }}</a-tag>
             </template>
             <template v-else-if="column.key === 'smallPreview'">
               <ul v-if="(record as RiskCategory).small.length" class="risk-small-list">
@@ -184,12 +184,12 @@
         <a-form-item label="附件类型名称" required><a-input v-model:value="materialForm.matName" placeholder="" /></a-form-item>
       </a-form>
     </a-modal>
-    <!-- 重要风险源配置编辑弹窗（适用设施类型单选 + 大类 + 小类列表维护） -->
+    <!-- 重要风险源配置编辑弹窗（设施类型单选 + 大类 + 小类列表维护） -->
     <a-modal v-model:open="riskModalVisible" :title="riskEditMode === 'add' ? '新增风险源类别' : '编辑风险源类别'" width="560px" okText="确 定" cancelText="取 消" @ok="saveRisk">
       <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
-        <a-form-item label="适用设施类型" required>
+        <a-form-item label="设施类型" required>
           <a-radio-group v-model:value="riskTypeSingle">
-            <a-radio v-for="t in RISK_FACILITY_GROUPS" :key="t" :value="t">{{ t }}</a-radio>
+            <a-radio v-for="t in RISK_FACILITY_GROUPS" :key="t" :value="t">{{ shortRiskType(t) }}</a-radio>
           </a-radio-group>
         </a-form-item>
         <a-form-item label="风险源大类" required>
@@ -283,6 +283,8 @@ const viewMode = ref<'list' | 'edit'>('list')
 
 // ===== 重要风险源配置（编制端地图标注表单的大类/小类字典；大类/小类严格对齐导则附录B，localStorage 持久化，全端下拉同步引用） =====
 const riskList = ref<RiskCategory[]>(loadRiskConfig())
+// 设施类型显示短名（存储值保持「城市道路/城市桥梁/城市隧道」口径不变，仅展示层简化）
+const shortRiskType = (t: string): string => t === '城市道路' ? '道路' : t === '城市桥梁' ? '桥梁' : '隧道'
 function riskTypesKey(c: RiskCategory): string { return c.types.slice().sort().join(',') }
 function riskTypeSpan(rec: RiskCategory, index: number): number {
   if (index === 0 || riskTypesKey(riskList.value[index - 1]) !== riskTypesKey(rec)) {
@@ -300,7 +302,7 @@ function riskRegroup() {
   riskList.value = order.flatMap(k => groups[k])
 }
 const riskColumns = [
-  { title: '适用设施类型', key: 'riskTypes', width: 140, customCell: (record: RiskCategory, index: number) => ({ rowSpan: riskTypeSpan(record, index) }) },
+  { title: '设施类型', key: 'riskTypes', width: 140, customCell: (record: RiskCategory, index: number) => ({ rowSpan: riskTypeSpan(record, index) }) },
   { title: '风险源大类', dataIndex: 'big', key: 'big', width: 170 },
   { title: '风险源小类', key: 'smallPreview' },
   { title: '操作', key: 'action', width: 120 },
@@ -332,7 +334,7 @@ function removeRiskSmall(i: number) {
 }
 function saveRisk() {
   const f = riskForm.value
-  if (!riskTypeSingle.value) { message.warning('请选择适用设施类型'); return }
+  if (!riskTypeSingle.value) { message.warning('请选择设施类型'); return }
   if (!f.big.trim()) { message.warning('请输入风险源大类名称'); return }
   const smalls = f.small.map(s => s.trim())
   if (!smalls.length) { message.warning('请至少添加一个小类'); return }
