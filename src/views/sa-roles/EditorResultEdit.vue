@@ -199,7 +199,7 @@
         <div class="compile-head">
           <div class="block-title" style="margin-bottom: 0">编制信息</div>
           <div class="compile-head-ops">
-            <button v-if="!readOnly" class="compile-form-btn" @click="openChoose">选择评估对象{{ state.selectedTargets ? `（已选${state.selectedTargets.length}/${task.targets.length}）` : '' }}</button>
+            <button v-if="!readOnly" class="compile-form-btn" @click="openChoose">选择评估对象{{ chooseBtnLabel }}</button>
             <button v-if="!readOnly" class="compile-form-btn" :disabled="!configEnabled" :title="configEnabled ? '' : '请先完成重要风险源识别并选择评估对象'" @click="openConfig">编制表单</button>
           </div>
         </div>
@@ -1123,6 +1123,12 @@ function confirmChoose() {
   chooseVisible.value = false
   message.success({ content: `评估对象已确定：共${names.length}条（含重要风险源设施${chooseRiskCount.value}条）。`, class: 'sa-hint-toast' })
 }
+// 选择评估对象按钮计数：已做过选择 → 已选数；未选择但已识别出风险源设施 → 风险源数（默认必评即已选内容）
+const chooseBtnLabel = computed(() => {
+  const total = task.value?.targets.length || 0
+  const cnt = state.value.selectedTargets ? state.value.selectedTargets.length : chooseRiskSet.value.size
+  return cnt > 0 && total ? `（已选${cnt}/${total}）` : ''
+})
 // 已选统计（编制信息区提示 + 编制表单按钮可用性）
 const selectedStat = computed(() => {
   const list = state.value.selectedTargets
@@ -1135,7 +1141,9 @@ const selectedStat = computed(() => {
 })
 // 编制表单按钮可用：已选评估对象数量 > 0（兼容旧流程遗留主体：无选择记录但有主体行时也放行）
 const configEnabled = computed(() => !!(state.value.selectedTargets?.length || state.value.subjects.some(s => s.sheetKey !== 'mgmt')))
-// 已选评估对象 → 编制主体同步（增删主体行并同步关联内容；安全管理主体始终保留/补建）
+// 已选评估对象 → 编制主体同步：移除不在清单中的设施主体（连同检查表答案/隐患/风险源/图等关联内容）；
+// 新增设施仅在「该类型已在编制表单中开启检查」时补生成主体行（未配置的类型等 saveConfig 统一生成）；
+// 安全管理主体同理：仅配置过安全管理检查时兜底补建
 function applySelectedToSubjects() {
   const sel = new Set(state.value.selectedTargets || [])
   const removed = new Set<string>()
@@ -1153,13 +1161,12 @@ function applySelectedToSubjects() {
   sel.forEach(name => {
     if (have.has(name)) return
     const k = typeOf(name)
-    state.value.enabled[k] = true
+    if (!state.value.enabled[k]) return
     const uid = `${k}||${name}`
     state.value.subjects.push(subjectRow(k, name))
     if (!state.value.sheets[uid]) state.value.sheets[uid] = (CHECKLIST_OF[k] || []).map(() => ({ has: '否', note: '', advice: '', photo: '' }) as SheetAnswer)
   })
-  if (!state.value.subjects.some(s => s.sheetKey === 'mgmt')) {
-    state.value.enabled.mgmt = true
+  if (state.value.enabled.mgmt && !state.value.subjects.some(s => s.sheetKey === 'mgmt')) {
     const m = MAINTAINER_OF_UNIT[task.value?.unitName || ''] || task.value?.unitName || ''
     if (m) {
       state.value.subjects.push(subjectRow('mgmt', m))
@@ -1251,13 +1258,15 @@ const groupRows = computed(() => [
   { type: '设施安全评估', rows: state.value.subjects.filter(s => s.evalType === '设施安全评估') },
 ].map(g => {
   const rows = [...g.rows]
-  // 设施组：未选评估对象（task.targets 有、已选清单无） → 追加虚拟行（skipped，不持久化）
+  // 设施组：未选评估对象（task.targets 有、已选清单无） → 追加虚拟行（skipped，不持久化）；
+  // 仅对该类型「已在编制表单中开启检查」的设施展示灰行（未配置类型整个分组不显示）
   if (g.type === '设施安全评估') {
     const inSubj = new Set(rows.map(r => r.subject))
     const sel = new Set(state.value.selectedTargets || [])
     ;(task.value?.targets || []).forEach(n => {
       if (inSubj.has(n) || sel.has(n)) return
       const k = typeOf(n)
+      if (!state.value.enabled[k]) return
       rows.push({ uid: `skip||${n}`, sheetKey: k, evalType: '设施安全评估', unit: k, sheetName: SHEET_META[k]?.sheet || k, subject: n, checkers: [], editor: '', skipped: true } as SubjectRow)
     })
   }
