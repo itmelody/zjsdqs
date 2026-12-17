@@ -545,6 +545,42 @@ export function loadCompileOf(task: SaTaskRow): CompileState | null {
           })
         })
         if (!o.images || typeof o.images !== 'object') o.images = {}
+        // 旧版数据修复：映射表曾缺平阳/定海/镇海/安吉，安全管理主体被存成委托单位名（列表「委托单位=评估主体」同名）。
+        // 检测到该特征且现行映射已有对应养护单位时，就地改名并重键编制状态及五个隐患存储的关联键（不改隐患选择，未提交任务不动）
+        if (taskSubmittedOnce(task)) {
+          const expectMgmt = MAINTAINER_OF_UNIT[task.unitName]
+          const mgmtRow = o.subjects.find(s => s.sheetKey === 'mgmt')
+          if (expectMgmt && mgmtRow && mgmtRow.subject === task.unitName) {
+            const oldUid = mgmtRow.uid
+            const newUid = `mgmt||${expectMgmt}`
+            const oldPrefix = `${task.id}|${task.unitName}|`
+            const newPrefix = `${task.id}|${expectMgmt}|`
+            mgmtRow.subject = expectMgmt
+            mgmtRow.uid = newUid
+            ;(['sheets', 'sheetEdited', 'sheetOff', 'hazards', 'risks', 'images'] as const).forEach(m => {
+              const rec = (o as any)[m] as Record<string, unknown> | undefined
+              if (rec && oldUid in rec) { rec[newUid] = rec[oldUid]; delete rec[oldUid] }
+            })
+            ;[HAZARD_FIX_KEY, HAZARD_FORWARD_KEY, HAZARD_AUDIT_KEY, HAZARD_CONFIRM_KEY, HAZARD_SUPERVISED_KEY].forEach(sk => {
+              try {
+                const rawStore = window.localStorage.getItem(sk)
+                if (!rawStore) return
+                const store = JSON.parse(rawStore) as Record<string, any>
+                let changed = false
+                Object.keys(store).forEach(kk => {
+                  if (!kk.startsWith(oldPrefix)) return
+                  if (store[kk]?.unit === task.unitName) store[kk].unit = expectMgmt
+                  if (store[kk]?.lastFix?.unit === task.unitName) store[kk].lastFix.unit = expectMgmt
+                  store[newPrefix + kk.slice(oldPrefix.length)] = store[kk]
+                  delete store[kk]
+                  changed = true
+                })
+                if (changed) window.localStorage.setItem(sk, JSON.stringify(store))
+              } catch { /* 单库失败不影响其余 */ }
+            })
+            try { window.localStorage.setItem(`stdqs-sa-compile4-${task.id}`, JSON.stringify(o)) } catch { /* 忽略 */ }
+          }
+        }
         return o as CompileState
       }
     }
@@ -683,12 +719,17 @@ function rowOf(t: SaTaskRow, subject: string, sheetKey: string, level: string, d
 // v3：新增2条审核驳回演练数据（审核驳回状态+驳回意见）；通过条目补充审核意见；状态口径：待整改/待审核/审核通过/审核驳回
 // v4：驳回记录携带上次整改填报快照（lastFix，重新填报回显）；新增「待我整改」快筛演示数据（三任务集中整改填报20条）
 // ============================================================
-const HAZARD_DEMO_SEED_FLAG = 'stdqs-sa-hazard-demo-seeded-v6'
+const HAZARD_DEMO_SEED_FLAG = 'stdqs-sa-hazard-demo-seeded-v7'
 let demoSeedTried = false
 export function ensureHazardDemoSeeds(): void {
   if (demoSeedTried) return
   demoSeedTried = true
   try {
+    // 旧版编制数据迁移先行（安全管理主体改名+关联隐患存储重键）：须在读取各隐患存储前完成，避免内存旧键回写覆盖迁移结果
+    try {
+      const ts = useSaTasksStore()
+      ts.tasks.filter(t => t.status === '审核通过').forEach(t => { try { loadCompileOf(t) } catch { /* 单任务失败跳过 */ } })
+    } catch { /* pinia 未就绪时由后续各处 loadCompileOf 调用兑底（均带迁移） */ }
     if (window.localStorage.getItem(HAZARD_DEMO_SEED_FLAG)) return
     const day = 86400000
     const stamp = (offsetDays: number, hm: string) => {
@@ -792,6 +833,10 @@ export function ensureHazardDemoSeeds(): void {
         const compile = loadCompileOf(t)
         if (!compile) return
         const maintainer = maintainerOfUnit(t.unitName) || t.unitName
+        // 归一化本任务旧版本播种的计划填报（历经多个种子版本会叠加）：先清除模板条目再重挑，任意浏览器收敛到与全新浏览器一致
+        Object.keys(fixes).forEach(kk => {
+          if (kk.startsWith(`${t.id}|`) && FIX_TPL.includes(fixes[kk]?.desc)) delete fixes[kk]
+        })
         // 候选：检查项「是」隐患（与归集键同格式）；排除已有填报/转发/审核/确认记录，保留各专项演示场景
         const cands: string[] = []
         compile.subjects.forEach(s => {
