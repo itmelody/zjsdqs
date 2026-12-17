@@ -17,9 +17,10 @@
             <a-radio value="否">否</a-radio>
           </a-radio-group>
         </a-col>
-        <!-- 快筛（污水截图同款）：养护端=督办隐患/超期未确认时限；政府端=待我整改/督办隐患/超期未确认时限 -->
+        <!-- 快筛（污水截图同款）：养护端=督办隐患/待确认整改时限/超期未确认时限；政府端=待我整改/督办隐患/待确认整改时限/超期未确认时限 -->
         <a-col v-if="role === 'government'"><a-checkbox v-model:checked="sForm.mine">待我整改</a-checkbox></a-col>
         <a-col v-if="role === 'maintainer' || role === 'government'"><a-checkbox v-model:checked="sForm.supervised">督办隐患</a-checkbox></a-col>
+        <a-col v-if="role === 'maintainer' || role === 'government'"><a-checkbox v-model:checked="sForm.pendingConfirm">待确认整改时限</a-checkbox></a-col>
         <a-col v-if="role === 'maintainer' || role === 'government'"><a-checkbox v-model:checked="sForm.overdueConfirm">超期未确认时限</a-checkbox></a-col>
         <a-col><a-button type="primary" @click="() => {}">搜索</a-button><a-button style="margin-left: 8px" @click="resetSearch">重置</a-button></a-col>
       </a-row>
@@ -267,7 +268,7 @@ const YEAR_OPTIONS = ['2024', '2025', '2026']
 const STATUS_OPTIONS = ['待整改', '待审核', '审核驳回', '审核通过']
 const STATUS_CLASS: Record<string, string> = { 待整改: 'wait', 待审核: 'verify', 审核驳回: 'reject', 审核通过: 'done' }
 
-const sForm = ref({ unitName: '', subject: '', region: '', orgName: '', year: undefined as string | undefined, level: undefined as string | undefined, overdue: undefined as string | undefined, status: undefined as string | undefined, forward: undefined as string | undefined, mine: false, overdueConfirm: false, supervised: false })
+const sForm = ref({ unitName: '', subject: '', region: '', orgName: '', year: undefined as string | undefined, level: undefined as string | undefined, overdue: undefined as string | undefined, status: undefined as string | undefined, forward: undefined as string | undefined, mine: false, overdueConfirm: false, supervised: false, pendingConfirm: false })
 
 const columns = computed(() => {
   const base = [
@@ -337,6 +338,8 @@ const filteredRows = computed(() => allRows.value.filter(r => {
   // 待我整改（政府端全量视角）：尚未提交整改填报的隐患（含转发承接与待确认时限）
   if (sForm.value.mine && r.fix) return false
   if (sForm.value.overdueConfirm && r.overdueConfirm !== '是') return false
+  // 待确认整改时限：检查项期限为按计划实施且未设置时限的隐患（与待确认提示条同口径，含超期未确认的超集）
+  if (sForm.value.pendingConfirm && !(r.planBased && r.confirm?.choice !== '设置时限')) return false
   if (sForm.value.supervised && r.supervised !== '是') return false
   return true
 }))
@@ -461,7 +464,7 @@ function onForwardSubmitted() {
   forwardVisible.value = false
 }
 function levelColor(lv: string): string { return lv === '重大隐患' ? '#f5222d' : lv === '较大隐患' ? '#fa8c16' : '#1677ff' }
-function resetSearch() { sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, level: undefined, overdue: undefined, status: undefined, forward: undefined, mine: false, overdueConfirm: false, supervised: false } }
+function resetSearch() { sForm.value = { unitName: '', subject: '', region: '', orgName: '', year: undefined, level: undefined, overdue: undefined, status: undefined, forward: undefined, mine: false, overdueConfirm: false, supervised: false, pendingConfirm: false } }
 
 // 养护单位操作占位（本轮仅入口展示，逻辑待后续开发说明）：点击提示建设中
 function hintTodo(action: string) {
