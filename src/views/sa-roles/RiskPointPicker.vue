@@ -6,7 +6,6 @@
     </template>
     <div class="rp-head">
       <span class="rp-subject">{{ facility }}</span>
-      <span class="rp-tip">在地图上该设施的红色线路上点击选择风险源点位（红色水滴图标），选好后点击「确定」保存</span>
     </div>
     <div class="rp-map-wrap">
       <div ref="mapRef" class="rp-map"></div>
@@ -121,8 +120,7 @@ function confirmPick() {
 .hd-title { font-size: 16px; font-weight: 600; color: #1677ff; line-height: 1.2; padding-top: 2px;
   .hd-title-line { width: 64px; height: 3px; background: #1677ff; border-radius: 2px; margin-top: 6px; } }
 .rp-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px;
-  .rp-subject { font-size: 15px; font-weight: 600; color: rgba(0, 0, 0, 0.85); }
-  .rp-tip { font-size: 12.5px; color: rgba(0, 0, 0, 0.45); } }
+  .rp-subject { font-size: 15px; font-weight: 600; color: rgba(0, 0, 0, 0.85); } }
 .rp-map-wrap { position: relative; }
 .rp-map { width: 100%; height: 440px; border: 1px solid #d9d9d9; border-radius: 4px; }
 .rp-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #ff4d4f; font-size: 13px; background: #fff; }

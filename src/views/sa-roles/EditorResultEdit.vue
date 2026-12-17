@@ -135,7 +135,6 @@
       <div class="card-block">
         <div class="risk-id-head">
           <div class="block-title" style="margin-bottom: 0">重要风险源识别</div>
-          <span class="ri-hint">桥梁为Ⅱ类养护、Ⅲ类养护被认定为C级或D级，或服役年限超过30年；隧道技术状况评定为D、E级，或服役年限超过30年的，自动判定为重要风险源</span>
           <div v-if="!readOnly" class="ri-actions">
             <a-button @click="draftRiskIdentify">暂 存</a-button>
             <a-button type="primary" @click="saveRiskIdentify">保 存</a-button>
@@ -151,14 +150,21 @@
           class="risk-id-table"
           :locale="{ emptyText: '暂无风险源识别记录' }"
         >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'source'">
+          <template #bodyCell="{ column, record, index }">
+            <template v-if="column.key === 'idx'">{{ index + 1 }}</template>
+            <template v-else-if="column.key === 'source'">
               <a-input v-if="!readOnly" v-model:value="record.source" placeholder="请输入" />
               <span v-else>{{ record.source || '—' }}</span>
             </template>
             <template v-else-if="column.key === 'location'">
               <a-input v-if="!readOnly" v-model:value="record.location" placeholder="请输入" />
               <span v-else>{{ record.location || '—' }}</span>
+            </template>
+            <template v-else-if="column.key === 'facType'">
+              <a-select v-if="!readOnly" v-model:value="record.facType" size="small" style="width: 100%" placeholder="请选择" @change="onIdFacTypeChange(record)">
+                <a-select-option v-for="t in RISK_TYPE_OPTIONS" :key="t" :value="t">{{ t }}</a-select-option>
+              </a-select>
+              <span v-else>{{ record.facType || '—' }}</span>
             </template>
             <template v-else-if="column.key === 'big'">
               <a-select v-if="!readOnly" v-model:value="record.big" mode="multiple" size="small" style="width: 100%" placeholder="请选择（可多选）" popup-class-name="risk-opt-dropdown" :virtual="false" @change="onIdBigChange(record)">
@@ -176,7 +182,7 @@
             </template>
             <template v-else-if="column.key === 'facility'">
               <a-select v-if="!readOnly" v-model:value="record.facility" size="small" style="width: 100%" placeholder="请选择" show-search option-filter-prop="title" @change="onIdFacilityChange(record)">
-                <a-select-option v-for="n in task!.targets" :key="n" :value="n" :title="n">{{ n }}</a-select-option>
+                <a-select-option v-for="n in facilityOptionsOf(record)" :key="n" :value="n" :title="n">{{ n }}</a-select-option>
               </a-select>
               <span v-else>{{ record.facility || '—' }}</span>
             </template>
@@ -193,7 +199,6 @@
             </template>
           </template>
         </a-table>
-        <div v-if="!readOnly" class="ri-note">「重要风险源」「所在位置」手工录入；「风险源大类/小类」按导则附录B下拉选择（未选大类时小类不可选）；「设施名称」从本次评估对象中选择；「风险源点位」点击在地图上该设施线路处选点。自动判定行（桥梁Ⅱ/Ⅲ类养护C/D级或超30年、隧道D/E级或超30年）已预填，可修改或删除。</div>
       </div>
 
       <!-- 编制信息（污水同款：编制表单弹窗配置评分表，开启后按评估类型分组展示主体表 + 隐患合计） -->
@@ -880,7 +885,8 @@ interface SheetAnswer { has: '' | '是' | '否'; note: string; advice: string; p
 interface ExtraHazard { hid: number; level: string; desc: string; advice: string; photo: string }
 interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: string; sheetName: string; subject: string; checkers: string[]; editor: string; skipped?: boolean }
 // 重要风险源识别行（新流程前置步骤：表格式录入；大类/小类多选按导则附录B（与风险源识别地图同款），设施点位为地图点选坐标）
-interface RiskIdentifyRow { id: number; source: string; location: string; big: string[]; small: string[]; facility: string; lng: number | null; lat: number | null }
+// facType：设施类型（道路/桥梁/隧道），筛选设施名称下拉、自动判定预填同步写入
+interface RiskIdentifyRow { id: number; source: string; location: string; facType: string; big: string[]; small: string[]; facility: string; lng: number | null; lat: number | null }
 interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; risks: Record<string, RiskMark[]>; figures: string[][]; images: Record<string, string>; riskIdentify: RiskIdentifyRow[]; riskIdentifyAuto: boolean; selectedTargets: string[] | null; manualPicks?: string[] }
 
 // 编制信息状态（localStorage 按任务持久化；默认全部未启用，与污水一致）
@@ -970,13 +976,15 @@ const checkerStaffOptions = staffOfRole(CURRENT_ORG, '现场检查')
 
 // ===== 重要风险源识别（新流程前置步骤：表格式录入 + 桥梁/隧道档案条件自动判定预填 + 地图点选） =====
 const riskIdCols = [
-  { title: '重要风险源', key: 'source', width: 150 },
-  { title: '所在位置', key: 'location', width: 170 },
+  { title: '序号', key: 'idx', width: 56, align: 'center' as const },
+  { title: '重要风险源', key: 'source', width: 140 },
+  { title: '所在位置', key: 'location', width: 160 },
+  { title: '设施类型', key: 'facType', width: 110 },
   { title: '风险源大类', key: 'big', width: 130 },
-  { title: '风险源小类', key: 'small', width: 400 },
+  { title: '风险源小类', key: 'small', width: 380 },
   { title: '设施名称', key: 'facility', width: 150 },
-  { title: '风险源点位', key: 'point', width: 110, align: 'center' as const },
-  { title: '操作', key: 'op', width: 100, align: 'center' as const },
+  { title: '风险源点位', key: 'point', width: 100, align: 'center' as const },
+  { title: '操作', key: 'op', width: 96, align: 'center' as const },
 ]
 let riskIdSeq = Date.now()
 const nextRiskId = () => ++riskIdSeq
@@ -1005,8 +1013,37 @@ function onIdFacilityChange(row: any) {
   row.lat = null
   syncSelectedByRiskIdentify()
 }
+// 设施类型选项（识别表：大纲三分类）与映射（设施类型→设施名筛选池）
+const RISK_TYPE_OPTIONS = ['道路', '桥梁', '隧道']
+function facilityOptionsOf(row: any): string[] {
+  const all = task.value?.targets || []
+  if (!row.facType) return all
+  const type = row.facType
+  return all.filter(n => {
+    const t = typeOf(n)
+    if (type === '道路') return t === '城市道路'
+    if (type === '桥梁') return t === '城市桥梁' || t === '人行天桥'
+    return t === '城市隧道' || t === '人行地道'
+  })
+}
+// 设施类型变更：不适配的设施与大类/小类/点位同步重置
+function onIdFacTypeChange(row: any) {
+  if (row.facility && !facilityOptionsOf(row).includes(row.facility)) {
+    row.facility = ''
+    row.lng = null
+    row.lat = null
+    row.big = []
+    row.small = []
+  }
+  if (row.big || row.small) {
+    const types = row.facType === '道路' ? ['城市道路'] : row.facType === '桥梁' ? ['城市桥梁', '人行天桥'] : ['城市隧道', '人行地道']
+    const cats = riskIdCategories.filter(c => !c.types?.length || c.types.some(t => types.includes(t)))
+    row.big = (row.big || []).filter((b: string) => cats.some(c => c.big === b))
+    onIdBigChange(row)
+  }
+}
 function addRiskIdentifyRow() {
-  state.value.riskIdentify.push({ id: nextRiskId(), source: '', location: '', big: [], small: [], facility: '', lng: null, lat: null })
+  state.value.riskIdentify.push({ id: nextRiskId(), source: '', location: '', facType: '', big: [], small: [], facility: '', lng: null, lat: null })
 }
 function removeRiskIdentifyRow(row: any) {
   state.value.riskIdentify = state.value.riskIdentify.filter((x: RiskIdentifyRow) => x.id !== row.id)
@@ -1014,7 +1051,7 @@ function removeRiskIdentifyRow(row: any) {
 }
 // 滤除全空行（未录入的新增行不参与保存）
 function filteredIdentifyRows(): RiskIdentifyRow[] {
-  return state.value.riskIdentify.filter(r => String(r.source || '').trim() || String(r.location || '').trim() || (r.big || []).length || (r.small || []).length || r.facility || r.lng != null)
+  return state.value.riskIdentify.filter(r => String(r.source || '').trim() || String(r.location || '').trim() || r.facType || (r.big || []).length || (r.small || []).length || r.facility || r.lng != null)
 }
 // 暂存：不校验、不联动下游（识别表内容直接持久化）
 function draftRiskIdentify() {
@@ -1026,7 +1063,7 @@ function draftRiskIdentify() {
 // 保存：行完整性校验 → 映射维护主体风险源标注（各端详情/风险源归集下游口径不变）→ 首次保存后进入评估对象选择
 function saveRiskIdentify() {
   const rows = filteredIdentifyRows()
-  const miss = rows.find(r => !String(r.source || '').trim() || !String(r.location || '').trim() || !(r.big || []).length || !(r.small || []).length || !r.facility || r.lng == null || r.lat == null)
+  const miss = rows.find(r => !String(r.source || '').trim() || !String(r.location || '').trim() || !r.facType || !(r.big || []).length || !(r.small || []).length || !r.facility || r.lng == null || r.lat == null)
   if (rows.length && miss) { warnToast('存在未填写完整的识别行（重要风险源/所在位置/大类/小类/设施名称/点位均必填），请补全后再保存！'); return }
   state.value.riskIdentify = rows
   state.value.riskIdentifyAuto = true
@@ -1054,7 +1091,7 @@ const riskIdentifyView = computed<RiskIdentifyRow[]>(() => {
   const out: RiskIdentifyRow[] = []
   ;(Array.isArray(state.value.subjects) ? state.value.subjects : []).filter(s => s.sheetKey !== 'mgmt').forEach(s => {
     ;((state.value.risks || {})[s.uid] || []).forEach(m => {
-      out.push({ id: m.id, source: (m.small || [])[0] || (m.big || [])[0] || '重要风险源', location: m.note || '', big: [...(m.big || [])], small: [...(m.small || [])], facility: s.subject, lng: m.lng, lat: m.lat })
+      out.push({ id: m.id, source: (m.small || [])[0] || (m.big || [])[0] || '重要风险源', location: m.note || '', facType: riskTypeOfFacility(s.subject), big: [...(m.big || [])], small: [...(m.small || [])], facility: s.subject, lng: m.lng, lat: m.lat })
     })
   })
   return out
@@ -1195,12 +1232,32 @@ const chooseBtnLabel = computed(() => {
   const cnt = state.value.selectedTargets ? state.value.selectedTargets.length : chooseRiskSet.value.size
   return cnt > 0 && total ? `（已选${cnt}/${total}）` : ''
 })
-// 已选统计（编制信息区提示；按五类设施细分展示）
+// 设施类型大纲口径：设施名→道路/桥梁/隧道（识别表预填与联动用）
+function riskTypeOfFacility(name: string): string {
+  const t = typeOf(name)
+  if (t === '城市道路') return '道路'
+  if (t === '城市桥梁' || t === '人行天桥') return '桥梁'
+  return '隧道'
+}
+
+// 已选统计（编制信息区提示；按五类设施细分展示，含各类型风险源分布：如 2条城市桥梁（含1条重要风险源））
 const selectedStat = computed(() => {
   const list = state.value.selectedTargets
   if (!list || !list.length) return ''
-  const risk = list.filter(n => chooseRiskSet.value.has(n)).length
-  return `已选评估对象 ${list.length} 条：${typeBreakdown(list)}${risk ? `（重要风险源设施 ${risk} 条必评）` : ''}`
+  const mark = (n: string) => chooseRiskSet.value.has(n)
+  const cnt = new Map<string, { total: number; risk: number }>()
+  list.forEach(n => {
+    const t = typeOf(n)
+    const rec = cnt.get(t) || { total: 0, risk: 0 }
+    rec.total++
+    if (mark(n)) rec.risk++
+    cnt.set(t, rec)
+  })
+  const parts = FACILITY_TYPE_ORDER.filter(t => cnt.has(t)).map(t => {
+    const { total, risk } = cnt.get(t)!
+    return risk ? `${total}条${t}（含${risk}条重要风险源）` : `${total}条${t}`
+  })
+  return `已选评估对象 ${list.length} 条：${parts.join('、')}`
 })
 // 编制表单按钮可用：已选评估对象数量 > 0（已保存选择，或已识别出风险源设施即计为已选）或已有设施主体（兼容旧流程遗留数据）
 const configEnabled = computed(() => !!(state.value.selectedTargets?.length || chooseRiskSet.value.size || state.value.subjects.some(s => s.sheetKey !== 'mgmt')))
@@ -1321,7 +1378,7 @@ function defaultSubjects(sheetKey: string): SubjectRow[] {
 if (!readOnly && !state.value.riskIdentifyAuto && !state.value.riskIdentify.length) {
   const autos = autoRiskRowsOf(task.value?.targets || [], task.value?.region || '')
   autos.forEach(a => {
-    state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null })
+    state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, facType: riskTypeOfFacility(a.facility), big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null })
   })
   state.value.riskIdentifyAuto = true
   if (autos.length) {
@@ -1864,7 +1921,7 @@ function oneClickFill() {
   if (!state.value.riskIdentify.length) {
     const autos = autoRiskRowsOf(task.value.targets, task.value?.region || '')
     autos.forEach(a => {
-      state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null })
+      state.value.riskIdentify.push({ id: nextRiskId(), source: a.source, location: a.location, facType: riskTypeOfFacility(a.facility), big: [a.big], small: [a.small], facility: a.facility, lng: null, lat: null })
     })
     state.value.riskIdentifyAuto = true
   }
@@ -2258,9 +2315,8 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
   .content-text { color: rgba(0, 0, 0, 0.65); }
   .op-icon { cursor: pointer; font-size: 13px; color: #1677ff; } }
 .finish-tip { margin-bottom: 12px; font-size: 13.5px; color: rgba(0, 0, 0, 0.65); }
-// 重要风险源识别区块：标题栏（标题 + 自动判定口径提示 + 暂存/保存）与表格操作链接
-.risk-id-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
-  .ri-hint { flex: 1; font-size: 12.5px; color: rgba(0, 0, 0, 0.45); line-height: 1.6; }
+// 重要风险源识别区块：标题栏（标题 + 暂存/保存，右对齐）与表格操作链接
+.risk-id-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
   .ri-actions { display: flex; gap: 8px; } }
 .risk-id-table {
   // 表格布局锁定：列宽按 colgroup 配置固定，长文本在单元格内换行，不横向撑爆（须作用于内层 table 元素；
@@ -2279,8 +2335,6 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
     &.ri-op-del { color: #ff4d4f; margin-right: 0; } }
   .ri-point-link { color: rgba(0, 0, 0, 0.45); font-size: 12.5px;
     &.ri-point-set { color: #1677ff; } } }
-.ri-note { margin-top: 10px; font-size: 12.5px; color: rgba(0, 0, 0, 0.45); line-height: 1.7;
-  background: #fafafa; border-radius: 4px; padding: 8px 12px; }
 // 编制信息头部按钮组
 .compile-head-ops { display: flex; gap: 10px; }
 // 评估对象选择弹窗
