@@ -257,7 +257,7 @@ interface SubjectRow { uid: string; sheetKey: string; evalType: string; unit: st
 interface CompileState { enabled: Record<string, boolean>; subjects: SubjectRow[]; sheets: Record<string, SheetAnswer[]>; sheetEdited: Record<string, boolean>; sheetOff: Record<string, number[]>; hazards: Record<string, ExtraHazard[]>; risks: Record<string, RiskMark[]>; figures: string[][]; images: Record<string, string> }
 
 // 与 EditorResultEdit 同步的口径
-const FACILITY_TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '城市隧道', '人行地道']
+export const FACILITY_TYPE_ORDER = ['城市道路', '城市桥梁', '人行天桥', '城市隧道', '人行地道'] as const
 const MAINTAINER_OF_UNIT: Record<string, string> = {
   '杭州市市政设施管理中心': '杭州路桥集团股份有限公司',
   '义乌市市政设施管理中心': '义乌市市政工程有限公司',
@@ -271,8 +271,8 @@ const SHEET_UNIT: Record<string, string> = { mgmt: '安全管理', 城市道路:
 export function maintainerOfUnit(unitName: string): string | undefined {
   return MAINTAINER_OF_UNIT[unitName]
 }
-const TYPE_OF: Record<string, string> = { 道路: '城市道路', 桥梁: '城市桥梁', 天桥: '人行天桥', 隧道: '城市隧道', 地道: '人行地道' }
-function typeOf(name: string): string {
+export const TYPE_OF: Record<string, string> = { 道路: '城市道路', 桥梁: '城市桥梁', 天桥: '人行天桥', 隧道: '城市隧道', 地道: '人行地道' }
+export function typeOf(name: string): string {
   if (name.includes('地道') || name.includes('下穿通道')) return TYPE_OF.地道
   if (name.includes('天桥')) return TYPE_OF.天桥
   if (name.includes('隧道')) return TYPE_OF.隧道
@@ -293,14 +293,14 @@ import figRoad from '@/assets/sa-figures/fig-road.svg'
 import figBridge from '@/assets/sa-figures/fig-bridge.svg'
 import figTunnel from '@/assets/sa-figures/fig-tunnel.svg'
 import figKeyFacility from '@/assets/sa-figures/fig-key-facility.svg'
-const PHOTO_POOL: string[] = [photoRoadCrack, photoBridgeJoint, photoTunnelLeak, photoWarehouse]
+export const PHOTO_POOL: string[] = [photoRoadCrack, photoBridgeJoint, photoTunnelLeak, photoWarehouse]
 export const FIGURE_NAMES = [
   '城市道路隐患分布图（格式支持jpg/png）',
   '城市桥梁（含人行天桥）隐患分布图',
   '城市隧道（含人行地道）隐患分布图',
   '重点设施平面布置图及隐患分布图',
 ]
-const FIGURE_POOL: string[] = [figRoad, figBridge, figTunnel, figKeyFacility]
+export const FIGURE_POOL: string[] = [figRoad, figBridge, figTunnel, figKeyFacility]
 const CHECKLIST_OF: Record<string, ChecklistItem[]> = {
   mgmt: SAFETY_MGMT_CHECKLIST, 城市道路: ROAD_CHECKLIST, 城市桥梁: BRIDGE_CHECKLIST, 人行天桥: PEDESTRIAN_BRIDGE_CHECKLIST, 城市隧道: TUNNEL_CHECKLIST, 人行地道: UNDERPASS_CHECKLIST,
 }
