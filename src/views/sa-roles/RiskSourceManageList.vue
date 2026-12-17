@@ -14,7 +14,7 @@
         </a-col>
         <a-col><span class="search-label">设施类型：</span>
           <a-select v-model:value="sForm.facType" placeholder="请选择" style="width: 130px" allowClear>
-            <a-select-option v-for="u in FACILITY_TYPES" :key="u" :value="u">{{ u }}</a-select-option>
+            <a-select-option v-for="u in RISK_FACILITY_GROUPS" :key="u" :value="u">{{ unitShort(u) }}</a-select-option>
           </a-select>
         </a-col>
         <a-col><span class="search-label">风险源大类：</span>
@@ -82,7 +82,7 @@
             </div>
             <div class="dz-pair">
               <div class="dz-item"><span class="dz-label">安全评估年份</span><span class="dz-value">{{ current.year }}</span></div>
-              <div class="dz-item"><span class="dz-label">设施类型</span><span class="dz-value">{{ current.facilityType }}</span></div>
+              <div class="dz-item"><span class="dz-label">设施类型</span><span class="dz-value">{{ unitShort(current.unit) }}</span></div>
             </div>
             <div class="dz-item dz-item-block">
               <span class="dz-label">安评机构名称</span><span class="dz-value rs-org">{{ current.orgName }}</span>
@@ -126,8 +126,7 @@ import { ref, computed } from 'vue'
 import { message } from 'ant-design-vue'
 import { useSaTasksStore } from '@/stores/saTasks'
 import { collectRiskSources, maintainerOfUnit, type RsRow } from '@/utils/saHazardData'
-import { loadRiskConfig, evalUnitOfCategory, type RiskMark } from '@/utils/saRiskSourceData'
-import { FACILITY_TYPES } from '@/utils/saChecklistData'
+import { loadRiskConfig, evalUnitOfCategory, RISK_FACILITY_GROUPS, type RiskMark } from '@/utils/saRiskSourceData'
 import RiskMapEmbedded from './RiskMapEmbedded.vue'
 
 defineOptions({ name: 'RiskSourceManageList' })
@@ -140,6 +139,11 @@ const CURRENT_ORG = '浙江省安全评估有限公司'
 const store = useSaTasksStore()
 
 const YEAR_OPTIONS = ['2024', '2025', '2026']
+
+// 设施类型口径与「重要风险源配置」联动：三类（道路/桥梁/隧道）；
+// 行数据 unit 为归并单元（人行天桥→城市桥梁、人行地道→城市隧道），展示层统一映射短名
+const RS_UNIT_SHORT: Record<string, string> = { 城市道路: '道路', 城市桥梁: '桥梁', 城市隧道: '隧道' }
+const unitShort = (u: string): string => RS_UNIT_SHORT[u] || u
 
 const sForm = ref({
   unitName: '', subject: '', region: '', orgName: '',
@@ -155,7 +159,7 @@ const columns = [
   { title: '所属地区', dataIndex: 'region', key: 'region', width: 120, customRender: ({ record }: { record: RsRow }) => record.region || '—' },
   { title: '安评机构名称', dataIndex: 'orgName', key: 'orgName', width: 170, ellipsis: true },
   { title: '安全评估年份', dataIndex: 'year', key: 'year', width: 100, align: 'center' as const },
-  { title: '设施类型', dataIndex: 'facilityType', key: 'facilityType', width: 100, align: 'center' as const },
+  { title: '设施类型', dataIndex: 'unit', key: 'unit', width: 100, align: 'center' as const, customRender: ({ text }: { text: string }) => unitShort(text) },
   { title: '风险源大类', key: 'big', width: 210 },
   { title: '风险源小类', key: 'small', width: 330 },
   { title: '备注', key: 'note', width: 200 },
@@ -198,7 +202,8 @@ const filteredRows = computed(() => allRows.value.filter(r => {
   if (sForm.value.region && !(r.region || '').includes(sForm.value.region)) return false
   if (sForm.value.orgName && !r.orgName.includes(sForm.value.orgName)) return false
   if (sForm.value.year && r.year !== sForm.value.year) return false
-  if (sForm.value.facType && r.facilityType !== sForm.value.facType) return false
+  // 设施类型筛选与配置页同口径（三类归并）：unit 即归并单元，直接比对
+  if (sForm.value.facType && r.unit !== sForm.value.facType) return false
   // 风险源大类筛选：选项值「单元|大类」，行命中 = 同单元且大类列表包含（同名大类跨单元互不干扰）
   if (sForm.value.big) {
     const sep = sForm.value.big.indexOf('|')
@@ -217,7 +222,7 @@ function resetSearch() {
 function exportList() {
   const header = ['序号', '委托单位', '评估主体', '所属地区', '安评机构名称', '安全评估年份', '设施类型', '风险源大类', '风险源小类', '备注']
   const rows = filteredRows.value.map((r, i) => [
-    String(i + 1), r.unitName, r.subject, r.region || '', r.orgName, r.year, r.facilityType,
+    String(i + 1), r.unitName, r.subject, r.region || '', r.orgName, r.year, unitShort(r.unit),
     r.big.join('；'), r.small.join('；'), r.note || '',
   ])
   const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
