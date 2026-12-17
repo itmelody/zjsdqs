@@ -97,7 +97,8 @@ function handleSubmit() {
     message.warning({ content: '请填写意见反馈！', class: 'sa-hint-toast' })
     return
   }
-  saveHazardAudit(props.row.key, { choice: pass ? '通过' : '驳回', note: pass ? '' : rejectNote.value.trim(), time: nowStamp() })
+  // 驳回时把上次整改填报内容快照进审核记录（lastFix）：重新填报时回显，保留整改过程记录；时间上填报早于本次审核
+  saveHazardAudit(props.row.key, { choice: pass ? '通过' : '驳回', note: pass ? '' : rejectNote.value.trim(), time: nowStamp(), lastFix: pass || !props.row.fix ? undefined : { ...props.row.fix } })
   if (!pass) {
     removeHazardFix(props.row.key)   // 驳回：退回整改（状态回待整改，养护单位重新填报）
     message.success({ content: `审核结果：驳回，隐患已退回养护单位重新整改。意见反馈：${rejectNote.value.trim()}`, class: 'sa-hint-toast' })

@@ -38,6 +38,14 @@
           <div class="dz-node-name">整改</div>
           <div class="dz-node-body">
             <div class="dz-line-row"><span class="dz-label">当前状态：</span><span :class="['status-tag', `s-${STATUS_CLASS[row.status] || 'wait'}`]">{{ row.status }}</span></div>
+            <!-- 审核驳回退回：显示上次整改填报内容（时间早于审核驳回时间，供重新填报对照补正） -->
+            <template v-if="row.status === '审核驳回' && row.audit?.lastFix">
+              <div class="dz-line-row"><span class="dz-label">上次整改单位：</span><span class="dz-value">{{ row.audit.lastFix.unit }}</span><span class="dz-gap"></span><span class="dz-label">提交时间：</span><span class="dz-value">{{ row.audit.lastFix.submitTime }}</span></div>
+              <div class="dz-line-row"><span class="dz-label">上次整改描述：</span><span class="dz-value">{{ row.audit.lastFix.desc }}</span></div>
+              <div class="dz-line-row"><span class="dz-label">上次整改后照片：</span>
+                <img v-for="(ph, i) in row.audit.lastFix.photos" :key="i" :src="ph" class="dz-photo" style="margin-right: 8px" @click="previewPhoto(ph)" />
+              </div>
+            </template>
             <!-- 填报表单（单列通栏，必填红星；按污水整改弹窗逐项对齐）；已提交（readonly）→ 只读回显，等编制人审核 -->
             <template v-if="!readonly">
               <div class="fix-form">
@@ -110,11 +118,12 @@ const STATUS_CLASS: Record<string, string> = { 待整改: 'wait', 待审核: 've
 const fixForm = ref<{ desc: string }>({ desc: '' })
 const uploadItems = ref<UploadFile[]>([])
 
-// 打开弹窗：回显已提交的整改内容（可修改后重新提交）
+// 打开弹窗：回显已提交的整改内容；审核驳回退回时回显上次整改填报（lastFix，作为补正编辑起点）
 watch(() => props.open, (v) => {
   if (v && props.row) {
-    fixForm.value.desc = props.row.fix?.desc || ''
-    uploadItems.value = (props.row.fix?.photos || []).map((url, i) => ({
+    const base = props.row.fix || props.row.audit?.lastFix
+    fixForm.value.desc = base?.desc || ''
+    uploadItems.value = (base?.photos || []).map((url, i) => ({
       uid: `re_${i}`, name: `整改照片${i + 1}.jpg`, status: 'done', thumbUrl: url, url,
     }))
   }

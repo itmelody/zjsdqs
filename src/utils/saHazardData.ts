@@ -5,7 +5,7 @@
 // 数据源与编制页一致（stdqs-sa-compile4-{taskId}）；种子任务无本机数据时按同规则演示构建并写回，
 // 保证隐患管理页与详情页数据一致（规则与 EditorResultEdit.buildSeedCompile 同步维护）
 // ============================================================
-import type { SaTaskRow } from '@/stores/saTasks'
+import { useSaTasksStore, type SaTaskRow } from '@/stores/saTasks'
 
 export interface HzRow {
   key: string
@@ -82,6 +82,7 @@ export interface HazardAudit {
   choice: '通过' | '驳回'
   note: string    // 意见反馈（驳回时必填：退回整改的说明）
   time: string
+  lastFix?: HazardFix   // 驳回时的上次整改填报快照（重新填报时回显，保留整改过程记录；时间早于审核时间）
 }
 const HAZARD_AUDIT_KEY = 'stdqs-sa-hazard-audit-v1'
 export function loadHazardAudits(): Record<string, HazardAudit> {
@@ -751,18 +752,60 @@ export function ensureHazardDemoSeeds(): void {
     }
 
     // 审核：迎宾大道整改结果审核通过（闭环演示）；天桥栏杆松动/隧道止水带被驳回（退回重新整改演示，详情可见驳回意见）
+    // 驳回记录携带上次整改填报快照（lastFix）：提交时间早于审核驳回时间，重新填报时回显供补正
     const audits = readStore<Record<string, HazardAudit>>(HAZARD_AUDIT_KEY)
-    const putAudit = (key: string, choice: '通过' | '驳回', note: string, days: number, hm: string) => {
-      if (!audits[key]) audits[key] = { choice, note, time: stamp(days, hm) }
+    const putAudit = (key: string, choice: '通过' | '驳回', note: string, days: number, hm: string, lastFix?: HazardFix) => {
+      if (!audits[key]) audits[key] = { choice, note, time: stamp(days, hm), lastFix }
     }
     putAudit(k('迎宾大道', '不明原因开裂、塌陷、冒水'), '通过', '已按要求完成注浆处治并重铺面层，复测无新增变形，同意该隐患销号。', 3, '16:52:09')
-    putAudit(k('世纪大道人行天桥', '栏杆构件存在松动错位等'), '驳回', '仅更换了松动构件，未附紧固件扭矩复检记录，且整改照片未覆盖全桥两侧，请补充完整后重新提交。', 2, '14:05:33')
-    putAudit(k('临平山隧道', '接缝处止水带外露，可能影响行车安全'), '驳回', '整改照片仅体现止水带复位，未见接缝渗水处理效果及止水带材料合格证明，请按整改要求完善后重新提交。', 1, '10:47:21')
+    putAudit(k('世纪大道人行天桥', '栏杆构件存在松动错位等'), '驳回', '仅更换了松动构件，未附紧固件扭矩复检记录，且整改照片未覆盖全桥两侧，请补充完整后重新提交。', 2, '14:05:33',
+      { desc: '已更换天桥西侧松动栏杆构件并整体复紧，现场通行正常，附整改前后对比照片。', photos: [PHOTO_POOL[1]], unit: MAINT, submitTime: stamp(3, '09:36:45') })
+    putAudit(k('临平山隧道', '接缝处止水带外露，可能影响行车安全'), '驳回', '整改照片仅体现止水带复位，未见接缝渗水处理效果及止水带材料合格证明，请按整改要求完善后重新提交。', 1, '10:47:21',
+      { desc: '已对洞身接缝外露止水带进行复位固定，同步对接缝渗水部位封堵处理。', photos: [PHOTO_POOL[2]], unit: MAINT, submitTime: stamp(2, '15:20:12') })
 
     // 督办：临平山隧道泄水孔堵塞隐患督办中完成整改（待审核销号，演示「督办隐患」筛选与是否督办列）
     const supervised = readStore<Record<string, HazardSupervised>>(HAZARD_SUPERVISED_KEY)
     const supKey = k('临平山隧道', '护坡或挡墙泄水孔堵塞，边沟淤塞，可能影响行车安全')
     if (!supervised[supKey]) supervised[supKey] = { time: stamp(2, '10:12:36') }
+
+    // 政府端「待我整改」快筛演示数据：平阳/定海/余杭三个审核通过任务各取部分隐患，
+    // 由养护单位集中提交整改填报（无审核记录 → 状态=待审核）；
+    // 勾选「待我整改」时这批被筛除，与未填报隐患形成明显筛选对比。
+    // 时间逻辑：填报时间均为近三天（晚于各任务审核通过时间，早于当前），时间线自洽。
+    try {
+      const taskStore = useSaTasksStore()
+      const PLAN: [number, number][] = [[3, 8], [6, 8], [14, 4]]
+      const FIX_TPL = [
+        '已按养护维修规范完成处置并现场复检合格，整改前后对比照片及过程资料已归档备查。',
+        '已完成修复加固并复查合格，同步完善日常巡查记录，纳入近期巡查重点复核范围。',
+        '已落实专项整治并复检合格，处置结果同步登记台账，后续按计划跟踪复核。',
+      ]
+      PLAN.forEach(([tid, need]) => {
+        const t = taskStore.tasks.find(x => x.id === tid)
+        if (!t || t.status !== '审核通过') return
+        const compile = loadCompileOf(t)
+        if (!compile) return
+        const maintainer = maintainerOfUnit(t.unitName) || t.unitName
+        // 候选：检查项「是」隐患（与归集键同格式）；排除已有填报/转发/审核/确认记录，保留各专项演示场景
+        const cands: string[] = []
+        compile.subjects.forEach(s => {
+          const list = CHECKLIST_OF[s.sheetKey] || []
+          const answers = compile.sheets[s.uid] || []
+          const off = new Set(compile.sheetOff[s.uid] || [])
+          answers.forEach((a, i) => {
+            if (off.has(i) || a.has !== '是' || !list[i]) return
+            cands.push([t.id, s.subject, '', list[i].desc].join('|').slice(0, 120))
+          })
+        })
+        const rest = cands.filter(p => !fixes[p] && !forwards[p] && !audits[p] && !confirms[p])
+        const step = Math.max(1, Math.floor(rest.length / need))
+        const picked: string[] = []
+        for (let i = 0; i < rest.length && picked.length < need; i += step) picked.push(rest[i])
+        picked.forEach((key, i) => {
+          if (!fixes[key]) fixes[key] = { desc: FIX_TPL[i % FIX_TPL.length], photos: [PHOTO_POOL[i % 4]], unit: maintainer, submitTime: stamp(1 + (i % 3), '09:12:45') }
+        })
+      })
+    } catch { /* pinia 未就绪或无任务数据时跳过，不影响既有种子 */ }
 
     window.localStorage.setItem(HAZARD_FIX_KEY, JSON.stringify(fixes))
     window.localStorage.setItem(HAZARD_FORWARD_KEY, JSON.stringify(forwards))
