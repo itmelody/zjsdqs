@@ -919,13 +919,13 @@ const checkerStaffOptions = staffOfRole(CURRENT_ORG, '现场检查')
 
 // ===== 重要风险源识别（新流程前置步骤：表格式录入 + 桥梁/隧道档案条件自动判定预填 + 地图点选） =====
 const riskIdCols = [
-  { title: '重要风险源', key: 'source', width: 180 },
-  { title: '所在位置', key: 'location', width: 210 },
-  { title: '风险源大类', key: 'big', width: 150 },
-  { title: '风险源小类', key: 'small', width: 300 },
-  { title: '设施名称', key: 'facility', width: 180 },
-  { title: '设施点位', key: 'point', width: 140 },
-  { title: '操作', key: 'op', width: 110, align: 'center' as const },
+  { title: '重要风险源', key: 'source', width: 150 },
+  { title: '所在位置', key: 'location', width: 170 },
+  { title: '风险源大类', key: 'big', width: 130 },
+  { title: '风险源小类', key: 'small', width: 420 },
+  { title: '设施名称', key: 'facility', width: 150 },
+  { title: '设施点位', key: 'point', width: 130 },
+  { title: '操作', key: 'op', width: 100, align: 'center' as const },
 ]
 let riskIdSeq = Date.now()
 const nextRiskId = () => ++riskIdSeq
@@ -2175,6 +2175,18 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
   .ri-hint { flex: 1; font-size: 12.5px; color: rgba(0, 0, 0, 0.45); line-height: 1.6; }
   .ri-actions { display: flex; gap: 8px; } }
 .risk-id-table {
+  // 表格布局锁定：列宽按 colgroup 配置固定，长文本在单元格内换行，不横向撑爆（须作用于内层 table 元素；
+  // antd css-in-js 后加载会覆盖，!important 提权）
+  :deep(table) { table-layout: fixed !important; width: 100% !important; }
+  // 多选下拉（大类/小类）：选中标签超长文本强制换行（附录B小类原文 30~80 字），标签容器不被撑开
+  .ant-select-multiple :deep(.ant-select-selector) { max-width: 100%; }
+  .ant-select-multiple :deep(.ant-select-selection-item) { max-width: 100%; overflow: visible; white-space: normal !important; word-break: break-all !important; line-height: 20px; height: auto; min-height: 24px; padding: 1px 4px 1px 8px; }
+  // 标签内容子元素：antd 默认单行省略号，放开为多行
+  .ant-select-multiple :deep(.ant-select-selection-item-content) { display: block; width: 100%; white-space: normal !important; word-break: break-all !important; overflow: visible !important; text-overflow: unset !important; }
+  .ant-select-multiple :deep(.ant-select-selection-overflow) { flex-wrap: wrap; gap: 2px 4px; }
+  .ant-select-multiple :deep(.ant-select-selection-overflow-item) { flex: 0 1 auto; max-width: 100%; }
+  // 单元格内容不撑列
+  :deep(.ant-table-cell) { overflow-wrap: anywhere; }
   .ri-op-link { color: #1677ff; margin-right: 8px;
     &.ri-op-del { color: #ff4d4f; margin-right: 0; } }
   .ri-point-link { color: #1677ff; font-size: 12.5px; } }
