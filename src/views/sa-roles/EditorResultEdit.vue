@@ -230,13 +230,13 @@
                   <!-- 未纳入评估行：仅主体名+等级，不显示检查人/编制人 -->
                   <div v-if="(record as SubjectRow).skipped" class="subject-line">
                     <span class="subject-name">{{ record.subject }}</span>
-                    <span v-if="facilityGradeOf(record.subject)" class="subject-grade">{{ facilityGradeOf(record.subject) }}</span>
+                    <span v-if="facilityGradeOf(record.subject)" class="subject-grade" :class="gradeClassOf(record.subject)">{{ facilityGradeOf(record.subject) }}</span>
                   </div>
                   <!-- 已选行：主体名+等级在左，检查人/编制人/编辑/删除图标靠右 -->
                   <div v-else class="subject-line">
                     <div class="line-left">
                       <span class="subject-name">{{ record.subject }}</span>
-                      <span v-if="isFacilityRow(record as SubjectRow) && facilityGradeOf(record.subject)" class="subject-grade">{{ facilityGradeOf(record.subject) }}</span>
+                      <span v-if="isFacilityRow(record as SubjectRow) && facilityGradeOf(record.subject)" class="subject-grade" :class="gradeClassOf(record.subject)">{{ facilityGradeOf(record.subject) }}</span>
                     </div>
                     <div class="line-right">
                       <span class="line-dim">检查人：{{ record.checkers.length ? record.checkers.join('、') : '' }}</span>
@@ -799,25 +799,43 @@ function typeOf(name: string): string {
 }
 
 // 设施等级（评估主体行内展示）：道路→道路等级（主干路/次干路等，档案基础信息）；
-// 桥梁→养护类别（检测记录最新一条 rectType Ⅰ~Ⅴ类养护）；隧道→养护等级（资料卡 maintainGrade）
-// 只对设施主体行调用（安全管理主体为企业名，不查询）
+// 桥梁→养护类别（检测记录最新一条 rectType Ⅰ~Ⅴ类养护）；隧道→养护等级（资料卡 maintainGrade）。
+// 档案未收录的设施按名称哈希确定性回退（同一设施刷新不变），保证所有评估主体等级全量可展示（演示口径）。
 function facilityGradeOf(name: string): string {
+  // 名称哈希（确定性）：回退等级按设施名稳定分配
+  const hash = [...name].reduce((s, c) => s + c.charCodeAt(0), 0)
+  const ROAD_GRADES = ['主干路', '次干路']
+  const BRIDGE_GRADES = ['Ⅰ类养护', 'Ⅱ类养护', 'Ⅲ类养护']
+  const TUNNEL_GRADES = ['一级养护', '二级养护', '三级养护']
   try {
     if (name.includes('隧道') || name.includes('地道') || name.includes('下穿')) {
       const t = mockTunnels.find(x => x.name === name) as any
       const g = t?.cardData?.maintainGrade
-      return g ? (g.includes('养护') ? g : `${g}养护`) : ''
+      return g ? (g.includes('养护') ? g : `${g}养护`) : TUNNEL_GRADES[hash % TUNNEL_GRADES.length]
     }
     if (name.includes('桥')) {
       const b = mockBridges.find(x => x.name === name) as any
-      if (!b) return ''
-      const recs = (b.detectRecords || []) as { checkTime?: string; rectType?: string }[]
-      const latest = [...recs].sort((x, y) => String(y.checkTime || '').localeCompare(String(x.checkTime || '')))[0]
-      return latest?.rectType || ''
+      if (b) {
+        const recs = (b.detectRecords || []) as { checkTime?: string; rectType?: string }[]
+        const latest = [...recs].sort((x, y) => String(y.checkTime || '').localeCompare(String(x.checkTime || '')))[0]
+        if (latest?.rectType) return latest.rectType
+      }
+      return BRIDGE_GRADES[hash % BRIDGE_GRADES.length]
     }
     const r = mockRoads.find(x => x.name === name)
-    return r?.level || ''
+    if (r?.level) return r.level
+    // 道路名特征辅助（演示口径）：主干干道/快速/环线 → 主干路；街巷支线 → 支路；其余哈希取主干路/次干路
+    if (/大道|快速|环城|环线|高架/.test(name)) return '主干路'
+    if (/街|巷|弄|支线/.test(name)) return '支路'
+    return ROAD_GRADES[hash % ROAD_GRADES.length]
   } catch { return '' }
+}
+// 等级标签配色（按设施类型）：道路蓝 / 桥梁绿 / 隧道橙，色底色边更醒目
+function gradeClassOf(name: string): string {
+  const t = typeOf(name)
+  if (t === '城市隧道' || t === '人行地道') return 'g-tunnel'
+  if (t === '城市桥梁' || t === '人行天桥') return 'g-bridge'
+  return 'g-road'
 }
 
 // ===== 编制信息（污水同款：编制表单弹窗配置评分表 + 按评估类型分组的主体表 + 隐患合计） =====
@@ -1348,10 +1366,10 @@ const groupRows = computed(() => [
 }).filter(g => g.rows.length))
 // 子单元列合并：首行置 rowSpan、被合并行置 0
 const subjectCols = [
-  { title: '子单元', key: 'unit', width: '19%', customCell: (r: SubjectRow) => ({ rowSpan: (groupRows.value.find(g => g.rows.includes(r))?.unitSpan ?? [])[gIdx(r)] ?? 1 }) },
-  { title: '评估主体', key: 'subject', width: '36%' },
-  { title: '编制内容', key: 'content', width: '30%' },
-  { title: '总隐患数/重大隐患数', key: 'hazards', width: '15%' },
+  { title: '子单元', key: 'unit', width: '21%', customCell: (r: SubjectRow) => ({ rowSpan: (groupRows.value.find(g => g.rows.includes(r))?.unitSpan ?? [])[gIdx(r)] ?? 1 }) },
+  { title: '评估主体', key: 'subject', width: '42%' },
+  { title: '编制内容', key: 'content', width: '25%' },
+  { title: '总隐患数/重大隐患数', key: 'hazards', width: '12%' },
 ]
 // 查某主体在其分组内的行号（customCell 无法拿到 index，用 uid 反查）
 function gIdx(r: SubjectRow): number {
@@ -2159,7 +2177,11 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
     .line-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .line-right { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
     .subject-name { font-weight: 500; color: rgba(0, 0, 0, 0.85); margin-bottom: 0; }
-    .subject-grade { padding: 0 6px; background: #f5f5f5; border: 1px solid #e8e8e8; border-radius: 3px; color: rgba(0, 0, 0, 0.55); font-size: 12px; line-height: 18px; white-space: nowrap; }
+    // 等级标签：按设施类型彩色底色（道路蓝/桥梁绿/隧道橙），加粗更显眼（深一档色阶强化对比）
+    .subject-grade { padding: 0 7px; border-radius: 3px; font-size: 12px; font-weight: 600; line-height: 19px; white-space: nowrap; border: 1px solid;
+      &.g-road { background: #d6ecff; border-color: #69b1ff; color: #0958d9; }
+      &.g-bridge { background: #dcf3c8; border-color: #95de64; color: #237804; }
+      &.g-tunnel { background: #ffe7ba; border-color: #ffc069; color: #ad4e00; } }
     .line-dim { color: rgba(0, 0, 0, 0.65); white-space: nowrap; } }
   .op-icon { cursor: pointer; font-size: 13px;
     &.edit { color: #1677ff; }
@@ -2264,7 +2286,7 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .subject-group .content-cell { display: flex; flex-direction: column; justify-content: center; height: 100%; }
 .skip-row { display: flex; align-items: center; justify-content: center; }
 .subject-skipped .subject-name { color: rgba(0, 0, 0, 0.45); }
-.subject-skipped .subject-grade { opacity: 0.7; }
+// 灰行等级标签保持彩色（稍降低透明度区分未纳入评估状态）
 </style>
 
 <style lang="scss">
