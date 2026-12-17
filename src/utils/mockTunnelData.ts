@@ -1856,6 +1856,12 @@ const mockTunnels: TunnelItem[] = [
     policeContact: '赵刚',
     policeContactPhone: '0571-88000004',
     tunnelLocation: '杭州市上城区万松岭路段',
+    cardData: {
+      name: '万松岭隧道', roadName: '万松岭路', district: '杭州市上城区',
+      maintainUnit: '杭州路桥集团股份有限公司',
+      maintainGrade: '二级', roadGrade: '主干路',
+      buildDate: '2005-09-28',
+    },
   },
 ]
 

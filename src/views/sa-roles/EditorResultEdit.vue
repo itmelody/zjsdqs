@@ -228,18 +228,17 @@
               </template>
               <template v-else-if="column.key === 'subject'">
                 <div class="subject-cell" :class="{ 'subject-skipped': (record as SubjectRow).skipped }">
-                  <template v-if="!(record as SubjectRow).skipped">
-                    <div class="subject-name">{{ record.subject }}</div>
-                    <div class="checker-line">检查人：{{ record.checkers.length ? record.checkers.join('、') : '' }}</div>
-                    <div class="subject-line">
-                      <span>编制人：{{ record.editor }}</span>
-                      <template v-if="!readOnly">
-                        <EditOutlined class="op-icon edit" @click="openEditSubject(record)" />
-                        <DeleteOutlined class="op-icon del" @click="removeSubjectRow(record)" />
-                      </template>
-                    </div>
-                  </template>
-                  <div v-else class="subject-name">{{ record.subject }}</div>
+                  <!-- 评估主体、等级、检查人、编制人、编辑/删除 同行展示（超宽自动换行） -->
+                  <div class="subject-line">
+                    <span class="subject-name">{{ record.subject }}</span>
+                    <span v-if="isFacilityRow(record as SubjectRow) && facilityGradeOf(record.subject)" class="subject-grade">{{ facilityGradeOf(record.subject) }}</span>
+                    <span class="line-dim">检查人：{{ record.checkers.length ? record.checkers.join('、') : '' }}</span>
+                    <span class="line-dim">编制人：{{ record.editor || '—' }}</span>
+                    <template v-if="!readOnly && !(record as SubjectRow).skipped">
+                      <EditOutlined class="op-icon edit" @click="openEditSubject(record)" />
+                      <DeleteOutlined class="op-icon del" @click="removeSubjectRow(record)" />
+                    </template>
+                  </div>
                 </div>
               </template>
               <template v-else-if="column.key === 'content'">
@@ -697,6 +696,9 @@ import { useSaTasksStore } from '@/stores/saTasks'
 import { staffOfRole } from '@/utils/saStaffData'
 import { ensureDetailCompile, taskSubmittedOnce, buildDensityPlan } from '@/utils/saHazardData'
 import { autoRiskRowsOf, riskCategoriesFor, facilityRouteOf, loadRiskConfig, type RiskMark, type RiskCategory } from '@/utils/saRiskSourceData'
+import { mockBridges } from '@/utils/mockData'
+import { mockRoads } from '@/utils/mockRoadData'
+import { mockTunnels } from '@/utils/mockTunnelData'
 import RiskMapModal from './RiskMapModal.vue'
 import RiskPointPicker from './RiskPointPicker.vue'
 import type { ChecklistItem } from '@/utils/saChecklistData'
@@ -786,6 +788,28 @@ function typeOf(name: string): string {
   if (name.includes('隧道')) return TYPE_OF.隧道
   if (name.includes('桥')) return TYPE_OF.桥梁
   return TYPE_OF.道路
+}
+
+// 设施等级（评估主体行内展示）：道路→道路等级（主干路/次干路等，档案基础信息）；
+// 桥梁→养护类别（检测记录最新一条 rectType Ⅰ~Ⅴ类养护）；隧道→养护等级（资料卡 maintainGrade）
+// 只对设施主体行调用（安全管理主体为企业名，不查询）
+function facilityGradeOf(name: string): string {
+  try {
+    if (name.includes('隧道') || name.includes('地道') || name.includes('下穿')) {
+      const t = mockTunnels.find(x => x.name === name) as any
+      const g = t?.cardData?.maintainGrade
+      return g ? (g.includes('养护') ? g : `${g}养护`) : ''
+    }
+    if (name.includes('桥')) {
+      const b = mockBridges.find(x => x.name === name) as any
+      if (!b) return ''
+      const recs = (b.detectRecords || []) as { checkTime?: string; rectType?: string }[]
+      const latest = [...recs].sort((x, y) => String(y.checkTime || '').localeCompare(String(x.checkTime || '')))[0]
+      return latest?.rectType || ''
+    }
+    const r = mockRoads.find(x => x.name === name)
+    return r?.level || ''
+  } catch { return '' }
 }
 
 // ===== 编制信息（污水同款：编制表单弹窗配置评分表 + 按评估类型分组的主体表 + 隐患合计） =====
@@ -2122,11 +2146,12 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
   .unit-name-line { display: flex; align-items: center; gap: 10px; }
   .del-link { color: #f5222d; font-size: 12.5px; white-space: nowrap; } }
 .subject-cell { line-height: 1.9; font-size: 13.5px;
-  .subject-name { font-weight: 500; color: rgba(0, 0, 0, 0.85); margin-bottom: 2px; }
-  .checker-line { color: rgba(0, 0, 0, 0.65); }
-  // 编制人左对齐，编辑/删除图标在同一行的右下角（污水同款）
-  .subject-line { display: flex; align-items: center; gap: 8px;
-    .op-icon.edit { margin-left: auto; } }
+  // 主体、等级、检查人、编制人、编辑/删除图标：同行横排（超宽自动换行）
+  .subject-line { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; row-gap: 2px;
+    .subject-name { font-weight: 500; color: rgba(0, 0, 0, 0.85); margin-bottom: 0; }
+    // 设施等级标签：主体名右侧灰色小标签
+    .subject-grade { padding: 0 6px; background: #f5f5f5; border: 1px solid #e8e8e8; border-radius: 3px; color: rgba(0, 0, 0, 0.55); font-size: 12px; line-height: 18px; white-space: nowrap; }
+    .line-dim { color: rgba(0, 0, 0, 0.65); white-space: nowrap; } }
   .op-icon { cursor: pointer; font-size: 13px;
     &.edit { color: #1677ff; }
     &.del { color: #f5222d; } } }
@@ -2226,7 +2251,10 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .compile-head-ops .compile-form-btn:disabled { cursor: not-allowed; opacity: 0.5; }
 // 未选评估对象虚拟行（本次未纳入评估）：灰字标签、主体名置灰
 .skip-tag { display: inline-block; padding: 1px 10px; border-radius: 12px; background: #f5f5f5; border: 1px solid #e8e8e8; color: rgba(0, 0, 0, 0.45); font-size: 12px; line-height: 1.6; }
+// 未纳入评估行：编制内容列内灰标签水平居中
+.skip-row { text-align: center; }
 .subject-skipped .subject-name { color: rgba(0, 0, 0, 0.45); }
+.subject-skipped .subject-grade { opacity: 0.7; }
 </style>
 
 <style lang="scss">
