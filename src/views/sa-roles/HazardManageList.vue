@@ -92,11 +92,8 @@
             </template>
             <!-- 转发来的隐患：整改填报（填报单位=转发到的设施管理单位） -->
             <a v-else-if="(record as HzRow).forwarded" class="act-link" style="margin-left: 0" @click="openFix(record as HzRow)">整改填报</a>
-            <!-- 未填报的普通隐患（「待我整改」列表主体）：整改填报（填报单位=委托单位关联养护单位）+ 详情 -->
-            <template v-else>
-              <a class="act-link" style="margin-left: 0" @click="openFix(record as HzRow)">整改填报</a>
-              <a style="color: #1677ff; font-weight: 500" @click="openDetail(record as HzRow)">详情</a>
-            </template>
+            <!-- 未填报的普通隐患（「待我整改」列表主体）：仅整改填报（弹窗内含隐患详情+流程线，与其他角色端填报入口同口径） -->
+            <a v-else class="act-link" style="margin-left: 0" @click="openFix(record as HzRow)">整改填报</a>
           </template>
           <!-- 养护单位端：已转发的隐患不可再次转发/整改填报，仅保留详情；已提交整改填报 → 只剩「详情」（只读回显整改内容，等编制人审核）；未提交按确认状态流转 -->
           <template v-else-if="role === 'maintainer'">
