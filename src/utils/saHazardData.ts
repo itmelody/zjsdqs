@@ -679,7 +679,7 @@ function rowOf(t: SaTaskRow, subject: string, sheetKey: string, level: string, d
 // v3：新增2条审核驳回演练数据（审核驳回状态+驳回意见）；通过条目补充审核意见；状态口径：待整改/待审核/审核通过/审核驳回
 // v4：驳回记录携带上次整改填报快照（lastFix，重新填报回显）；新增「待我整改」快筛演示数据（三任务集中整改填报20条）
 // ============================================================
-const HAZARD_DEMO_SEED_FLAG = 'stdqs-sa-hazard-demo-seeded-v4'
+const HAZARD_DEMO_SEED_FLAG = 'stdqs-sa-hazard-demo-seeded-v5'
 let demoSeedTried = false
 export function ensureHazardDemoSeeds(): void {
   if (demoSeedTried) return
@@ -755,8 +755,9 @@ export function ensureHazardDemoSeeds(): void {
     // 审核：迎宾大道整改结果审核通过（闭环演示）；天桥栏杆松动/隧道止水带被驳回（退回重新整改演示，详情可见驳回意见）
     // 驳回记录携带上次整改填报快照（lastFix）：提交时间早于审核驳回时间，重新填报时回显供补正
     const audits = readStore<Record<string, HazardAudit>>(HAZARD_AUDIT_KEY)
+    // 驳回记录无条件覆盖写入：旧版浏览器残留的无 lastFix 驳回记录（v3 种子）在 flag 升级重建时强制刷新为带整改快照的新版演示数据
     const putAudit = (key: string, choice: '通过' | '驳回', note: string, days: number, hm: string, lastFix?: HazardFix) => {
-      if (!audits[key]) audits[key] = { choice, note, time: stamp(days, hm), lastFix }
+      audits[key] = { choice, note, time: stamp(days, hm), lastFix }
     }
     putAudit(k('迎宾大道', '不明原因开裂、塌陷、冒水'), '通过', '已按要求完成注浆处治并重铺面层，复测无新增变形，同意该隐患销号。', 3, '16:52:09')
     putAudit(k('世纪大道人行天桥', '栏杆构件存在松动错位等'), '驳回', '仅更换了松动构件，未附紧固件扭矩复检记录，且整改照片未覆盖全桥两侧，请补充完整后重新提交。', 2, '14:05:33',
