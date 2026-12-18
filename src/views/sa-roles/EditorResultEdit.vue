@@ -1157,7 +1157,7 @@ function openPointPicker(row: any) {
   pointPickerVisible.value = true
 }
 function onPointPicked(lng: number, lat: number) {
-  if (pointPickerRow.value) { pointPickerRow.value.lng = lng; pointPickerRow.value.lat = lat }
+  if (pointPickerRow.value) { pointPickerRow.value.lng = lng; pointPickerRow.value.lat = lat; persistCompile() }
   pointPickerVisible.value = false
 }
 

@@ -55,11 +55,13 @@ function placeMarker(lng: number, lat: number) {
   const AMap = (window as any).AMap
   if (!AMap || !map) return
   if (marker) { try { map.remove(marker) } catch { /* 忽略 */ } }
-  // 与风险源识别地图同款红色水滴图标（带感叹号，尖端即坐标点）
+  // 与风险源识别地图同款红色水滴图标（带感叹号，尖端即坐标点）；
+  // bubble：点击水滴仍透传为地图事件（点标记位置可重新选点/换位置）
   marker = new AMap.Marker({
     position: [lng, lat],
     content: '<div class="rp-marker"><div class="rp-pin"><div class="rp-pin-icon">!</div></div></div>',
     anchor: 'bottom-center',
+    bubble: true,
   })
   map.add(marker)
   picked.value = { lng, lat }
@@ -98,7 +100,8 @@ function initMap() {
     viewMode: '2D',
   })
   // 设施线路走向：红色实线（与风险源识别地图同款）
-  routeLine = new AMap.Polyline({ path: route, strokeColor: '#f5222d', strokeWeight: 6, strokeOpacity: 0.9, lineJoin: 'round', showDir: true })
+  // bubble：点击折线本身也透传为地图事件，否则"点在线上选不了点"（折线默认拦截点击）
+  routeLine = new AMap.Polyline({ path: route, strokeColor: '#f5222d', strokeWeight: 6, strokeOpacity: 0.9, lineJoin: 'round', showDir: true, bubble: true })
   map.add(routeLine)
   // 已有点位回显（已保存过的行重新打开时显示原点位；只读端查看传入即显示）
   if (props.lng != null && props.lat != null) placeMarker(props.lng, props.lat)
