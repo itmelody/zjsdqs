@@ -467,7 +467,6 @@
     <!-- 评估对象选择弹窗（风险源识别保存后进入，树形穿梭框版式与新增任务同款）：
          重要风险源设施锁定必评（不进待选池、右侧带必评标记不可移出），其余可随机抽取30%或手动勾选 -->
     <a-modal v-model:open="chooseVisible" title="评估对象选择" width="980px" okText="确 定" cancelText="取 消" @ok="confirmChoose" @cancel="chooseVisible = false">
-       <div class="choose-tip">重要风险源清单里的设施默认全部纳入评估（右侧<span class="ct-risk">必评</span>红标且复选框置灰不可取消）；其余设施可点击「随机抽取30%」自动抽取（可反复抽取），或在左侧勾选后点击「添 加」手动纳入。</div>
       <div class="choose-bar">
         <span class="choose-stat">已选 <b>{{ selectedNames.length }}</b> 条 / 共 {{ task?.targets.length || 0 }} 条（{{ chooseTypeStat }}；必评 <b>{{ chooseRiskCount }}</b> 条）</span>
         <a-button size="small" @click="randomPick30">随机抽取30%</a-button>
@@ -497,7 +496,7 @@
         <div class="tt-panel">
           <div class="tt-header">
             <a-checkbox :checked="rightAllChecked" :indeterminate="rightIndeterminate" @change="onCheckAllRight">已选评估对象</a-checkbox>
-            <a-checkbox v-model:checked="rightOnlyRisk" class="tt-risk-filter" :disabled="chooseRiskCount === 0">只看必评</a-checkbox>
+            <a-checkbox v-model:checked="rightOnlyRisk" class="tt-risk-filter" :disabled="chooseRiskCount === 0">必评</a-checkbox>
             <span class="tt-count">{{ rightTreeCount }}项</span>
           </div>
           <a-input v-model:value="rightSearch" placeholder="搜索设施" allowClear size="small" class="tt-search" />
@@ -2476,12 +2475,9 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 // 编制信息头部按钮组
 .compile-head-ops { display: flex; gap: 10px; }
 // 评估对象选择弹窗
-.choose-tip { font-size: 13px; color: rgba(0, 0, 0, 0.55); margin-bottom: 10px; line-height: 1.7; }
 .choose-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
   .choose-stat { font-size: 13.5px; color: rgba(0, 0, 0, 0.85);
     b { color: #f5222d; } } }
-.choose-tip { font-size: 13px; color: rgba(0, 0, 0, 0.55); margin-bottom: 10px; line-height: 1.7;
-  .ct-risk { margin-left: 2px; } }
 // 必评标签：红底白字加红框，醒目样式
 .ct-risk { display: inline-block; margin-left: 6px; padding: 0 6px; background: #ff4d4f; border: 1px solid #ff4d4f; color: #fff; border-radius: 3px; font-size: 11px; font-weight: 600; line-height: 18px; vertical-align: middle; }
 // 树形穿梭框（与新增任务同款）：左右面板 + 中间操作按钮
