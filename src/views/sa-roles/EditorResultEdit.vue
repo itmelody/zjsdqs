@@ -493,11 +493,12 @@
           <a-button size="small" :disabled="leftLeaves.length === 0" @click="moveRight">添 加</a-button>
           <a-button size="small" :disabled="rightMovableLeaves.length === 0" @click="moveLeft">删 除</a-button>
         </div>
-        <!-- 右侧：已选评估对象树（风险源设施带必评标记，移出时拦截） -->
+        <!-- 右侧：已选评估对象树（风险源设施带必评标记，移出时拦截；支持只看必评快速筛选） -->
         <div class="tt-panel">
           <div class="tt-header">
             <a-checkbox :checked="rightAllChecked" :indeterminate="rightIndeterminate" @change="onCheckAllRight">已选评估对象</a-checkbox>
-            <span class="tt-count">{{ selectedNames.length }}项</span>
+            <a-checkbox v-model:checked="rightOnlyRisk" class="tt-risk-filter" :disabled="chooseRiskCount === 0">只看必评</a-checkbox>
+            <span class="tt-count">{{ rightTreeCount }}项</span>
           </div>
           <a-input v-model:value="rightSearch" placeholder="搜索设施" allowClear size="small" class="tt-search" />
           <div class="tt-body">
@@ -508,7 +509,7 @@
                 <template v-else><span class="group-name">{{ title }}</span><span class="group-count">（{{ dataRef.count }}）</span></template>
               </template>
             </a-tree>
-            <div v-else class="tt-empty">暂无已选设施</div>
+            <div v-else class="tt-empty">{{ rightOnlyRisk ? '无必评设施' : '无匹配设施' }}</div>
           </div>
         </div>
       </div>
@@ -529,6 +530,18 @@
 
     <!-- 重要风险源现场照片上传（隐藏 input，选行后触发，多选） -->
     <input ref="riskPhotoInput" type="file" accept="image/*" multiple style="display: none" @change="onRiskPhotoChosen" />
+
+    <!-- 现场照片标准大图预览（单张切换/缩放/旋转/原图比例/下载，ant-design-vue Image 预览器） -->
+    <a-image-preview-group
+      :preview="{
+        visible: photoPreviewVisible,
+        current: photoPreviewCurrent,
+        onVisibleChange: (v: boolean) => (photoPreviewVisible = v),
+        onCurrentChange: (c: number) => (photoPreviewCurrent = c),
+      }"
+    >
+      <a-image v-for="(u, i) in photoPreviewUrls" :key="i" :src="u" style="display: none" />
+    </a-image-preview-group>
 
     <!-- 编制表单：配置弹窗（评估类型/评估单元/子单元表格名称/是否检查 开关，污水同款） -->
     <a-modal v-model:open="configVisible" title="编制表单" width="760px" okText="保 存" cancelText="关 闭" @ok="saveConfig" @cancel="configVisible = false">
@@ -1202,19 +1215,17 @@ async function onRiskPhotoChosen(e: Event) {
   else if (n) message.success({ content: `已上传${n}张现场照片。`, class: 'sa-hint-toast' })
   persistCompile()
 }
-// 查看现场照片：文件名在编制状态 images 反查，反推行直存资源地址（dataURL/资源路径）直接展示
+// 查看现场照片：标准大图预览器（单张展示，支持上一张/下一张、缩放、旋转、原图比例、下载）
+// 文件名在编制状态 images 反查，反推行直存资源地址（dataURL/资源路径）直接展示
+const photoPreviewVisible = ref(false)
+const photoPreviewCurrent = ref(0)
+const photoPreviewUrls = ref<string[]>([])
 function previewRiskPhotos(row: any) {
   const urls = (row.photos || []).map((p: string) => (state.value.images && state.value.images[p]) || (/^(data:|https?:|\/)/.test(p) ? p : '')).filter(Boolean)
   if (!urls.length) { warnToast('暂无现场照片！'); return }
-  Modal.info({
-    title: `现场照片（${row.facility || '重要风险源'}，共${urls.length}张）`,
-    width: 760,
-    content: h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 2px' },
-      urls.map((u, i) => h('div', { key: i, style: 'text-align:center' }, [
-        h('img', { src: u, style: 'width:100%;border-radius:4px;border:1px solid #f0f0f0;display:block' }),
-        h('div', { style: 'font-size:12px;color:#999;margin-top:4px' }, `照片${i + 1}`),
-      ]))),
-  })
+  photoPreviewUrls.value = urls
+  photoPreviewCurrent.value = 0
+  photoPreviewVisible.value = true
 }
 
 // ===== 评估对象选择（风险源识别完成后：树形穿梭框；风险源设施锁定必评 + 其余随机抽30%/手动勾选） =====
@@ -1225,6 +1236,8 @@ const chooseRiskSet = computed(() => new Set((state.value.riskIdentify || []).ma
 const chooseSel = ref<string[]>([])
 const leftSearch = ref('')
 const rightSearch = ref('')
+// 右侧「只看必评」快速筛选：开启后已选树仅展示风险源必评设施（与搜索叠加），关闭恢复全量
+const rightOnlyRisk = ref(false)
 const leftCheckedKeys = ref<string[]>([])
 const rightCheckedKeys = ref<string[]>([])
 const leftExpandedKeys = ref<string[]>([])
@@ -1255,7 +1268,10 @@ const chooseAll = computed(() => task.value?.targets || [])
 const leftNames = computed(() => chooseAll.value.filter(n => !chooseSel.value.includes(n)))
 const selectedNames = computed(() => chooseSel.value)
 const leftTreeData = computed(() => buildChooseTree(leftNames.value, leftSearch.value))
-const rightTreeData = computed(() => buildChooseTree(chooseSel.value, rightSearch.value, true))
+// 右侧树：搜索 + 只看必评筛选叠加（必评设施仍带置灰锁定复选框）
+const rightFilteredNames = computed(() => rightOnlyRisk.value ? chooseSel.value.filter(n => chooseRiskSet.value.has(n)) : chooseSel.value)
+const rightTreeData = computed(() => buildChooseTree(rightFilteredNames.value, rightSearch.value, true))
+const rightTreeCount = computed(() => { const kw = rightSearch.value.trim(); return kw ? rightFilteredNames.value.filter(n => n.includes(kw)).length : rightFilteredNames.value.length })
 watch([leftTreeData, rightTreeData], () => {
   leftExpandedKeys.value = collectTreeKeys(leftTreeData.value)
   rightExpandedKeys.value = collectTreeKeys(rightTreeData.value)
@@ -1272,7 +1288,7 @@ const leftCount = computed(() => leftVisible.value.length)
 const leftAllChecked = computed(() => leftVisible.value.length > 0 && leftVisible.value.every(n => leftCheckedKeys.value.includes(n)))
 const leftIndeterminate = computed(() => { const hit = leftVisible.value.filter(n => leftCheckedKeys.value.includes(n)).length; return hit > 0 && hit < leftVisible.value.length })
 function onCheckAllLeft(e: any) { leftCheckedKeys.value = e.target.checked ? leftVisible.value : [] }
-const rightVisible = computed(() => { const kw = rightSearch.value.trim(); return kw ? chooseSel.value.filter(n => n.includes(kw)) : chooseSel.value })
+const rightVisible = computed(() => { const kw = rightSearch.value.trim(); const base = rightOnlyRisk.value ? chooseSel.value.filter(n => chooseRiskSet.value.has(n)) : chooseSel.value; return kw ? base.filter(n => n.includes(kw)) : base })
 // 右侧可勾选叶子（排除锁定必评设施：复选框置灰不可勾选，全选/半选也只绕可勾选项计算）
 const rightMovableVisible = computed(() => rightVisible.value.filter(n => !chooseRiskSet.value.has(n)))
 const rightAllChecked = computed(() => rightMovableVisible.value.length > 0 && rightMovableVisible.value.every(n => rightCheckedKeys.value.includes(n)))
@@ -1307,6 +1323,7 @@ function moveLeft() {
   rightCheckedKeys.value = []
   leftSearch.value = ''
   rightSearch.value = ''
+  rightOnlyRisk.value = false
   chooseVisible.value = true
 }
 // 随机抽取30%：对非风险源设施随机拍匀取30%（每次点击重新抽取，结果可不同）；风险源设施始终保留
@@ -2471,7 +2488,8 @@ if (taskSubmittedOnce(task.value || { status: '' }) && !materialFiles.value.leng
 .tree-transfer { display: flex; align-items: stretch; gap: 8px;
   .tt-panel { flex: 1 1 0; min-width: 0; border: 1px solid #d9d9d9; border-radius: 4px; display: flex; flex-direction: column; background: #fff;
     .tt-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid #f0f0f0; font-size: 14px;
-      .tt-count { font-size: 12px; color: rgba(0, 0, 0, 0.45); } }
+      .tt-count { font-size: 12px; color: rgba(0, 0, 0, 0.45); }
+      .tt-risk-filter { margin-left: auto; margin-right: 10px; font-size: 12.5px; color: #c0392b; } }
     .tt-search { margin: 8px 10px 4px; width: calc(100% - 20px); }
     .tt-body { flex: 1 1 auto; min-height: 0; height: 330px; overflow: auto; padding: 4px 4px 8px;
       .leaf-name { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
